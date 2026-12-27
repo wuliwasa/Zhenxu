@@ -1,0 +1,4 @@
+{
+ "compilerOptions":{"resolveJsonModule":true,"strict":true,"noEmit":true,"target":"ES2022","lib":["DOM","DOM.Iterable","ES2023"],"module":"ESNext","moduleResolution":"Bundler","jsx":"react-jsx","esModuleInterop":true,"skipLibCheck":true,"types":["node","react","react-dom"]},
+ "include":["core","ui","desktop","agent","test"]
+}

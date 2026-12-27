@@ -1,0 +1,41 @@
+{
+  "name": "zhenxu-studio",
+  "version": "1.24.0",
+  "private": true,
+  "description": "帧序 · 本地多轨剪辑",
+  "main": "main.js",
+  "scripts": {
+    "build": "node tools/build.cjs",
+    "test": "node tools/test.cjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@napi-rs/canvas": "1.2.1",
+    "lucide-react": "0.560.0",
+    "mediabunny": "1.66.8",
+    "react": "^19.2.1",
+    "react-dom": "^19.2.1",
+    "three": "0.181.2"
+  },
+  "devDependencies": {
+    "@electron/asar": "^4.0.1",
+    "@resvg/resvg-js": "^2.6.2",
+    "@types/node": "^24",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "@types/three": "0.181.0",
+    "ag-psd": "34.2.9",
+    "electron": "43.2.0",
+    "esbuild": "^0.27.1",
+    "playwright": "1.62.1",
+    "rcedit": "4.0.1",
+    "sharp": "0.35.6",
+    "typescript": "^5.9.3"
+  },
+  "license": "GPL-3.0-only",
+  "author": "wuliwasa",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wuliwasa/Zhenxu.git"
+  }
+}

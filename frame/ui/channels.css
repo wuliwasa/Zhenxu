@@ -1,0 +1,18 @@
+.channels-box .modal-head small{max-width:61%}
+.channels-box .modal-body{padding:0;display:flex;flex-direction:column;overflow:hidden}
+.ch-bar{display:grid;gap:15px;padding:16px 23px 12px;border-bottom:1px solid var(--border)}
+.ch-bar .row{gap:12px}
+.ch-bar time{width:76px}
+.ch-list{min-height:100px;max-height:47vh;overflow:auto;background:#121519;padding:4px 20px 17px}
+.ch-list section{padding-bottom:5px;margin-top:10px;background:var(--panel);border-radius:7px;overflow:hidden;border:1px solid #292f35}
+.ch-head{padding:8px 15px;background:#20262a;gap:14px;min-height:41px}
+.ch-head b{max-width:32%;font-size:13px;font-weight:500}
+.ch-head>span:first-child{color:var(--mint);font:12px var(--mono)}
+.ch-item{display:grid;grid-template-columns:112px 29px minmax(140px,1fr) 93px 112px 70px;align-items:center;margin:0 14px;gap:15px;min-height:46px}
+.ch-item+.ch-item{border-top:1px solid var(--border)}
+.ch-item label{cursor:pointer;font-size:12px}
+.ch-item.off>label{color:var(--sub)}
+.ch-item input[type=text]{width:100%;min-width:0}
+.ch-pan .num{min-width:64px;flex:1}
+.ch-options{gap:27px;padding:14px 23px;border-top:1px solid var(--border)}
+.ch-note{padding:0 23px 15px;display:block;line-height:1.6;color:#92a4af}

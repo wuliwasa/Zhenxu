@@ -1,0 +1,115 @@
+.action-strip,.action-cue{position:absolute;z-index:12;pointer-events:none;user-select:none}
+.action-strip{inset:12px 18px 53px;display:flex;flex-direction:column;justify-content:space-between;gap:12px}
+.action-inputs{display:flex;gap:7px;align-items:center;max-width:80%;min-height:25px}
+.action-inputs>span,.action-cue{padding:5px 10px;border:1px solid #d2e9fd20;border-radius:5px;background:#10171fdf;color:#e2ebef;font:500 12px/16px var(--ui);white-space:nowrap}
+.action-inputs>[data-asset]{max-width:15vw;min-width:0;color:#8fe8cd}
+.action-cue{right:34px;top:12px;color:var(--mint)}
+.action-tracks{padding:8px 12px;background:#0c131be3;box-shadow:0 6px 18px #04081244;border:1px solid #c4f7ff15;border-radius:8px;display:grid;gap:3px}
+.action-track{display:flex;align-items:center;gap:10px;height:clamp(11px,1.62vh,18px);font:500 11px/1 var(--ui)}
+.action-track .lane-title{width:82px;display:block;flex:none}
+.action-track>div{position:relative;background:#d1dede0c;flex:1;height:100%;border-radius:3px;overflow:hidden}
+.action-track i{position:absolute;top:0;height:100%;min-width:2px;border-radius:3px;background:color-mix(in srgb,currentColor 37%,transparent);border-left:2px solid currentColor;border-right:1px solid #10191c}
+.focus-stage:has(.monitor.large) :is(.action-strip,.action-cue){display:none}
+.ai-focus{
+ flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;
+ padding:0 clamp(8px,1.1vw,22px);background:var(--bg)
+}
+.ai-focus .focus-stage{
+ position:relative;display:flex;flex:1;min-height:0;
+ background:#060709;border-radius:8px
+}
+.ai-focus .monitor{background:#060709;border-radius:8px}
+.ai-focus .monitor-head,.ai-focus .guides-canvas,.ai-focus .opt-grab,.ai-focus .camera-bank,
+.ai-focus .monitor-empty,.ai-focus .empty-stage .seek-mini,.ai-focus .empty-stage .transport,
+.ai-focus .control-center .secondary,.ai-focus .monitor-right>button:first-child,
+.ai-focus .working-strip{display:none}
+.ai-focus .working-film{inset:0}
+.ai-focus .monitor-stage,.ai-focus .monitor-area{background:transparent}
+.ai-focus .monitor:not(.large) .transport{padding-inline:18px}
+.ai-focus .monitor:not(.large) .seek-mini{margin-inline:18px}
+.ai-focus .monitor:not(.large) .seek-mini>div{height:2px}
+.ai-focus .monitor:not(.large) .speaker-level{right:-6px}
+.ai-focus .monitor .tc,.ai-focus .monitor .time-end{font-size:12px}
+.ai-focus .monitor.large{background:#060709}
+.ai-focus .focus-intro{
+ display:flex;flex-direction:column;align-items:center;justify-content:center;
+ gap:16px;position:absolute;inset:0;background:#0e1113;
+ overflow:hidden;color:var(--sub);border-radius:8px
+}
+.ai-focus .focus-stage:has(.working-view) .focus-intro{display:none}
+.ai-focus .focus-add{
+ padding:12px 25px;background:#1c302d;border:1px solid #33584d;
+ border-radius:8px;color:var(--mint);font-size:15px;font-weight:550
+}
+.ai-focus .focus-add:hover{background:#24403b}
+.ai-focus .focus-film{color:#89969c}
+.ai-focus .focus-film svg{width:40px;height:40px;stroke-width:1.35}
+.ai-focus .focus-stills{
+ display:flex;align-items:center;justify-content:center;
+ gap:clamp(4px,.7vw,12px);max-width:92%;min-height:0;height:min(35%,165px)
+}
+.ai-focus .focus-stills img{
+ border-radius:6px;object-fit:cover;min-width:0;max-height:100%;
+ aspect-ratio:16/10;width:auto;height:100%;box-shadow:0 1px 6px #0003
+}
+.ai-focus .focus-dock{
+ flex:none;display:flex;flex-direction:column;align-self:center;
+ width:min(100%,960px);padding:clamp(10px,2vh,24px) 0;
+ gap:8px;min-width:0
+}
+.ai-focus .focus-entry{
+ display:flex;flex-direction:column;gap:7px;
+ padding:10px 10px 10px 14px;background:#171b1f;
+ border:1px solid #30373c;border-radius:12px
+}
+.ai-focus .focus-entry:has(textarea:focus){border-color:#529d89}
+.ai-focus .focus-entry textarea{
+ flex:none;display:block;width:100%;margin:0;
+ font-size:14px;line-height:1.55;height:47px;min-height:0;resize:none;
+ color:var(--fg);padding:2px 3px;background:transparent;
+ outline:none;border:none;border-radius:0
+}
+.ai-focus .focus-entry textarea::placeholder{color:#95a0aa}
+.ai-focus .focus-tools{gap:7px}
+.ai-focus .focus-tools>button:not(.btn),.ai-focus .focus-direct button{
+ height:30px;padding:0 6px;border-radius:5px;color:var(--sub);font-size:12px
+}
+.ai-focus .focus-tools>button:not(.btn):enabled:hover,.ai-focus .focus-direct button:hover{
+ color:var(--fg);background:var(--hover)
+}
+.ai-focus .focus-tools>button:first-child:not(.focus-engine){margin-left:-3px}
+.ai-focus .focus-tools .focus-submit{min-height:34px;padding:6px 17px;font-size:13px;border-radius:7px}
+.ai-focus .focus-options{position:relative}
+.ai-focus .focus-popover{
+ position:absolute;bottom:calc(100% + 9px);right:0;z-index:8;
+ display:flex;flex-direction:column;gap:15px;width:248px;
+ padding:15px 16px;border:1px solid #383f45;border-radius:9px;
+ background:var(--panel2);box-shadow:0 9px 25px #0006
+}
+.ai-focus .focus-popover .select{min-width:114px}
+.ai-focus .focus-popover .switch{align-self:flex-start}
+.ai-focus .focus-progress{padding:6px 0}
+.ai-focus .focus-progress .row{color:var(--mint)}
+.ai-focus .focus-progress time{font-size:13px;min-width:44px;text-align:right}
+.ai-focus .focus-progress progress{display:block;width:100%;margin-top:9px;height:4px}
+.ai-focus .focus-direct,.ai-focus .focus-summary{height:24px;font-size:12px;color:var(--sub)}
+.ai-focus .focus-direct>svg,.ai-focus .focus-summary>svg{color:var(--mint)}
+.ai-focus .focus-summary.failed,.ai-focus .focus-summary.failed>svg{color:var(--warn)}
+.ai-focus .focus-summary button.grow,.ai-focus .focus-progress button.grow{
+ text-align:left;color:var(--text)
+}
+.ai-focus .focus-summary.failed button.grow{color:inherit}
+.ai-focus .focus-summary button.grow:hover,.ai-focus .focus-progress button.grow:hover{color:var(--mint)}
+@media(max-height:690px){
+ .ai-focus .focus-dock{padding-block:7px;gap:4px}
+ .ai-focus .focus-entry{padding:6px 7px 6px 10px;gap:2px}
+ .ai-focus .focus-entry textarea{font-size:13px;height:43px}
+ .ai-focus .focus-tools .focus-submit{min-height:30px}
+}
+@media(max-width:600px){
+ .ai-focus .focus-tools{gap:3px}
+ .ai-focus .focus-tools>button:not(.btn){padding-inline:3px}
+ .ai-focus .focus-tools .focus-submit{padding-inline:9px}
+ .ai-focus .focus-direct button svg,.ai-focus .focus-tools>button:not(.btn) svg{display:none}
+ .ai-focus .focus-popover{right:-48px}
+}

@@ -1,0 +1,83 @@
+
+module.exports=async({w,assert,size,init,invoke,shot,assets,importFixtures,click,btn,app,bench})=>{
+  const fs=require('node:fs'),path=require('node:path')
+  await size(1500,920)
+  await importFixtures(assets.slice(0,3))
+  const start=(await init()).snapshot.project
+  const open=async()=>{
+    await w.locator('.right-panel>.tabs').getByText('剪辑助手').click()
+    await click('剪辑方案');await w.locator('.orders-dialog').waitFor()
+  }
+  const check=async(name)=>{
+    await shot(name)
+    const bad=await w.evaluate(()=>[...document.querySelectorAll('dialog,dialog .modal-body,dialog footer, .ord-center,.ord-library, .ord-list,.ord-step, .ord-setup,.ord-add,dialog .btn,dialog .ag-row, .ord-entry, .prompt-tools,.sign-line')].filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+3).map(n=>[n.className,n.scrollWidth,n.clientWidth,n.textContent.slice(0,40)]))
+    console.log('布局',name,bad);assert.equal(bad.length,0)
+  }
+  await open()
+  await click('三镜短片')
+  await w.locator('.ord-read').filter({hasText:'目标 9 秒'}).waitFor()
+  await check('orders')
+  await size(1060,680)
+  await check('orders-compact')
+  await click('添加修改')
+  await w.getByLabel('第3步要求',{exact:true}).fill('在第1秒加标题“出发→到达”持续0.8秒')
+  await click('上移第3步')
+  await w.getByLabel('第2步要求',{exact:true}).waitFor()
+  assert((await w.getByLabel('第2步要求',{exact:true}).inputValue()).includes('出发'))
+  await w.getByLabel('拖动第2步',{exact:true}).dragTo(w.locator('.ord-step').nth(2),{targetPosition:{x:105,y:15}})
+  assert((await w.getByLabel('第3步要求',{exact:true}).inputValue()).includes('出发'))
+  const label='三镜 · '+Date.now().toString().slice(-7)
+  await w.getByLabel('方案名称',{exact:true}).fill(label)
+  await w.getByLabel('方案输出短边',{exact:true}).selectOption('360')
+  await click('保存方案')
+  await w.locator('.ord-note').filter({hasText:'已存到本机'}).waitFor()
+  await click('带回助手')
+  await w.locator('.orders-dialog').waitFor({state:'detached'})
+  await check('orders-side')
+  const written=await w.getByLabel('剪辑要求',{exact:true}).inputValue()
+  assert(written.includes('第 1 镜')&&written.includes('出发→到达'))
+  await open()
+  await click(label)
+  const dest=path.join(bench,'内部方案-'+Date.now()+'.zxorder')
+  await app.evaluate(({dialog},file)=>{const old=dialog.showSaveDialog;dialog.showSaveDialog=async(...args)=>{dialog.showSaveDialog=old;return {filePath:file,canceled:false}}},dest)
+  await click('导出方案')
+  await w.locator('.ord-note').filter({hasText:'已导出'}).waitFor()
+  const obj=JSON.parse(fs.readFileSync(dest,'utf8'))
+  assert(!Object.hasOwn(obj.recipe,'ids')&&!Object.hasOwn(obj.recipe,'useCloud'))
+  await click('从我的方案移除')
+  await click('移除方案')
+  await click('剧情分镜')
+  await w.getByLabel('方案文件',{exact:true}).setInputFiles(dest)
+  await w.locator('.ord-read').filter({hasText:'目标 9 秒'}).waitFor()
+  assert.equal((await init()).snapshot.project.revision,start.revision)
+  assert.equal(await w.getByLabel('方案名称',{exact:true}).inputValue(),label)
+  await size(1320,780)
+  await check('orders-import')
+  await click('剪辑并交付')
+  await w.locator('.orders-dialog').waitFor({state:'detached'})
+  let latest
+  for(let i=0;i<1400;i++){
+    await w.waitForTimeout(125)
+    const t=(await invoke('tasks')).find(t=>t.kind==='agent')
+    if(t&&!['running','queued','paused'].includes(t.state)){latest=t;break}
+  }
+  console.log('连续剪辑',latest?.state,latest?.detail,latest?.result?.report?.delivery?.checks)
+  assert.equal(latest?.state,'done')
+  const p=(await init()).snapshot.project
+  assert.equal(p.revision,start.revision+1)
+  const track=p.sequences.find(t=>t.id===p.active).tracks
+  const clips=track.find(t=>t.type==='video'&&t.clips.length).clips
+  assert.equal(clips.length,3);assert.equal(clips[0].keys.at(-1).scale,1.12)
+  assert.deepEqual(clips.map(c=>c.saturation),[1,0,1])
+  assert(track.some(t=>t.clips.some(c=>c.text==='出发→到达'&&c.start===30)))
+  assert(fs.existsSync(latest.result.snapshot)&&fs.existsSync(latest.result.files[0]))
+  if(!await btn('验收成片').isVisible())await w.locator('.right-panel>.tabs').getByText('剪辑助手').click()
+  await click('验收成片')
+  const seek=w.locator('.sign-line').filter({hasText:'第 2 步 · 第 2 镜'}).first()
+  await seek.waitFor();await w.locator('dialog video').waitFor()
+  await w.waitForFunction(()=>document.querySelector('dialog video').readyState>=2)
+  await seek.click()
+  await w.waitForFunction(()=>Math.abs(document.querySelector('dialog video').currentTime-3)<.08)
+  await check('orders-accept')
+  console.log('从本机方案导入到连续操作成功，验收可定位第二镜。')
+}

@@ -1,0 +1,32 @@
+
+dialog.paper-modal{width:min(1124px,96vw)}
+.paper-modal .modal-head select{min-width:142px;max-width:230px}
+.paper-load{display:grid;place-items:center;height:min(380px,60vh)}
+.paper-load .form{width:360px;text-align:center;align-items:center}
+.paper-load .form>svg{color:var(--mint)}
+.paper-content{display:grid;grid-template-columns:minmax(0,1fr) 236px;gap:20px;height:min(590px,calc(100vh - 231px));min-height:320px}
+.paper-content aside{display:flex;flex-direction:column;gap:12px;border-left:1px solid var(--border);padding-left:18px;overflow:auto}
+.paper-content aside .num{width:92px}
+.paper-content .paper-divider{border-top:1px solid var(--border)}
+.paper-content section{display:flex;flex-direction:column;gap:9px;min-height:0;min-width:0}
+.paper-tools{flex-wrap:wrap;flex:none}
+.paper-tools .search{max-width:155px;height:30px}
+.paper-lines{background:var(--input);border:1px solid var(--border);padding:0 7px;border-radius:7px;flex:1;min-height:0;overflow:auto}
+.paper-lines article{display:grid;grid-template-columns:27px 83px minmax(0,1fr) 29px;gap:6px;align-items:start;border-bottom:1px solid var(--border);padding:11px 0}
+.paper-lines article:last-child{border-bottom:none}
+.paper-lines article:hover{background:#ffffff03}
+.paper-lines time{color:var(--mint);font:12px/27px var(--mono)}
+.paper-terms{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px}
+.paper-terms input{width:124px;padding:2px 4px;height:27px}
+.paper-terms .term{font-size:14px;min-height:26px;border-radius:4px;white-space:pre-wrap;overflow-wrap:anywhere;padding:2px 3px;max-width:100%}
+.paper-terms .term:hover{background:#3c444d;color:#fff}
+.paper-terms .gap{padding:1px 5px;background:#20272e;font:12px var(--mono);color:var(--sub);min-height:20px}
+.paper-terms .filler{background:#28213e;color:#d8c7ff}
+.paper-terms .low{border-bottom:1px dashed var(--warn)}
+.paper-terms .cut{background:#3e2023;color:#ff9f9f;text-decoration:line-through}
+.paper-terms .shrink,.paper-terms .corrected:not(.cut){color:var(--mint)}
+.paper-terms .is-speaking{background:var(--mint);color:#101d1b}
+.paper-nav{flex:none}
+.paper-nav time{font-size:12px;color:var(--sub)}
+.paper-summary{display:flex;gap:21px;font-size:12px;color:var(--sub)}
+.paper-summary b{color:var(--mint)}

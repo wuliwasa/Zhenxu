@@ -1,0 +1,55 @@
+
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures})=>{
+ await size(1536,948)
+ await importFixtures(assets.slice(0,4))
+ const p=(await init()).snapshot.project,s=p.sequences[0],t=s.tracks
+ const source=p.media[0],audio=p.media[3]
+ await invoke('edit',{id:p.id,revision:p.revision,label:'多轨混音',ops:[
+ {op:'add',asset:source.id,track:t[2].id,start:0,len:240,patch:{db:-10}},
+ {op:'add',asset:audio.id,track:t[3].id,start:12,len:195,patch:{voice:true,db:-3,audioIn:3,audioOut:10}},
+ {op:'add',asset:audio.id,track:t[4].id,start:0,len:240,patch:{db:-8}},
+ ]})
+ await w.waitForTimeout(500)
+ await click('混音')
+ await w.locator('.mix-strip').nth(2).locator('button.bus-head').click()
+ await click('清晰对白')
+ await click('按分句避让')
+ const back=w.locator('.spoken-bus button.link').filter({hasText:'恢复整段'})
+ await back.waitFor({state:'visible',timeout:6000})
+ await w.waitForTimeout(250)
+ const map=async()=>(await init()).snapshot.project.sequences[0].tracks[3].dialogue
+ assert((await map())?.length>0)
+ await shot('mix-dialogue')
+ await back.click()
+ await w.waitForTimeout(250)
+ assert.equal(await map(),null)
+ await w.keyboard.press('Control+z')
+ await w.waitForTimeout(350)
+ assert((await map())?.length>0)
+ console.log('人声分句与恢复整段、撤销通过')
+ await w.locator('.mix-strip').nth(3).locator('button.bus-head').click()
+ await click('配乐避让')
+ await w.waitForTimeout(250)
+ await w.locator('.main-play').click()
+ await w.waitForTimeout(1100)
+ const db=await w.locator('.mix-strip .meter span').allTextContents()
+ console.log('peak dB',db)
+ await shot('mix')
+ assert.ok(db.filter(s=>Number.isFinite(+s)).length>=4)
+ await w.locator('.mix-strip').nth(2).locator('.mute-solo button').last().click()
+ await w.waitForTimeout(1100)
+ console.log('solo dB',await w.locator('.mix-strip .meter span').allTextContents())
+ await w.locator('.audio-side .link').filter({hasText:'取消独听'}).click()
+ await size(1150,684)
+ await shot('mix-small')
+ await w.locator('.main-play').click()
+ await click('返回时间线')
+ await shot('mix-timeline')
+ await w.locator('.audio-side .link').filter({hasText:'导出分轨'}).click()
+ await shot('mix-export')
+ await click('开始导出')
+ await w.waitForTimeout(2000)
+ const j=(await init()).tasks.find(x=>x.kind==='export')
+ console.log('分轨',j.state,j.detail)
+ assert.equal(j.result.files.length,3)
+}

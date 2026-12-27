@@ -1,0 +1,31 @@
+
+.editor{min-height:0;flex:1;display:grid;margin:0 6px 6px;position:relative;min-width:0}
+.splitter{cursor:col-resize;background:transparent;position:relative;touch-action:none}
+.splitter:before{content:"";position:absolute;inset:8px 2px;border-radius:3px}
+.splitter.horizontal{cursor:row-resize;grid-column:1/-1}
+.splitter.horizontal:before{inset:2px 8px}
+.splitter:hover:before{background:#61eac69e}
+.editor>aside:not(.right-panel){grid-area:L}
+.editor>.right-panel{grid-area:R}
+.editor>.monitor{grid-area:V}
+.editor>.vertical.before{grid-area:splitA}
+.editor>.vertical.after{grid-area:splitB}
+.editor>.splitter.horizontal{grid-area:grip}
+.editor>.timeline,.editor>.mix-console{grid-area:cut}
+.editor>.splitter:is(:hover,:focus-visible,.dragging):before{background:var(--mint)}
+.editor>.splitter.dragging{z-index:32}
+.splitter.dragging>b{position:absolute;background:#1c272c;border:1px solid #3c5658;padding:3px 8px;white-space:nowrap;border-radius:4px;color:var(--mint);pointer-events:none;font:12px var(--mono)}
+.splitter.vertical.dragging>b{top:20px}
+.splitter.horizontal.dragging>b{left:50%;transform:translate(-50%,-42%)}
+.dock-hint{pointer-events:none;position:relative;display:grid;place-items:center;min-width:0;z-index:34;background:#11191cd9;border:1px dashed #698288;border-radius:5px}
+.dock-hint.target{background:#144133b8;border-color:var(--mint);color:var(--mint)}
+.dock-hint span{display:flex;gap:6px;align-items:center;padding:5px 12px;background:#0e161bde;border-radius:5px}
+.editor>.mix-console{container-type:inline-size}
+@container(max-width:530px){.mix-console .mx-title .subtle{display:none}}
+.editor.hide-l>aside:not(.right-panel),.editor.hide-r>.right-panel{visibility:hidden;pointer-events:none}
+.vertical.splitter{display:flex;align-items:center;justify-content:center}
+.vertical.splitter button{position:absolute;height:42px;width:15px;background:#343e46;border:1px solid #59646c;color:var(--fg);border-radius:8px;opacity:.25;pointer-events:auto;z-index:5;transition:opacity .12s}
+.vertical.splitter:hover button,.vertical.splitter:focus-within button,.vertical.splitter.folded button{opacity:1;pointer-events:auto}
+.vertical.splitter button:hover,.vertical.splitter.folded button:hover{color:var(--mint);background:#334e48}
+.vertical.splitter.folded{cursor:default}.vertical.splitter.folded:before{display:none}
+.vertical.splitter.folded button{border-color:transparent;background:var(--panel);border-radius:4px;color:var(--sub)}

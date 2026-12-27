@@ -1,0 +1,257 @@
+[
+  {
+    "id": "sourcehansans",
+    "family": "Source Han Sans CN",
+    "label": "思源黑体",
+    "kind": "字幕",
+    "tags": "思源黑 黑体 现代 字幕 正文 常规 siyuanheiti",
+    "license": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/a4f7cf94edfb9d7ffbdfc4841de276358bd7e0f2/LICENSE.txt",
+    "licenseSHA256": "fcac737e761ec63dbfbdce11030a1780161920d80315edba9c8beff1c2bac5a2",
+    "files": [
+      {
+        "weight": 400,
+        "file": "SourceHanSansCN-Regular.otf",
+        "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/a4f7cf94edfb9d7ffbdfc4841de276358bd7e0f2/SubsetOTF/CN/SourceHanSansCN-Regular.otf",
+        "bytes": 8429224,
+        "sha256": "e2bc8a2e7f37474b774fff8db758681ece40bb6947a90d571bce9dd60671a8e4"
+      },
+      {
+        "weight": 700,
+        "file": "SourceHanSansCN-Bold.otf",
+        "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-sans/a4f7cf94edfb9d7ffbdfc4841de276358bd7e0f2/SubsetOTF/CN/SourceHanSansCN-Bold.otf",
+        "bytes": 8569308,
+        "sha256": "62383707c086a32f3afd5e293f34c7eff64c7fea31f579fdc6cbe34d920519a6"
+      }
+    ]
+  },
+  {
+    "id": "sourcehanserif",
+    "family": "Source Han Serif CN",
+    "label": "思源宋体",
+    "kind": "字幕",
+    "tags": "思源宋 宋体 古风 正文 纪录片 siyuan songti",
+    "license": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/7889f11bf31170b5d092a083b357c8c8130f89e0/LICENSE.txt",
+    "licenseSHA256": "9ff5bb567e1b92c801fc1069e5fbf992ff8efccacb9db94e5959a5b3ba9bb903",
+    "files": [
+      {
+        "weight": 400,
+        "file": "SourceHanSerifCN-Regular.otf",
+        "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/7889f11bf31170b5d092a083b357c8c8130f89e0/SubsetOTF/CN/SourceHanSerifCN-Regular.otf",
+        "bytes": 11626108,
+        "sha256": "3754ea669c530e2473354f8f6d9f79680a44d7e26ec7d00eeabee4a7e0753c5d"
+      },
+      {
+        "weight": 700,
+        "file": "SourceHanSerifCN-Bold.otf",
+        "url": "https://raw.githubusercontent.com/adobe-fonts/source-han-serif/7889f11bf31170b5d092a083b357c8c8130f89e0/SubsetOTF/CN/SourceHanSerifCN-Bold.otf",
+        "bytes": 12094680,
+        "sha256": "4ee555ae58b3d22f6a95c2c494f2c36b7cccfc1d2224635f6461a03756f0e3c1"
+      }
+    ]
+  },
+  {
+    "id": "wenkai",
+    "family": "LXGW WenKai",
+    "label": "霞鹜文楷",
+    "kind": "字幕",
+    "tags": "霞雾 霞鹭 霞鹜 文楷 楷体 旁白 古风 xiawu",
+    "license": "https://raw.githubusercontent.com/lxgw/LxgwWenKai/11f6783d0441fac793ffc45c4b94bc037f755048/OFL.txt",
+    "licenseSHA256": "1a25e35da1031c6c3436fde545bb9cb5aca954e9873afe510c834b8b79bd21a0",
+    "files": [
+      {
+        "weight": 400,
+        "file": "LXGWWenKai-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/lxgw/LxgwWenKai/11f6783d0441fac793ffc45c4b94bc037f755048/fonts/TTF/LXGWWenKai-Regular.ttf",
+        "bytes": 25937144,
+        "sha256": "9fe0868ce1910bfab748506c4d01015f257a1bcbc4ef08658b1744a6548ddc90"
+      }
+    ]
+  },
+  {
+    "id": "zcoolxiaowei",
+    "family": "ZCOOL XiaoWei",
+    "label": "站酷小薇体",
+    "kind": "标题",
+    "tags": "小微 小薇 站酷 文艺 古风 电影 zku",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zcoolxiaowei/OFL.txt",
+    "licenseSHA256": "a094514ca57cf8f9c5e8d8d1adab5d8cd3a377297ff016f9df2c05b3ecd77f0a",
+    "files": [
+      {
+        "weight": 400,
+        "file": "ZCOOLXiaoWei-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zcoolxiaowei/ZCOOLXiaoWei-Regular.ttf",
+        "bytes": 6313808,
+        "sha256": "a42b620140f493db42f741351dfbf343c0936d58588ee8004b8b2a218d997ff1"
+      }
+    ]
+  },
+  {
+    "id": "zcoolqingkehuangyou",
+    "family": "ZCOOL QingKe HuangYou",
+    "label": "站酷庆科黄油体",
+    "kind": "标题",
+    "tags": "圆体 黄油 海报 综艺 站酷",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zcoolqingkehuangyou/OFL.txt",
+    "licenseSHA256": "f1bce31b817dee01c1e4ef8bc45d8ecb95f01f4abbf0a985007cb3cd0fd8123d",
+    "files": [
+      {
+        "weight": 400,
+        "file": "ZCOOLQingKeHuangYou-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zcoolqingkehuangyou/ZCOOLQingKeHuangYou-Regular.ttf",
+        "bytes": 8328684,
+        "sha256": "54f0c0df4308cd74cd0f2fd3494ae054dbc4a1fd6fa7d71f4807eb4cdd8b4136"
+      }
+    ]
+  },
+  {
+    "id": "zcoolkuaile",
+    "family": "ZCOOL KuaiLe",
+    "label": "站酷快乐体",
+    "kind": "标题",
+    "tags": "圆体 快乐 童趣 可爱 卡通",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zcoolkuaile/OFL.txt",
+    "licenseSHA256": "538078469839b4a2e7ad22bef4ebe41681a4e53749bb2a072144024f1d6d703d",
+    "files": [
+      {
+        "weight": 400,
+        "file": "ZCOOLKuaiLe-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zcoolkuaile/ZCOOLKuaiLe-Regular.ttf",
+        "bytes": 1514968,
+        "sha256": "812a6fc1fe54b6d73a419245c32dfeba8aa33104d5be90d1cf6af082007cb71d"
+      }
+    ]
+  },
+  {
+    "id": "mashanzheng",
+    "family": "Ma Shan Zheng",
+    "label": "马善政毛笔楷书",
+    "kind": "书法",
+    "tags": "马善政 毛笔 楷体 题字 江湖",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/mashanzheng/OFL.txt",
+    "licenseSHA256": "d7bdb1cee215b689e23c2f95672a6084c790542170648267a55114103d756a08",
+    "files": [
+      {
+        "weight": 400,
+        "file": "MaShanZheng-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/mashanzheng/MaShanZheng-Regular.ttf",
+        "bytes": 5857936,
+        "sha256": "6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb"
+      }
+    ]
+  },
+  {
+    "id": "zhimangxing",
+    "family": "Zhi Mang Xing",
+    "label": "钟齐志莽行书",
+    "kind": "书法",
+    "tags": "志莽 行书 手写 国风",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zhimangxing/OFL.txt",
+    "licenseSHA256": "10947328199e369a3e6b4a67e8e5507ed99d5bbb264a1f156415aa9b665e4d15",
+    "files": [
+      {
+        "weight": 400,
+        "file": "ZhiMangXing-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/zhimangxing/ZhiMangXing-Regular.ttf",
+        "bytes": 4063532,
+        "sha256": "644e0cae9b40f0b10ab729a01bd32032e3973bac22be3dccae01bf6ae7fde969"
+      }
+    ]
+  },
+  {
+    "id": "longcang",
+    "family": "Long Cang",
+    "label": "龙藏体",
+    "kind": "书法",
+    "tags": "有字库 龙藏 行草 手写 古风",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/longcang/OFL.txt",
+    "licenseSHA256": "603546b7219a94bb59bf8294458194a5010119486354092b66a09a3fd61aeacc",
+    "files": [
+      {
+        "weight": 400,
+        "file": "LongCang-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/longcang/LongCang-Regular.ttf",
+        "bytes": 5162508,
+        "sha256": "e5bf2c3f24ef2327c6f136d8f73e2f9dfdf44896fdbeb35a9515f44777bb91bc"
+      }
+    ]
+  },
+  {
+    "id": "liujianmaocao",
+    "family": "Liu Jian Mao Cao",
+    "label": "钟齐流江毛笔草体",
+    "kind": "书法",
+    "tags": "流江 毛草 狂草 手写 江湖",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/liujianmaocao/OFL.txt",
+    "licenseSHA256": "ff56684b0212481e7c3886c26d5a655de9b211c8119e5ccc756138a97b066acc",
+    "files": [
+      {
+        "weight": 400,
+        "file": "LiuJianMaoCao-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/liujianmaocao/LiuJianMaoCao-Regular.ttf",
+        "bytes": 4951804,
+        "sha256": "cab396b91a5b7c0b4005a35891180d06e6751f5ac261fe680aec65c1ae209033"
+      }
+    ]
+  },
+  {
+    "id": "bebasneue",
+    "family": "Bebas Neue",
+    "label": "Bebas Neue",
+    "kind": "西文",
+    "tags": "电影 窄体 英文 数字 英语",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bebasneue/OFL.txt",
+    "licenseSHA256": "72082f6cb4d04be2ecf7cc7d9e1e7d73787f0af8a5a278a47cade70c16b78341",
+    "files": [
+      {
+        "weight": 400,
+        "file": "BebasNeue-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/bebasneue/BebasNeue-Regular.ttf",
+        "bytes": 61400,
+        "sha256": "08e4623805102d819f58601e46e345648846075e363b2ceb23313c2d1c83ec73"
+      }
+    ]
+  },
+  {
+    "id": "blackopsone",
+    "family": "Black Ops One",
+    "label": "Black Ops One",
+    "kind": "西文",
+    "tags": "科幻 军事 英文 重体 英语",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/blackopsone/OFL.txt",
+    "licenseSHA256": "f67ca4a200424868ee8fcd5464d7b35ac1cbf7723f6bfdbd19a8524689fab9a8",
+    "files": [
+      {
+        "weight": 400,
+        "file": "BlackOpsOne-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/blackopsone/BlackOpsOne-Regular.ttf",
+        "bytes": 166532,
+        "sha256": "282a825b5f294377387e3969f765408157dbea8da0f5d0aae68c6bc704b145b3"
+      }
+    ]
+  },
+  {
+    "id": "spacemono",
+    "family": "Space Mono",
+    "label": "Space Mono",
+    "kind": "西文",
+    "tags": "等宽 科幻 编号 数字 英文 英语",
+    "license": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/spacemono/OFL.txt",
+    "licenseSHA256": "8e4ee42b2553e1e01504e61cb0d46d148cd8c9e5eacaa3622a7df2d4f2955b9f",
+    "files": [
+      {
+        "weight": 400,
+        "file": "SpaceMono-Regular.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/spacemono/SpaceMono-Regular.ttf",
+        "bytes": 99356,
+        "sha256": "95837e182baeeada83368f7748db28357f0a1b75c6b84ff7065b5edf933c8e18"
+      },
+      {
+        "weight": 700,
+        "file": "SpaceMono-Bold.ttf",
+        "url": "https://raw.githubusercontent.com/google/fonts/d50d12f162efc7bde4ce60f64b03949c56c9f317/ofl/spacemono/SpaceMono-Bold.ttf",
+        "bytes": 98232,
+        "sha256": "405e73d41afb7e5906efce206a326af5c956f38e255f35421c260e861e599c59"
+      }
+    ]
+  }
+]

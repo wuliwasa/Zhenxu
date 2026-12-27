@@ -1,0 +1,31 @@
+.ride-box .modal-head h2{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ride-top{gap:23px;padding-bottom:15px}
+.ride-top .seg{flex:0 0 146px}
+.ride-top .select{min-width:142px}
+.ride-flex{display:flex;gap:14px;align-items:stretch;padding-bottom:14px}
+.ride-left,.ride-side{background:#14191d;border:1px solid var(--border);border-radius:8px;padding:10px 14px;display:flex;flex-direction:column;min-width:0}
+.ride-left{flex:1}
+.ride-plot{position:relative;flex:1;min-height:220px;margin:8px 18px 31px 34px;cursor:crosshair;background:#101416}
+.ride-wave,.ride-shape{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.ride-line{position:absolute;height:1px;background:#94aabc1f;left:0;right:0;pointer-events:none}
+.ride-line.zero{background:#97acae68}
+.ride-line span,.ride-tick time{font:10px var(--mono);color:#8395a3;position:absolute}
+.ride-line span{right:calc(100% + 8px);transform:translateY(-50%)}
+.ride-tick{position:absolute;width:1px;top:0;bottom:0;background:#94aabc1f;pointer-events:none}
+.ride-tick time{top:calc(100% + 7px);transform:translateX(-50%)}
+.ride-cursor{height:calc(100% + 6px);position:absolute;top:-4px;width:1px;background:var(--warn);pointer-events:none}
+.ride-cursor:before{content:'';position:absolute;top:0;width:7px;height:7px;background:var(--warn);left:-3px;clip-path:polygon(0 0,100% 0,100% 50%,50% 100%,0% 50%)}
+.ride-node{z-index:1;position:absolute;cursor:move;transform:translate(-50%,-50%) rotate(45deg);border:1px solid #92f4dc;background:#1b463e;width:10px;height:10px;border-radius:1.5px}
+.ride-node.on,.ride-node:hover{background:#71f4d1;border-color:#d4fcf4;box-shadow:0 0 0 3px #87f0d433;z-index:2}
+.ride-bottom{padding:6px 0 10px;min-height:38px}
+.ride-transport{flex:none}
+.ride-transport time{margin-left:5px}
+.ride-side{flex:0 0 224px;gap:12px;padding:14px 16px}
+.ride-side span,.ride-side small{color:var(--sub);font-size:12px}
+.ride-side .between{min-height:22px}
+.ride-side input[type=range]{width:100%;cursor:ew-resize}
+.ride-side input.touching{accent-color:#fe8a74}
+.ride-side .num,.ride-side .select{width:104px}
+.ride-side .mix-rule{margin:3px 0}
+.ride-box .hint{font-size:12px;margin:0;line-height:1.6}
+.ride-key{color:var(--mint);font-size:10px;margin-left:auto}

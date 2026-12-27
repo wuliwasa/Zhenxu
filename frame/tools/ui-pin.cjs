@@ -1,0 +1,41 @@
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures,screen})=>{
+ await size(1280,720)
+ await importFixtures(assets.slice(0,1),true)
+ const project=async()=>(await init()).snapshot.project
+ const clip=p=>p.sequences[0].tracks.flatMap(t=>t.clips)[0]
+ const id=clip(await project()).id
+ const panel=async()=>{
+   await w.locator('[data-clip="'+id+'"]').click({button:'right'})
+   await w.getByText('四角透视',{exact:true}).last().click()
+   await w.locator('.pin-grid').waitFor()
+ }
+ const read=async()=>w.evaluate(()=>{const c=document.querySelector('.output-canvas'),g=c.getContext('2d');return [.02,.48,.91].map(x=>[...g.getImageData(c.width*x,c.height*.09,1,1).data])})
+ await panel()
+ const box=await w.getByTitle('左上角点',{exact:true}).boundingBox()
+ await w.mouse.move(box.x+8,box.y+8);await w.mouse.down()
+ await w.mouse.move(box.x+172,box.y+69,{steps:8});await w.mouse.up()
+ const r=await read()
+ console.log('drag',r)
+ assert(Math.max(...r[0].slice(0,3))<5&&Math.max(...r[2].slice(0,3))>170)
+ await w.getByLabel('自动加帧').check({force:true}).catch(()=>{})
+ if(!await w.getByLabel('自动加帧').isChecked())await w.getByText('自动加帧').click()
+ await w.locator('[aria-label="定位透视帧"]').focus()
+ await w.keyboard.press('End')
+ await click('右倾')
+ await w.waitForTimeout(260)
+ await w.getByLabel('透视插值').selectOption('both')
+ await shot('pin')
+ await click('应用透视');await w.locator('.pin-grid').waitFor({state:'hidden'})
+ const cp=clip(await project())
+ assert.equal(cp.pins.length,2)
+ assert.equal(cp.pins[1].f,cp.len-1)
+ await w.keyboard.press('Control+z')
+ await w.waitForTimeout(240)
+ assert(!clip(await project()).pins)
+ await w.keyboard.press('Control+y');await w.waitForTimeout(140)
+ assert.equal(clip(await project()).pins.length,2)
+ await panel();await click('清除透视');await click('应用透视')
+ await w.waitForTimeout(240)
+ assert(!clip(await project()).pins)
+ console.log('拖拽、实时着色、自动关键帧、三维倾斜、撤销与清除通过')
+}

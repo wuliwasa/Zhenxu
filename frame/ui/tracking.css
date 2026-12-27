@@ -1,0 +1,24 @@
+
+.modal.tracking-dialog{width:1210px}
+.tracking-dialog .modal-head>span{max-width:72%}
+.path-layout{display:grid;grid-template-columns:minmax(0,1fr) 257px;gap:18px;min-height:0}
+.path-left{min-width:0;display:flex;flex-direction:column;gap:9px}
+.path-area{background:#090b0d;border-radius:6px;display:flex;justify-content:center;align-items:center;position:relative;height:clamp(245px,54vh,680px);overflow:hidden}
+.track-picture{position:relative;background:black;overflow:hidden;touch-action:none;cursor:crosshair}
+.track-picture>img,.path-trail{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;user-select:none}
+.track-window{position:absolute;border:1.5px solid #6de4c2;box-shadow:0 0 0 1px #153b40,inset 0 0 0 1px #153b40,0 0 0 2000px #0002;pointer-events:none;color:var(--mint)}
+.track-window.low{border-color:var(--red);color:var(--red)}
+.track-window b{position:absolute;left:50%;top:50%}
+.track-window b:before,.track-window b:after{content:"";position:absolute;top:-.5px;left:-7px;width:14px;height:1px;background:var(--mint);filter:drop-shadow(0 0.5px 1px black)}
+.track-window b:after{transform:rotate(90deg)}
+.path-loading{position:absolute;top:8px;right:8px;padding:4px 7px;background:#141b20cd;border-radius:5px;font-size:11px;display:flex;align-items:center;gap:5px;pointer-events:none}
+.path-controls{display:flex;flex-direction:column;gap:11px;min-width:0;max-height:calc(54vh + 76px);padding:13px;background:var(--soft);border-radius:8px}
+.path-controls>*{flex:none}.path-controls .select,.path-controls .select select{width:100%;min-width:0}
+.path-controls .num{min-width:0;width:105px}
+.path-controls .num input{min-width:0;flex:1}
+.path-controls>hr{margin:1px 0;background:#41474e}
+.path-scroll time{color:var(--mint)}
+.mask-knot{position:absolute;transform:translate(-50%,-50%);width:12px;height:12px;border-radius:6px;background:var(--mint);border:2px solid #142d2e;box-shadow:0 0 0 1px #fff6;cursor:move;touch-action:none}
+.mask-knot.active{background:#fcdc76;box-shadow:0 0 0 2px #fcdc7699}
+.mask-knot:first-of-type{border-radius:2px}
+@media(max-height:720px){.path-area{height:46vh}.path-controls{max-height:calc(46vh + 55px)}.tracking-dialog .modal-body{padding:12px 17px}}

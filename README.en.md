@@ -1,0 +1,42 @@
+# Zhenxu · 帧序
+
+[中文版](README.md) · [Developer guide in Chinese](frame/docs/源码和构建.md) · [Agent guide in Chinese](frame/docs/外部Agent接入.md) · [Notices](NOTICE.md)
+
+Zhenxu is a local multi-track video editor for Windows. Edit manually, give instructions to the built-in assistant, or connect an external MCP agent. Review the timeline, compare a recut with its original at the same frame, and keep earlier versions. The editing interface is in Chinese.
+
+![Zhenxu timeline with the included demo](docs/images/editor.png)
+
+## Quick start
+
+Use Windows 10 or 11 x64, [Node.js 24 x64](https://nodejs.org/) with npm, Windows PowerShell, curl, tar and the .NET Framework 4.x compiler included with Windows. Clone into a short, writable path.
+
+~~~powershell
+git clone https://github.com/wuliwasa/Zhenxu.git
+cd Zhenxu
+npm.cmd start
+~~~
+
+You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, an embedded Python media runtime and the small YuNet detector. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
+
+## Optional components
+
+Run one command from the root, then restart the editor.
+
+- `npm.cmd run setup -- --python` for embedded Python, speech recognition and media analysis tools.
+- `npm.cmd run setup -- --vision` for the local Qwen model and inference runtime.
+- `npm.cmd run setup -- --fonts` for optional fonts.
+- `npm.cmd run setup:full` for all of the above, about 5 GiB of downloads plus extraction space. Append `-- --cuda` for an additional CUDA backend. Your machine must provide compatible GPU libraries and drivers.
+
+The development workspace lives in `bench\开发工作区`. Back up your projects and media before cleaning build folders. To configure an MCP client, open **外部连接** and choose the project permissions. Use the absolute path to `bench\开发工作区\zx-agent.exe` with argument `--mcp`. Ask the client to call `zx_handbook` first. Connected agents and remote services may process the project data you authorize.
+
+## Development
+
+- `npm.cmd run build` builds without opening a window.
+- `npm.cmd test` runs type checking, timeline tests, a real media export and MCP checks.
+- `npm.cmd run test:ui` also drives isolated Electron windows.
+- `npm.cmd run test:models` adds speech and vision tests. Install a Windows English desktop voice or supply a 10–12 second English test recording in `bench/recognition-test.wav` before generating the fixtures.
+- `npm.cmd run package:win -- --installer` produces a local Windows build with sources, notices, integrity manifest and a two-file installer. Review all third-party distribution obligations before sharing binary builds.
+
+The editor lives under [frame](frame/). The source includes the desktop renderer, editing engine, UI, agent, packaging tools, tests and the [public demo generator](scripts/lesson/). Models and vendor binaries are fetched separately.
+
+Copyright © 2026 wuliwasa. Original Zhenxu code is licensed under [GPL-3.0-only](LICENSE). Third-party components retain their own licenses.

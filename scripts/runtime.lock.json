@@ -1,0 +1,392 @@
+{
+  "models": [
+    {
+      "dest": "speech/model/config.json",
+      "file": "whisper-config.json",
+      "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/config.json",
+      "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828",
+      "bytes": 2370
+    },
+    {
+      "dest": "speech/model/model.bin",
+      "file": "whisper-model.bin",
+      "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/model.bin",
+      "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671",
+      "bytes": 483546902
+    },
+    {
+      "dest": "speech/model/tokenizer.json",
+      "file": "whisper-tokenizer.json",
+      "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/tokenizer.json",
+      "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab",
+      "bytes": 2203239
+    },
+    {
+      "dest": "speech/model/vocabulary.txt",
+      "file": "whisper-vocabulary.txt",
+      "url": "https://huggingface.co/Systran/faster-whisper-small/resolve/536b0662742c02347bc0e980a01041f333bce120/vocabulary.txt",
+      "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913",
+      "bytes": 459861
+    },
+    {
+      "dest": "speech/segment/config.json",
+      "file": "sam-config.json",
+      "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/config.json",
+      "sha256": "9813c595dfbbe73c6b40ed269a2d6252915f538b8cdef5955f48c79716414cce",
+      "bytes": 5814
+    },
+    {
+      "dest": "speech/segment/preprocessor_config.json",
+      "file": "sam-preprocessor_config.json",
+      "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/preprocessor_config.json",
+      "sha256": "240c886b428d36b63bbb51b0c17ad4d2668d83ba851a04f09880a2b93f0b7349",
+      "bytes": 749
+    },
+    {
+      "dest": "speech/segment/prompt_encoder_mask_decoder.onnx",
+      "file": "sam-prompt_encoder_mask_decoder.onnx",
+      "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/prompt_encoder_mask_decoder.onnx",
+      "sha256": "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf",
+      "bytes": 213114
+    },
+    {
+      "dest": "speech/segment/prompt_encoder_mask_decoder.onnx_data",
+      "file": "sam-prompt_encoder_mask_decoder.onnx_data",
+      "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/prompt_encoder_mask_decoder.onnx_data",
+      "sha256": "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47",
+      "bytes": 20958208
+    },
+    {
+      "dest": "speech/segment/vision_encoder.onnx",
+      "file": "sam-vision_encoder.onnx",
+      "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/vision_encoder.onnx",
+      "sha256": "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c",
+      "bytes": 354238
+    },
+    {
+      "dest": "speech/segment/vision_encoder.onnx_data",
+      "file": "sam-vision_encoder.onnx_data",
+      "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/onnx/vision_encoder.onnx_data",
+      "sha256": "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc",
+      "bytes": 134084864
+    },
+    {
+      "dest": "speech/segment/README.md",
+      "file": "sam-README.md",
+      "url": "https://huggingface.co/onnx-community/sam2.1-hiera-tiny-ONNX/resolve/b9034919d2d898944252ac8984061e0efa48ed21/README.md",
+      "sha256": "cb2c4117ffd83834c21ee1f41b7c5c2fc61b1b23c1e890f577595f3b9e04a4c0",
+      "bytes": 68
+    },
+    {
+      "dest": "speech/portrait/model.onnx",
+      "file": "modnet-model.onnx",
+      "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/onnx/model.onnx",
+      "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9",
+      "bytes": 25888640
+    },
+    {
+      "dest": "speech/portrait/preprocessor_config.json",
+      "file": "modnet-preprocessor_config.json",
+      "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/preprocessor_config.json",
+      "sha256": "07d83634b1fdd20142ca6e3fe55ab92b558f56d1b0f005ff3a7926f1c9e1165d",
+      "bytes": 365
+    },
+    {
+      "dest": "speech/portrait/README.md",
+      "file": "modnet-README.md",
+      "url": "https://huggingface.co/Xenova/modnet/resolve/fa2fa546052fba4c08921230a26cc69a333fca12/README.md",
+      "sha256": "1da7732f6fb4907d9922af2c9d6a1aa8b851f6d6d7641fb0c335e341f1305be8",
+      "bytes": 2793
+    },
+    {
+      "dest": "speech/isolation/dpdfnet2_48khz_hr.onnx",
+      "file": "dpdf-dpdfnet2_48khz_hr.onnx",
+      "url": "https://huggingface.co/Ceva-IP/DPDFNet/resolve/dd6818d00f50c836fed43a6243ebe49116de5964/onnx/dpdfnet2_48khz_hr.onnx",
+      "sha256": "7f0575a5cec0ba4ffd8f8bd657e06d007e4ccdd955d76faab922b9d3291dc14b",
+      "bytes": 10493337
+    },
+    {
+      "dest": "speech/isolation/dpdfnet8_48khz_hr.onnx",
+      "file": "dpdf-dpdfnet8_48khz_hr.onnx",
+      "url": "https://huggingface.co/Ceva-IP/DPDFNet/resolve/dd6818d00f50c836fed43a6243ebe49116de5964/onnx/dpdfnet8_48khz_hr.onnx",
+      "sha256": "7b3afbb260a08fe9af3d16e3bda992971be1e7e951d1dee7c2d235f5c43f5631",
+      "bytes": 14857107
+    },
+    {
+      "dest": "speech/isolation/htdemucs.onnx",
+      "file": "demucs-htdemucs.onnx",
+      "url": "https://huggingface.co/HRSadeghi/demucs-onnx/resolve/9128f6ee0f1b8e333b5b8d12613aefb3bebc249a/htdemucs.onnx",
+      "sha256": "abaac48bc8fd55fa672268c8f13228b9b00f52f0c4cd10945048982eca4643bc",
+      "bytes": 168683222
+    },
+    {
+      "dest": "speech/isolation/htdemucs.json",
+      "file": "demucs-htdemucs.json",
+      "url": "https://huggingface.co/HRSadeghi/demucs-onnx/resolve/9128f6ee0f1b8e333b5b8d12613aefb3bebc249a/htdemucs.json",
+      "sha256": "d808ba80fc27032bf9e035af8de7efc1c31306a3c156322e1c56d8312f3b4117",
+      "bytes": 279
+    },
+    {
+      "dest": "speech/yunet/model.onnx",
+      "file": "yunet-model.onnx",
+      "url": "https://media.githubusercontent.com/media/opencv/opencv_zoo/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/face_detection_yunet/face_detection_yunet_2026may.onnx",
+      "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0",
+      "bytes": 229738
+    },
+    {
+      "dest": "vision/Qwen3.5-4B-Q4_K_M.gguf",
+      "file": "qwen-Qwen3.5-4B-Q4_K_M.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/Qwen3.5-4B-Q4_K_M.gguf",
+      "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4",
+      "bytes": 2740937888
+    },
+    {
+      "dest": "vision/mmproj-F16.gguf",
+      "file": "qwen-mmproj-F16.gguf",
+      "url": "https://huggingface.co/unsloth/Qwen3.5-4B-GGUF/resolve/e87f176479d0855a907a41277aca2f8ee7a09523/mmproj-F16.gguf",
+      "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864",
+      "bytes": 672423616
+    }
+  ],
+  "wheels": [
+    {
+      "name": "av",
+      "version": "19.1.0",
+      "file": "av-19.1.0-cp312-abi3-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/6b/d0/e684dc38aa450adc3734d3fd757d331728a90cb3e14812199ab874b7ed5d/av-19.1.0-cp312-abi3-win_amd64.whl",
+      "sha256": "08f65c244f6101d295d0562d7fccec842322c6835559054408d5a07a47b85bd7",
+      "bytes": 30079904
+    },
+    {
+      "name": "certifi",
+      "version": "2026.11.20",
+      "file": "certifi-2026.11.20-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl",
+      "sha256": "7422df25243767b9877031a2248cb14d09ddac9beee846f4cef3d5c9191d488f",
+      "bytes": 127913
+    },
+    {
+      "name": "charset_normalizer",
+      "version": "3.5.3",
+      "file": "charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/82/78/7913aa5816c1606298274f47caf208efdd4245a0da1e309a13e518cc007b/charset_normalizer-3.5.3-cp312-cp312-win_amd64.whl",
+      "sha256": "40b2ba91f0851aa864994b3c7022e4d96d09026717e6a72e44410d6fb3a74a13",
+      "bytes": 214472
+    },
+    {
+      "name": "colorama",
+      "version": "0.4.6",
+      "file": "colorama-0.4.6-py2.py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/d1/d6/3965ed04c63042e047cb6a3e6ed1a63a35087b6a609aa3a15ed8ac56c221/colorama-0.4.6-py2.py3-none-any.whl",
+      "sha256": "4f1d9991f5acc0ca119f9d443620b77f9d6b33703e51011c16baf57afb285fc6",
+      "bytes": 25335
+    },
+    {
+      "name": "ctranslate2",
+      "version": "4.9.4",
+      "file": "ctranslate2-4.9.4-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/d4/2b/f2338098f354b32a9bca0992af32c6746975da2f7246b3bcb01fab3aa4f8/ctranslate2-4.9.4-cp312-cp312-win_amd64.whl",
+      "sha256": "df1bec3e2f3d675e1e3606bbc6be12f69bfb0c060a9c583227758ad2b364f8b0",
+      "bytes": 23574107
+    },
+    {
+      "name": "faster_whisper",
+      "version": "1.2.1",
+      "file": "faster_whisper-1.2.1-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/05/99/49ee85903dee060d9f08297b4a342e5e0bcfca2f027a07b4ee0a38ab13f9/faster_whisper-1.2.1-py3-none-any.whl",
+      "sha256": "79a66ad50688c0b794dd501dc340a736992a6342f7f95e5811be60b5224a26a7",
+      "bytes": 1118909
+    },
+    {
+      "name": "filelock",
+      "version": "4.7.0",
+      "file": "filelock-4.7.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/98/67/9a25620cfe8714d1cbc824dfa137726f51c3f96907d03481d59dc4b9a826/filelock-4.7.0-py3-none-any.whl",
+      "sha256": "4683ff145006a0a568ae9ebcacedab5b7c36974ff1852beb8d24eb543b68769b",
+      "bytes": 250968
+    },
+    {
+      "name": "flatbuffers",
+      "version": "26.12.11",
+      "file": "flatbuffers-26.12.11-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/e6/7f/bcc7654037a71c703a330be75a85a76b0b548c8d0edbfe092a662d268724/flatbuffers-26.12.11-py3-none-any.whl",
+      "sha256": "d66fbef33012bcb895eed8254f91ced8c3d5ef4ed6019ae3fe96195edd53e6b3",
+      "bytes": 30962
+    },
+    {
+      "name": "fsspec",
+      "version": "2026.9.0",
+      "file": "fsspec-2026.9.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/6c/c0/a98505f18594f1bce828bb159cec0fcf9860562f1a2c85913409fc8f3d9e/fsspec-2026.9.0-py3-none-any.whl",
+      "sha256": "8dd6e646e99ea382bd85f97a45e6b526a442d79423a7dc673f1e2756d05fcb5f",
+      "bytes": 221738
+    },
+    {
+      "name": "huggingface_hub",
+      "version": "0.36.2",
+      "file": "huggingface_hub-0.36.2-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/a8/af/48ac8483240de756d2438c380746e7130d1c6f75802ef22f3c6d49982787/huggingface_hub-0.36.2-py3-none-any.whl",
+      "sha256": "48f0c8eac16145dfce371e9d2d7772854a4f591bcb56c9cf548accf531d54270",
+      "bytes": 566395
+    },
+    {
+      "name": "idna",
+      "version": "3.22",
+      "file": "idna-3.22-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/30/a7/caf58945e4b58d65a2e1600a58874c054186ed409c4ea39de423a0862dcb/idna-3.22-py3-none-any.whl",
+      "sha256": "31a31af1332d71003834bba75d6ace36b5c68932a27e803d745d3fb0e78988e4",
+      "bytes": 70668
+    },
+    {
+      "name": "numpy",
+      "version": "2.3.5",
+      "file": "numpy-2.3.5-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/2d/57/8aeaf160312f7f489dea47ab61e430b5cb051f59a98ae68b7133ce8fa06a/numpy-2.3.5-cp312-cp312-win_amd64.whl",
+      "sha256": "86945f2ee6d10cdfd67bcb4069c1662dd711f7e2a4343db5cecec06b87cf31aa",
+      "bytes": 12782922
+    },
+    {
+      "name": "onnxruntime",
+      "version": "1.32.0",
+      "file": "onnxruntime-1.32.0-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/a9/3e/27039badc39a1b01628b6b40b1ff1bf4a886e6dfb2f311c483606b7c86f7/onnxruntime-1.32.0-cp312-cp312-win_amd64.whl",
+      "sha256": "efe7456952c243a05a53d5b8732953625144642c2f3989094277f6217f0c0c40",
+      "bytes": 16698767
+    },
+    {
+      "name": "opencc_python_reimplemented",
+      "version": "0.1.7",
+      "file": "opencc_python_reimplemented-0.1.7-py2.py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/30/6b/055b7806f320cc8f2cdf23c5f70221c0dc1683fca9ffaf76dfc2ad4b91b6/opencc_python_reimplemented-0.1.7-py2.py3-none-any.whl",
+      "sha256": "41b3b92943c7bed291f448e9c7fad4b577c8c2eae30fcfe5a74edf8818493aa6",
+      "bytes": 481813
+    },
+    {
+      "name": "opencv_python_headless",
+      "version": "4.13.0.92",
+      "file": "opencv_python_headless-4.13.0.92-cp37-abi3-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/4a/90/b338326131ccb2aaa3c2c85d00f41822c0050139a4bfe723cfd95455bd2d/opencv_python_headless-4.13.0.92-cp37-abi3-win_amd64.whl",
+      "sha256": "77a82fe35ddcec0f62c15f2ba8a12ecc2ed4207c17b0902c7a3151ae29f37fb6",
+      "bytes": 40070414
+    },
+    {
+      "name": "packaging",
+      "version": "26.4",
+      "file": "packaging-26.4-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/ba/7b/5504f91c9c2733f693d7759e50ede5d27119d4da7e5836c46d3b5ff81d56/packaging-26.4-py3-none-any.whl",
+      "sha256": "81383611a09c1bc0b08b76e0fd5829d7c6824c65b27a6aee339da133f4233ea2",
+      "bytes": 140049
+    },
+    {
+      "name": "pip",
+      "version": "25.3",
+      "file": "pip-25.3-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/44/3c/d717024885424591d5376220b5e836c2d5293ce2011523c9de23ff7bf068/pip-25.3-py3-none-any.whl",
+      "sha256": "9655943313a94722b7774661c21049070f6bbb0a1516bf02f7c8d5d9201514cd",
+      "bytes": 1778622
+    },
+    {
+      "name": "protobuf",
+      "version": "7.37.1",
+      "file": "protobuf-7.37.1-cp310-abi3-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/42/58/ad17a11e101083565f338e9d21aa31bff4a10a81cbfec25f3dc6153bee11/protobuf-7.37.1-cp310-abi3-win_amd64.whl",
+      "sha256": "95e9203bdda228df098d4edee78602d00d31939189cddebd488e2c3990834cc8",
+      "bytes": 473735
+    },
+    {
+      "name": "pyyaml",
+      "version": "6.0.5",
+      "file": "pyyaml-6.0.5-cp312-cp312-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/53/e8/1f393fa258c0f26d284e8d511b928106754871d2b62a1bb3365aaf220540/pyyaml-6.0.5-cp312-cp312-win_amd64.whl",
+      "sha256": "f570b8a68c24563f835c398a63114daabc93edac6d96500018bf944ebe6b3e17",
+      "bytes": 154977
+    },
+    {
+      "name": "requests",
+      "version": "2.34.2",
+      "file": "requests-2.34.2-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/a0/f4/c67b0b3f1b9245e8d266f0f112c500d50e5b4e83cb6f3b71b6528104182a/requests-2.34.2-py3-none-any.whl",
+      "sha256": "2a0d60c172f83ac6ab31e4554906c0f3b3588d37b5cb939b1c061f4907e278e0",
+      "bytes": 73075
+    },
+    {
+      "name": "tokenizers",
+      "version": "0.23.3",
+      "file": "tokenizers-0.23.3-cp310-abi3-win_amd64.whl",
+      "url": "https://files.pythonhosted.org/packages/d1/6c/24f074c9a0efb98e61b20aafe6b2641922d5db24e447d5d6daffd9e17555/tokenizers-0.23.3-cp310-abi3-win_amd64.whl",
+      "sha256": "1f0823bb00c5fdc98e487354d54dd55a03848d61a1a0bf29a68c77f24f3b26c3",
+      "bytes": 2872101
+    },
+    {
+      "name": "tqdm",
+      "version": "4.70.2",
+      "file": "tqdm-4.70.2-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/62/3b/1be88874b4a3ba59026e1eb28bf3a1e9b56641162e86cbfd38baeb3282d9/tqdm-4.70.2-py3-none-any.whl",
+      "sha256": "5420da0446299e28e4ffacbf567e78f76c304202c830ce2d8333284137ec592e",
+      "bytes": 80326
+    },
+    {
+      "name": "typing_extensions",
+      "version": "4.16.0",
+      "file": "typing_extensions-4.16.0-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/49/d3/b8441a820a491ddfc024b0b0cf0393375b75ea13866d9c66727e54c2fc80/typing_extensions-4.16.0-py3-none-any.whl",
+      "sha256": "481caa481374e813c1b176ada14e97f1f67a4539ce9cfeb3f350d78d6370c2e8",
+      "bytes": 45571
+    },
+    {
+      "name": "urllib3",
+      "version": "2.8.1",
+      "file": "urllib3-2.8.1-py3-none-any.whl",
+      "url": "https://files.pythonhosted.org/packages/2a/6c/4df62db7d535c9b55abf7dfc92f86f15234eb82f7f45ce9ffc2be9f70743/urllib3-2.8.1-py3-none-any.whl",
+      "sha256": "12e17a1ecf5a4b92c85b50e43c624b039033bf0ffadb98f77cd8e53fa57b0435",
+      "bytes": 137362
+    }
+  ],
+  "licenses": [
+    {
+      "dest": "speech/isolation/demucs-LICENSE.txt",
+      "source": "notices/models/speech/isolation/demucs-LICENSE.txt",
+      "sha256": "cf9b17822d1fcd4ff32ccbe14183386fb3adf6f2ff92dc184130823f7fc28173"
+    },
+    {
+      "dest": "speech/isolation/demucs-onnx-LICENSE.txt",
+      "source": "notices/models/speech/isolation/demucs-onnx-LICENSE.txt",
+      "sha256": "6796cbb1155f875ce4d6f4f0df48028814baed900e7c199f3c3e24abbc634e3e"
+    },
+    {
+      "dest": "speech/isolation/DPDFNet-LICENSE.txt",
+      "source": "notices/models/speech/isolation/DPDFNet-LICENSE.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "dest": "speech/LICENSE-Whisper.txt",
+      "source": "notices/models/speech/LICENSE-Whisper.txt",
+      "sha256": "b5d65a59060e68c4ff940e1eddfa6f94b2d68fdf58ed7f4dd57721c997e35e9d"
+    },
+    {
+      "dest": "speech/portrait/LICENSE",
+      "source": "notices/models/speech/portrait/LICENSE.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "dest": "speech/segment/LICENSE",
+      "source": "notices/models/speech/segment/LICENSE.txt",
+      "sha256": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4"
+    },
+    {
+      "dest": "speech/yunet/LICENSE",
+      "source": "notices/models/speech/yunet/LICENSE.txt",
+      "sha256": "c83b8120c50ccbd4c4f96edf53141bdd566ebb8f8e9227e415326aa1b1aba958"
+    },
+    {
+      "dest": "vision/LICENSE-Qwen.txt",
+      "source": "notices/models/vision/LICENSE-Qwen.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "dest": "infer/LICENSE-llama.cpp",
+      "source": "notices/models/infer/LICENCE-llama.txt",
+      "sha256": "94f29bbed6a22c35b992c5c6ebf0e7c92f13b836b90f36f461c9cf2f0f1d010d"
+    }
+  ]
+}

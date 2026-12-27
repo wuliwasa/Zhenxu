@@ -1,0 +1,53 @@
+
+.modal.signoff{width:1150px}
+.signoff .modal-body{padding:0;overflow:hidden}
+.sign-layout{display:grid;grid-template-columns:minmax(0,1fr) clamp(290px,29vw,355px);height:min(72vh,760px);min-height:345px;border-block:1px solid var(--border)}
+.sign-film{padding:14px 18px 12px;display:flex;flex-direction:column;gap:10px;min-height:0;background:#121519}
+.sign-film .between{gap:15px}
+.sign-film .between small{flex:none;font-size:12px}
+.sign-projector{flex:1;overflow:hidden;display:flex;align-items:center;justify-content:center;border-radius:5px;background:#050608;min-height:80px}
+.sign-projector video{width:100%;height:100%;object-fit:contain}
+.sign-counter{gap:5px}
+.sign-counter time{font-size:12px;color:var(--sub)}
+.sign-counter time:first-of-type{color:var(--mint)}
+.sign-counter .icon{padding:3px}
+.sign-strip{flex:1;position:relative;margin-inline:5px 9px;line-height:0}
+.sign-strip i{background:var(--warn);height:5px;width:2px;position:absolute;bottom:-1px;pointer-events:none}
+.sign-strip input{width:100%}
+.sign-opinion{display:flex;flex-direction:column;gap:7px}
+.sign-opinion textarea{width:100%;resize:vertical;max-height:130px;min-height:50px;line-height:1.55;font-size:12.5px;padding:8px 10px;background:#1c2024}
+.sign-opinion input{width:154px;min-height:26px;font-size:12px;background:#1c2024}
+.sign-opinion small{line-height:1.4;font-size:11.5px}
+.sign-side{padding:17px 18px 22px;border-left:1px solid var(--border)}
+.sign-side h3{margin:19px 0 9px;line-height:1.6;color:var(--fg);font-size:13.5px}
+.sign-side h3:first-child{margin-top:0}
+.sign-side h3 small{font-weight:400}
+.sign-side .sign-line{width:100%;height:34px;font-size:12.2px;display:flex;align-items:center;text-align:left;border-bottom:1px solid #2a2f35;gap:8px;min-width:0;padding:1px 3px;color:var(--sub)}
+.sign-line strong{font-weight:500;color:#e4eaed}
+.sign-line svg{color:var(--mint)}
+.sign-side .sign-line.check svg,.sign-side .sign-line.check strong{color:var(--warn)}
+.sign-side .sign-line:hover,.sign-side .sign-issue:hover{background:var(--hover)}
+.sign-issue{width:100%;padding:9px 10px 11px;display:block;text-align:left;background:#202429;border-radius:6px;margin:7px 0;font-size:12.5px}
+.sign-issue time{color:var(--warn)}
+.sign-side p{font-size:12px;line-height:1.6;color:var(--sub);margin:7px 0 3px;overflow-wrap:anywhere;user-select:text;white-space:pre-wrap}
+.sign-side details{border-top:1px solid var(--border);margin:14px 0;padding-top:10px}
+.sign-side summary{font-size:12.5px;cursor:pointer}
+.review-pill{display:flex;align-items:center;line-height:22px;color:var(--sub);background:#262d33;font-size:11.5px;padding:0 8px;border-radius:5px}
+.review-pill.accepted{background:#1e3c34;color:var(--mint)}
+.review-pill.changes{background:#3d2c1d;color:var(--warn)}
+.sign-side .decision-row{padding:11px 12px;background:#22292c;overflow-wrap:anywhere;border-radius:6px}
+.decision-row .row{margin-top:8px;gap:12px}
+.signoff .delivery-choose{width:240px}
+@media(max-height:760px){.sign-layout{height:calc(100vh - 190px)}.sign-film{gap:7px;padding:11px 15px}.sign-opinion textarea{min-height:48px;padding:6px 10px}.sign-side{padding:12px 15px}.sign-off .modal-body{overflow:auto}}
+
+.sign-projector{position:relative}
+.sign-projector .sign-flag{position:absolute;top:8px;left:9px;pointer-events:none;padding:4px 7px;font-size:11.5px;border-radius:5px;background:#0b121acc;color:var(--fg)}
+.sign-original{position:absolute;inset:0;display:grid;place-items:center;background:#080a0e}
+.sign-original img{display:block;position:absolute;inset:0;object-fit:contain;width:100%;height:100%}
+.sign-projector.check-alpha,.check-alpha .sign-original{background:repeating-conic-gradient(#2a3039 0 25%,#181e26 0 50%) 0/24px 24px}
+.sign-side .sign-file{display:flex;gap:7px;color:var(--fg);align-items:center;width:100%;text-align:left;padding:7px 4px;font-size:12.5px}
+.sign-file svg{color:var(--mint);flex:none}
+.sign-file small{margin-left:auto;white-space:nowrap}
+.sign-file:hover{background:var(--hover)}
+.sign-side .sign-line strong{max-width:61%;text-align:right;line-height:1.4;overflow-wrap:anywhere}
+.sign-side .sign-line{height:auto;min-height:34px;padding-block:4px}

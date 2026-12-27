@@ -1,0 +1,28 @@
+.lane-corner .show-lanes{display:flex;gap:4px;color:#a0b3c0;font:11px var(--mono);flex:none;align-items:center}
+.track-edge,.lane-grip{position:absolute;background:transparent;padding:0;touch-action:none;border-radius:0}
+.lane-corner .track-edge{top:0;right:-1px;bottom:0;width:7px;cursor:col-resize;border-right:2px solid #3c474e}
+.lane-head .lane-grip{height:6px;bottom:-1px;left:3px;right:1px;cursor:row-resize;border-bottom:2px solid transparent}
+.lane-head:hover .lane-grip{border-color:#3a464d}
+.lane-corner .track-edge:hover,.lane-head .lane-grip:hover,.lane-corner .track-edge:focus-visible,.lane-head .lane-grip:focus-visible{border-color:var(--mint)}
+.lane-title .track-num{flex:none;color:#c3d0d5;font-variant-numeric:tabular-nums;margin-left:-4px}
+.modal.track-list{width:min(775px,94vw)}
+.find-track .select{min-width:118px;flex:none}
+.find-track .select select{width:100%}
+.find-row button small{display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.track-list .modal-body{padding:13px 17px;display:flex;flex-direction:column;gap:10px}
+.find-track{display:flex;flex:none;align-items:center;gap:9px}
+.find-track label{display:flex;align-items:center;flex:1;background:#111419;border:1px solid var(--border);border-radius:7px;padding:0 11px;color:var(--sub)}
+.find-track label:focus-within{border-color:var(--mint)}
+.find-track label input{flex:1;background:transparent;border:0;padding:7px 10px;outline:0}
+.find-track .marked{color:var(--mint);background:#3bcfaa1e}
+.tracks-scroll{height:min(53vh,460px);min-height:100px;overflow:auto}
+.find-row{display:grid;grid-template-columns:1fr 1.1fr 80px;align-items:stretch;border-bottom:1px solid var(--border);height:56px}
+.find-row.chosen{background:#66e1bf11;box-shadow:inset 2px 0 #65d5b7}
+.find-row button:not(.link){display:flex;align-items:center;text-align:left;gap:10px;min-width:0;padding:6px 10px;color:#c6cfd7}
+.find-row button:not(.link) span{font:11px var(--mono);color:var(--faint)}
+.find-row button:not(.link)>div{display:grid;min-width:0;flex:1;gap:4px}
+.find-row button:not(:disabled):hover{background:#ffffff0b;color:var(--mint)}
+.find-row button strong{font-size:13px;font-weight:500}
+.find-row button small{color:var(--sub);font-size:11px;font-variant-numeric:tabular-nums}
+.find-row svg{color:#a4b4c0;flex:none}
+.find-row .link{font-size:12px;text-align:center}

@@ -1,0 +1,53 @@
+
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures})=>{
+ await size(1560,970)
+ await importFixtures(assets.slice(0,3),true)
+ await w.waitForTimeout(550)
+ const main=async()=>{const p=(await init()).snapshot.project;return p.sequences.find(x=>x.id===p.active)}
+ const frame=async()=>(await main()).tracks[2].clips[0]
+ const tab=async n=>w.locator('.grade-top button').filter({hasText:n}).click()
+ await click('合成')
+ await click('暗角')
+ await w.waitForTimeout(120)
+ await click('柔光晕染')
+ await w.waitForTimeout(170)
+ assert.equal((await frame()).effects[1].kind,'glow')
+ await w.locator('.effect-box').nth(1).locator('button[title=向上移动效果]').click()
+ await w.waitForTimeout(300)
+ await shot('compose')
+ assert.equal((await frame()).effects[0].kind,'glow')
+ await tab('动画')
+ await w.locator('.fx-tiles button').filter({hasText:'弹性入场'}).click()
+ await w.waitForTimeout(180)
+ assert.equal((await frame()).keys.length,4)
+ const dot=await w.locator('.ease-chart circle').nth(1).boundingBox()
+ await w.mouse.move(dot.x+4,dot.y+5)
+ await w.mouse.down()
+ await w.mouse.move(dot.x+4,dot.y+40,{steps:6})
+ await w.mouse.up()
+ await w.waitForTimeout(360)
+ await shot('compose-motion')
+ assert.ok((await frame()).keys[0].ease[0]<.55)
+ await tab('转场')
+ await shot('compose-nohandle')
+ await w.locator('.fx-form .switch').click()
+ await click('圆形展开')
+ await w.waitForTimeout(300)
+ assert.equal((await main()).tracks[2].clips[1].inFx,'circle')
+ await shot('compose-transition')
+ await tab('文字')
+ await w.locator('.fx-form textarea').fill('正式剪辑验收')
+ await w.locator('.text-presets button').nth(4).click()
+ await w.waitForTimeout(350)
+ const title=(await main()).tracks[0].clips[0]
+ assert.equal(title.text,'正式剪辑验收')
+ assert.ok(title.reveal>0)
+ await shot('compose-text')
+ const id=await invoke('export',{name:'图文动画',format:'mp4',height:540,codec:'auto',quality:'high',qc:true,subs:true,range:[335,460]})
+ for(let i=0;i<250;i++){
+   const t=(await init()).tasks.find(x=>x.id===id)
+   if(['error','done'].includes(t?.state)){console.log('特效成片',t.detail,t.result?.report?.frames);assert.equal(t.state,'done');assert.equal(t.result.report.frames,125);return}
+   await w.waitForTimeout(150)
+ }
+ throw Error('导出超时')
+}

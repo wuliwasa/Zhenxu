@@ -1,0 +1,24 @@
+
+.modal.rack-dialog{width:920px}
+.rack-dialog .modal-body{padding:0;overflow:hidden}
+.rack-grid{height:clamp(395px,68vh,620px);display:grid;grid-template-columns:315px minmax(0,1fr)}
+.rack-left,.rack-right{padding:17px 20px;min-height:0;display:flex;flex-direction:column;gap:12px}
+.rack-left{background:#131619;border-right:1px solid var(--border)}
+.rack-right{padding-inline:22px}
+.rack-list{display:flex;flex:1;flex-direction:column;gap:4px}
+.rack-slot{display:flex;align-items:center;gap:5px;flex:none;border-radius:6px;min-height:37px;background:#1d2125;padding:0 5px}
+.rack-slot.current{background:#1d332d;box-shadow:0 0 0 1px #346153 inset}
+.rack-slot button.grow{height:36px;text-align:left}
+.rack-slot small{font-family:var(--mono);margin-right:11px}
+.rack-slot.off button.grow{opacity:.5}
+.rack-left .row.wrap{gap:7px}
+.rack-ops{border-top:1px solid var(--border);padding-top:6px}
+.rack-listen{width:530px;gap:12px}
+.rack-listen>.grow{min-width:90px}
+.rack-listen>.btn{height:32px}
+.rack-response{display:block;background:#101316;border:1px solid var(--border);width:100%;border-radius:8px;flex:none}
+.rack-config{display:flex;flex-direction:column;gap:10px;margin-top:3px}
+.rack-param{display:grid;grid-template-columns:87px 1fr 105px;gap:15px;align-items:center;min-height:33px}
+.rack-param input[type=range]{width:100%}
+.rack-param .num{min-height:28px}
+.rack-right small,.rack-left small{font-size:12px}

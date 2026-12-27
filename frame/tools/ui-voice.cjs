@@ -1,0 +1,50 @@
+const path=require('node:path'),fs=require('node:fs')
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures,screen,bench})=>{
+ await size(1280,720)
+ await importFixtures([assets[0]],true)
+ const p=async()=>(await init()).snapshot.project
+ const original=await p()
+ await invoke('edit',{id:original.id,revision:original.revision,label:'配音范围',ops:[{op:'sequence',patch:{in:22,out:76}},{op:'text',text:'录音输入来自本地测试文件。',start:0,len:120,caption:true}]})
+ // QA isolates the page from all physical microphones. Only an existing test recording enters the worklet.
+ const payload=fs.readFileSync(assets[3]).toString('base64')
+ const result=await w.evaluate(async payload=>{
+   const ctx=new AudioContext({sampleRate:48000})
+   const b=Uint8Array.from(atob(payload),x=>x.charCodeAt(0))
+   const sample=await ctx.decodeAudioData(b.buffer)
+   const source=ctx.createBufferSource();source.buffer=sample;source.loop=true
+   const dest=ctx.createMediaStreamDestination();source.connect(dest);source.start()
+   const fake={getUserMedia:async()=>dest.stream,enumerateDevices:async()=>[{kind:'audioinput',deviceId:'qa',label:'测试录音'}]}
+   Object.defineProperty(navigator,'mediaDevices',{value:fake})
+   window.zxQaStream=dest.stream
+   return navigator.mediaDevices===fake
+ },payload);assert.equal(result,true)
+ await app.evaluate(({dialog})=>{dialog.showMessageBox=async()=>({response:0})})
+ await w.keyboard.press('Control+r')
+ await w.getByLabel('倒计时').selectOption('0')
+ await click('连接麦克风')
+ await w.waitForTimeout(120)
+ await w.getByText('连接麦克风',{exact:true}).waitFor()
+ await app.evaluate(({dialog})=>{dialog.showMessageBox=async()=>({response:1})})
+ await click('连接麦克风')
+ await w.waitForTimeout(330)
+ console.log('设备准备',await w.locator('dialog footer').innerText())
+ await click('开始录制')
+ await w.getByText('停止并保存',{exact:true}).waitFor()
+ await w.waitForTimeout(500)
+ await shot('voice')
+ await w.getByText(/已保存 1.80 秒/).first().waitFor({timeout:6000})
+ const final=await p(),lane=final.sequences[0].tracks.at(-1)
+ assert.equal(lane.mix.role,'voice')
+ const c=lane.clips[0],a=final.media.find(a=>a.id===c.asset)
+ assert.equal(c.start,22);assert.equal(c.len,54)
+ assert.equal(a.rate,48000)
+ const bytes=fs.readFileSync(a.path)
+ assert.equal(bytes.length,44+48000*3*1.8)
+ assert(bytes.subarray(4000).some(x=>x>0))
+ assert.equal(await w.evaluate(()=>window.zxQaStream.getAudioTracks()[0].readyState),'ended')
+ await click('完成')
+ await w.keyboard.press('Control+z');await w.waitForTimeout(170)
+ assert.equal((await p()).media.length,1)
+ assert(fs.existsSync(a.path))
+ console.log('配音输入测试、拒绝后重新授权、自动停录、时长、音轨、撤销、磁盘保留通过')
+}

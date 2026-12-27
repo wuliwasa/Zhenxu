@@ -1,0 +1,71 @@
+
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures,bench})=>{
+ const path=require('node:path')
+ await size(1280,720)
+ await importFixtures([path.resolve('../bench/曲线蒙版样本.png')],true)
+ const project=async()=>(await init()).snapshot.project
+ const clip=p=>p.sequences[0].tracks.flatMap(t=>t.clips)[0]
+ const snapshot=(await init()).snapshot,p=snapshot.project,id=clip(p).id
+ await invoke('edit',{id:p.id,revision:p.revision,label:'检查路径',ops:[{op:'sequence',patch:{w:640,h:360}},{op:'trim',id,end:31}]})
+ await w.locator('[data-clip="'+id+'"]').click()
+ await w.keyboard.press('Home')
+ await click('裁剪与蒙版')
+ await click('分层蒙版')
+ await click('矩形')
+ await click('椭圆')
+ await w.getByLabel('轮廓运算').selectOption('cut')
+ await w.getByText('自动加帧',{exact:true}).click()
+ const top=w.locator('.rt-dot').first(),area=w.locator('.roto-dialog .track-picture')
+ const move=async(target,dx,dy)=>{
+    const a=await target.boundingBox()
+    await w.mouse.move(a.x+a.width*.5,a.y+a.height*.5)
+    await w.mouse.down()
+    await w.mouse.move(a.x+a.width*.5+dx,a.y+a.height*.5+dy,{steps:7})
+    await w.mouse.up()
+ }
+ await w.getByLabel('查看跟踪帧').focus()
+ await w.keyboard.press('End')
+ await move(top,27,44)
+ await w.waitForTimeout(220)
+ await shot('roto')
+ await move(w.locator('.rt-lever').last(),17,18)
+ await w.locator('.rt-mid').nth(2).click()
+ await w.getByText('叠影',{exact:true}).click()
+ await shot('roto-nodes')
+ await click('黑白')
+ await shot('roto-alpha')
+ await click('应用分层蒙版')
+ await w.locator('.roto-dialog').waitFor({state:'hidden'})
+ const list=clip(await project()).roto
+ assert.equal(list.length,2);assert.equal(list[1].keys.length,2)
+ assert(list[1].keys.every(x=>x.nodes.length===5))
+ assert.notEqual(list[1].keys[0].nodes[0][1],list[1].keys[1].nodes[0][1])
+ const test=async()=>{
+   await w.waitForTimeout(420)
+   const values=await w.evaluate(()=>{
+      const c=document.querySelector('.output-canvas'),g=c.getContext('2d')
+      return [[.01,.05],[.213,.24],[.52,.47]].map(([x,y])=>[...g.getImageData(c.width*x,c.height*y,1,1).data])
+   })
+   console.log('实时画面',values)
+   assert(values[0][0]<10&&values[1][0]>155&&values[2][0]<10)
+ }
+ await test()
+ await invoke('reload')
+ await w.waitForTimeout(350)
+ assert.deepEqual(clip(await project()).roto,JSON.parse(JSON.stringify(list)))
+ await test()
+ await w.locator('[data-clip="'+id+'"]').click()
+ await w.keyboard.press('Home')
+ if(!await w.getByRole('button',{name:'分层蒙版 · 2 层',exact:true}).count())await click('裁剪与蒙版')
+ await w.getByRole('button',{name:'分层蒙版 · 2 层',exact:true}).first().click()
+ await click('钢笔')
+ const z=await area.boundingBox()
+ for(const [x,y] of [[.34,.35],[.65,.6],[.57,.8]])await w.mouse.click(z.x+z.width*x,z.y+z.height*y)
+ await click('闭合轮廓')
+ await click('应用分层蒙版')
+ await w.waitForTimeout(250)
+ const final=clip(await project()).roto
+ assert.equal(final.length,3)
+ assert.equal(final[2].keys[0].nodes.length,3)
+ console.log('蒙版加减、曲线拖动、插点、保存重开和钢笔绘制通过')
+}

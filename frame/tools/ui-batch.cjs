@@ -1,0 +1,46 @@
+
+module.exports=async({w,app,assert,size,init,invoke,btn,shot,assets,importFixtures,click})=>{
+ const wait=n=>w.waitForTimeout(n)
+ await size(1280,720);await importFixtures([assets[1],assets[2]],true)
+ await w.keyboard.press('Control+e')
+ await w.getByRole('dialog',{name:'导出',exact:true}).waitFor()
+ await w.locator('.export-more>summary').click()
+ await w.getByLabel('音频码率').selectOption('128')
+ await w.getByLabel('分辨率',{exact:true}).selectOption('360')
+ await shot('batch-settings')
+ await click('批量导出与预设')
+ await w.getByLabel('新预设名称').fill('团队校片版')
+ await click('保存当前导出预设')
+ await w.locator('.q-choices').getByText('团队校片版',{exact:true}).waitFor()
+ const presets=await invoke('export-presets')
+ assert.equal(presets[0].options.audioRate,128)
+ const preset=n=>w.locator('.q-cell .q-item').filter({hasText:n}).first().click()
+ await w.getByLabel('批量导出范围').selectOption('shots')
+ await preset('SRT 字幕');await preset('首帧 PNG')
+ assert.equal(await w.locator('.q-out').count(),6)
+ await shot('batch-plan')
+ await click('开始导出 6 项')
+ const follow=async(old)=>{
+    for(let i=0;i<600;i++){
+       const t=(await invoke('tasks')).find(t=>t.kind==='batch'&&t.id!==old)
+       if(t&&['done','cancelled','error'].includes(t.state))return t
+       await wait(100)
+    }
+    throw Error('batch timeout')
+ }
+ const t=await follow()
+ assert.equal(t.state,'done',t.detail)
+ assert.equal(t.result.bad.length,2);assert.equal(t.result.batch.rows.filter(x=>x.state==='done').length,4)
+ console.log(t.detail)
+ await shot('batch-summary')
+ await w.keyboard.press('Escape')
+ await invoke('reload');await wait(300)
+ await click('任务中心')
+ await click('继续未完成项')
+ const newer=await follow(t.id)
+ assert.equal(newer.result.batch.rows.length,2)
+ assert.equal(newer.state,'error')
+ await w.locator('.task-list .current').getByText('批量导出 2 项',{exact:true}).waitFor()
+ console.log('批量预设、按镜头、失败恢复、界面状态通过')
+ await invoke('export-preset',{remove:presets[0].key})
+}

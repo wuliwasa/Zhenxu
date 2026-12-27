@@ -1,0 +1,117 @@
+
+const fs=require('node:fs'),path=require('node:path')
+module.exports=async({app,w,assert,init,invoke,shot,screen,bench,btn,size,click,args,assets,importFixtures})=>{
+ const scene=w.locator('dialog.world-dialog')
+ const field=text=>scene.getByLabel(text,{exact:true}).first()
+ const hit=text=>scene.getByRole('button',{name:text,exact:true}).first().click()
+ const ready=async()=>{
+    await scene.locator('.w3-gpu').waitFor({timeout:18000})
+    await w.waitForTimeout(230)
+ }
+ const edit=async(name,value)=>{
+    const q=field(name)
+    await q.fill(String(value))
+    await q.blur()
+ }
+ const layout=async name=>{
+    await shot(name)
+    const bad=await w.evaluate(()=>[...document.querySelectorAll('dialog,dialog .modal-body,dialog footer,.w3-shell,.w3-panel,.w3-control,.w3-nav,.w3-library,.w3-ticks,.w3-line,.w3-insert,.w3-fit,.w3-tree,.w3-tools,dialog .btn,dialog .seg')].filter(n=>n.clientWidth&&n.scrollWidth>n.clientWidth+3).map(n=>[n.className,n.scrollWidth,n.clientWidth,n.textContent.slice(0,60)]))
+    console.log('布局',name,bad);assert.equal(bad.length,0)
+ }
+ const marker=path.join(bench,'三维画屏帧号.mov')
+ if(!fs.existsSync(marker))throw Error('Run the plates fixture first')
+ await size(1500,920)
+ await importFixtures([marker,assets[0],assets[1],assets[2]])
+ const get=async()=>(await init()).snapshot.project
+ const p=await get(),a=p.media.find(x=>x.path===marker)
+ await click('三维合成')
+ await ready()
+ const canvas=scene.getByLabel('三维视窗',{exact:true})
+ const stamp=async f=>{
+    await edit('三维当前帧',f)
+    await w.waitForFunction(f=>document.querySelector('[aria-label="三维视窗"]')?.dataset.frame===String(f)&&!document.querySelector('.w3-wait'),f,{timeout:14000})
+    await ready()
+ }
+ const snapshot=async()=>Buffer.from((await canvas.evaluate(v=>v.toDataURL('image/png'))).split(',')[1],'base64')
+ const pixels=async()=>require('sharp')(await snapshot()).ensureAlpha().raw().toBuffer()
+ await field('场景预设').selectOption('-1')
+ await edit('三维时长','1.2')
+ await field('三维分辨率').selectOption('540')
+ await field('添加影像').selectOption(a.id)
+ await ready();await hit('属性')
+ await edit('素材起点',.2)
+ await edit('画屏速度',1.5)
+ await field('结尾处理').selectOption('repeat')
+ await hit('静止时以原尺寸渲染')
+ await stamp(8)
+ await w.waitForFunction(()=>document.querySelector('.w3-gpu')?.textContent.includes('960 × 540'))
+ await layout('plates-first')
+ const raw=await pixels()
+ const sample=(x,y)=>[...raw.subarray((y*960+x)*4,(y*960+x)*4+4)]
+ console.log('上左、下右、遮罩',sample(310,128),sample(620,383),sample(188,264))
+ const near=(a,b)=>a.every((v,i)=>Math.abs(v-b[i])<=2)
+ assert(near(sample(310,128),[72,211,36,255]))
+ assert(near(sample(620,383),[72,44,225,255]))
+ assert.equal(sample(188,264)[3],0)
+ await stamp(19);await stamp(8);assert(raw.equals(await pixels()))
+ await edit('画屏弧度',95)
+ await edit('明暗浮雕',145)
+ await hit('材质')
+ await scene.locator('label.switch').filter({hasText:'接受场景照明'}).locator('span').first().click()
+ await stamp(9)
+ await layout('plates-map')
+ await size(1070,680)
+ await stamp(19);await layout('plates-compact')
+ await size(1500,920)
+ await hit('属性')
+ for(const shape of ['box','sphere','sheet']){
+    await field('映射物体').selectOption(shape)
+    await ready()
+    await shot('plates-'+shape)
+ }
+ await edit('画屏宽度',1230)
+ await edit('画屏高度',820)
+ await edit('画屏弧度',81)
+ await edit('明暗浮雕',0)
+ await stamp(4)
+ await hit('播放三维预览')
+ await w.waitForTimeout(640)
+ const moved=+(await canvas.getAttribute('data-frame'))
+ await hit('暂停三维预览')
+ console.log('画屏播放 640ms',moved)
+ assert(moved!==4)
+ await stamp(9)
+ await layout('plates-submit')
+ const preview=await pixels()
+ await hit('添加到时间线')
+ await scene.waitFor({state:'detached',timeout:35000})
+ const t=(await init()).tasks.find(t=>t.kind==='world')
+ assert.equal(t?.state,'done',t?.detail)
+ const out=await get()
+ const b=out.media.find(x=>x.id===t.result.asset),sceneData=b.world.world
+ assert.equal(sceneData.nodes[1].plate.source,a.id)
+ assert.equal(sceneData.nodes[1].plate.bend,81)
+ assert.equal(sceneData.nodes[1].plate.start,.2)
+ const ff=path.resolve('../deps/media/ffmpeg-9.1-essentials_build/bin/ffmpeg.exe')
+ const decoded=require('node:child_process').execFileSync(ff,['-loglevel','error','-i',b.path,'-vf','select=eq(n\\,9)','-frames:v','1','-f','rawvideo','-pix_fmt','rgba','-'],{windowsHide:true,maxBuffer:9000000})
+ assert.equal(preview.length,decoded.length)
+ let delta=0,max=0,count=0
+ for(let i=0;i<preview.length;i++){
+    const d=Math.abs(preview[i]-decoded[i]);if(d>2)count++
+    delta+=d;max=Math.max(d,max)
+ }
+ console.log('预览到三维素材 RGBA 差',delta/preview.length,max,count)
+ assert(delta/preview.length<.42)
+ await assert.rejects(invoke('edit',{id:out.id,revision:out.revision,label:'移除原始文件',ops:[{op:'forget',ids:[a.id]}]}),/三维/)
+ await w.waitForTimeout(360)
+ const clip=w.locator('[data-clip="'+t.result.clip+'"]').first()
+ await clip.click({button:'right'});await w.getByText('编辑三维合成',{exact:true}).first().click()
+ await ready();await hit('属性')
+ assert.equal(await field('画屏素材').inputValue(),a.id)
+ for(let i=0;i<9;i++){
+    await field('场景预设').selectOption(String(i+100))
+    await ready();await stamp(i+2)
+    await shot('plates-layout-'+i)
+ }
+ console.log('可重编画屏、素材移除保护、9 种排版通过')
+}

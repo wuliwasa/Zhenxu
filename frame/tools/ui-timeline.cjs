@@ -1,0 +1,33 @@
+
+module.exports=async({w,app,size,shot,init,invoke,importFixtures,assets,assert,btn,click})=>{
+ await size(1366,768);await importFixtures(assets.slice(0,4),true)
+ const clips=w.locator('[data-clip]')
+ await clips.first().waitFor()
+ const getSeq=async()=>{const p=(await init()).snapshot.project;return p.sequences.find(s=>s.id===p.active)}
+ await w.waitForTimeout(1200)
+ await shot('timeline')
+ const first=clips.first(),r=await first.boundingBox()
+ console.log('rect',r)
+ const timeline=w.locator('.ruler')
+ const rr=await timeline.boundingBox()
+ await w.mouse.click(r.x+r.width*.25,rr.y+5)
+ await first.click()
+ await click('分割  Ctrl B')
+ await w.waitForTimeout(260)
+ const t=(await getSeq()).tracks[2]
+ console.log('split',t.clips.map(c=>[c.start,c.len]))
+ assert.equal(t.clips.length,4)
+ await click('撤销  Ctrl Z')
+ await w.waitForTimeout(130)
+ await w.mouse.move(r.x+r.width-2,r.y+9);await w.mouse.down()
+ await w.mouse.move(r.x+r.width*.7,r.y+9,{steps:10});await w.mouse.up();await w.waitForTimeout(200)
+ console.log('trim',(await getSeq()).tracks[2].clips.map(c=>[c.start,c.len]))
+ assert.ok((await getSeq()).tracks[2].clips[0].len<310)
+ await w.mouse.move(r.x+r.width*.45,r.y+8);await w.mouse.down();await w.mouse.move(r.x+r.width*.52,r.y-22,{steps:12});await w.mouse.up();await w.waitForTimeout(240)
+ const t2=await getSeq()
+ console.log('move',t2.tracks.map(t=>[t.name,t.clips.map(c=>c.start)]))
+ assert.equal(t2.tracks[1].clips.length,1)
+ await click('添加标题  T');await w.waitForTimeout(200)
+ await click('放大时间线  ＋');await size(1620,1010);await shot('timeline2')
+ await click('适应全部片段  Shift Z');await click('调整轨道高度');await shot('timeline3')
+}

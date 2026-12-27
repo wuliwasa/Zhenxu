@@ -1,0 +1,28 @@
+.modal.figure-dialog{width:905px}
+.figure-main{display:grid;grid-template-columns:minmax(360px,1fr) 285px;gap:22px}
+.figure-left,.figure-options{display:flex;flex-direction:column;gap:10px;min-width:0}
+.figure-options{gap:9px;align-self:start}
+.figure-shelf{display:grid;grid-template-columns:repeat(7,1fr);gap:6px}
+.figure-shelf button{display:flex;place-content:center;align-items:center;flex-direction:column;gap:5px;padding:9px 1px 6px;background:var(--soft);font-size:11.5px;color:var(--sub);border-radius:6px;border:1px solid transparent}
+.figure-shelf button[aria-pressed=true]{background:#213a35;color:var(--mint);border-color:#3b8e79}
+.figure-shelf button:hover{background:var(--hover);color:var(--fg)}
+.figure-shelf button img{object-fit:contain}
+.figure-shelf [aria-pressed=true] img{filter:brightness(1.15)}
+.figure-well{border-radius:7px;min-height:190px;flex:1;background:repeating-conic-gradient(#24282b 0 25%,#1f2226 0 50%) 0/20px 20px;position:relative}
+.figure-inner{position:absolute;inset:27px;container-type:size;display:flex;align-items:center;justify-content:center}
+.figure-geo{position:relative;flex-shrink:0}
+.figure-geo img{pointer-events:none;width:100%;height:100%;display:block}
+.figure-geo.path{outline:1px solid #fff3;cursor:crosshair}
+.figure-geo button{position:absolute;transform:translate(-50%,-50%);width:13px;height:13px;border:2px solid #102a26;border-radius:50%;background:white;cursor:grab;padding:0}
+.figure-geo button[aria-pressed=true]{background:var(--mint);box-shadow:0 0 0 2px #65e2c25c}
+.figure-meta{color:var(--sub);font-size:12px}
+.figure-prop,.figure-slider{display:flex;align-items:center;gap:7px;font-size:12px}
+.figure-top{margin-top:1px;padding-top:10px;border-top:1px solid var(--border)}
+.figure-prop>span:first-child,.figure-slider>span:first-child{width:60px;flex-shrink:0;color:var(--sub)}
+.figure-prop .num,.figure-prop select{flex:1;min-width:0}
+.figure-slider input[type=range]{flex:1;min-width:0}
+.figure-slider .num{width:70px;flex:none}
+.figure-palette{display:flex;justify-content:space-between;gap:7px}
+.figure-palette button{width:26px;height:20px;border-radius:5px;border:1px solid #ffffff25}
+.figure-palette button:hover{outline:1px solid white}
+@media(max-height:760px){.figure-well{min-height:150px}.figure-options{gap:5px}.figure-top{padding-top:6px}}

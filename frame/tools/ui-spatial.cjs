@@ -1,0 +1,60 @@
+
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures,screen,btn})=>{
+ await size(1280,720)
+ await importFixtures([assets[0]],true)
+ const p=async()=>(await init()).snapshot.project,track=async()=>(await p()).sequences[0].tracks[2]
+ await click('混音')
+ await click('5.1 空间混音')
+ await click('对白中置')
+ const peaks=()=>w.locator('.sur-speakers output').evaluateAll(rows=>rows.map(row=>row.textContent==='−∞'?-72:Number(row.textContent)))
+ const hear=async i=>{
+  await click('播放试听')
+  await w.waitForTimeout(840)
+  const a=await peaks()
+  console.log('声道电平',a)
+  await click('暂停试听')
+  assert(a[i]>-50)
+  assert(a.every((a,j)=>i===j||a<=-60))
+ }
+ await hear(2)
+ await w.getByLabel('声道路由',{exact:true}).selectOption('BR')
+ await hear(5)
+ await w.getByLabel('声道路由',{exact:true}).selectOption('field')
+ const seek=async frame=>w.getByLabel('环绕声定位').evaluate((e,f)=>{Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(e,f);e.dispatchEvent(new Event('input',{bubbles:true}))},frame)
+ const move=async(x,y)=>{
+  const pos=await w.locator('svg.sur-pad').evaluate((el,[x,y])=>{
+    const p=new DOMPoint(x*140+180,y*190+37).matrixTransform(el.getScreenCTM());return [p.x,p.y]
+  },[x,y])
+  await w.mouse.click(...pos)
+ }
+ await seek(1)
+ await click('添加位置关键帧')
+ await move(-.85,.13)
+ await w.getByLabel('位置插值').selectOption('smooth')
+ await seek(90);await move(.68,.84)
+ await seek(32);await move(.17,.04)
+ await click('独听 左前')
+ await click('播放试听');await w.waitForTimeout(500)
+ await shot('spatial')
+ await click('暂停试听')
+ await click('独听 左前')
+ await shot('spatial2')
+ console.log('窗口高度',await w.locator('.sur-dialog .modal-body').evaluate(x=>[x.clientHeight,x.scrollHeight]))
+ await click('应用到 1 轨')
+ await w.locator('.sur-dialog').waitFor({state:'detached'})
+ const field=(await track()).spatial
+ console.log('移动声源',field)
+ assert.equal(field.path.x.length,3)
+ assert(field.path.x[0].v<-.8&&field.path.y[2].v>.8)
+ assert.equal(field.path.y[0].mode,'smooth')
+ await w.keyboard.press('Control+e')
+ assert.equal(await w.getByLabel('总混声道').inputValue(),'six')
+ await w.keyboard.press('Escape')
+ await click('5.1 空间混音')
+ await click('重置此轨')
+ await w.locator('dialog footer').getByText('取消').click()
+ assert.deepEqual((await track()).spatial,field)
+ await w.keyboard.press('Control+z');await w.waitForTimeout(280)
+ assert.equal((await track()).spatial,undefined)
+ console.log('声场编辑、六路电平、立体声折叠监听、轨道撤销与主片设置通过')
+}

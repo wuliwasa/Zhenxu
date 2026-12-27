@@ -1,0 +1,24 @@
+.voice-box .modal-body{padding:0;overflow:hidden}
+.voice-box .modal-inner{height:min(720px,calc(100vh - 55px))}
+.voice-box .modal-body{flex:1}
+.voice-body{display:grid;grid-template-columns:minmax(0,1fr) 310px;height:100%;min-height:0}
+.voice-view{position:relative;min-height:0;display:flex;flex-direction:column;background:#0d1012}
+.voice-count{position:absolute;inset:0;display:grid;place-items:center;background:#080b0c85;font:600 90px var(--mono);color:#fcfff9}
+.voice-video{display:flex;flex-direction:column;flex:1;min-height:0}
+.voice-image{position:relative;flex:1;display:grid;place-items:center;min-height:0;overflow:hidden}
+.voice-image canvas{width:100%;height:100%;object-fit:contain;position:absolute}
+.voice-image .tc{position:absolute;left:12px;top:12px;background:#030507a8;padding:6px 10px;border-radius:5px}
+.voice-text{padding:15px 20px;font-size:18px;line-height:1.68;letter-spacing:.025em;height:134px;white-space:pre-line;text-align:center;background:#121719;border-top:1px solid #293236}
+.voice-controls{padding:17px;display:flex;flex-direction:column;gap:12px;font-size:12px;overflow:auto}
+.voice-controls>*{flex-shrink:0}
+.voice-controls .row small{width:61px;text-align:right;font:11px var(--mono)}
+.voice-controls .num,.voice-controls .between .select{width:115px}
+.voice-controls .field .select{min-width:0;max-width:100%}
+.voice-controls small{line-height:1.6}
+.voice-controls .field{display:flex;flex-direction:column;align-items:stretch;gap:5px}
+.voice-controls input[type=text],.voice-controls textarea{min-width:0;width:100%}
+@media(max-height:790px){.voice-controls{gap:8px;padding:12px 17px}.voice-controls .field{gap:4px}.voice-controls small{line-height:1.36}.voice-controls textarea{height:53px}}
+.input-meter{height:12px;flex:1;border-radius:2px;background:#101315;position:relative;overflow:hidden}
+.input-meter:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(to right,transparent 0 8px,#171a1e 8px 10px)}
+.input-meter span{display:block;height:100%;background:var(--mint);width:0}
+.voice-box footer small{max-width:55%}

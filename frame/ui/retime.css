@@ -1,0 +1,21 @@
+
+dialog.warp-modal{width:min(910px,94vw)}
+.warp-modal .cut-name{font-size:12px;color:var(--sub);flex:1;text-overflow:ellipsis;overflow:hidden;white-space:nowrap;max-width:420px}
+.warp-layout{display:grid;grid-template-columns:minmax(0,1fr) 222px;gap:20px}
+.warp-layout aside{display:flex;flex-direction:column;gap:11px;border-left:1px solid var(--border);padding-left:18px}
+.warp-graph{margin:14px 0 10px;display:block;width:100%;border-radius:7px;overflow:visible;background:#101417;cursor:crosshair}
+.warp-graph text{font:11px var(--mono);fill:var(--sub)}
+.warp-graph circle{cursor:grab}
+.warp-graph circle:hover{stroke:#fff}
+.warp-still{display:grid;place-items:center;aspect-ratio:16/9;border-radius:5px;overflow:hidden;background:#08090a}
+.warp-still img{width:100%;height:100%;object-fit:contain}
+.warp-length{display:flex;align-items:center;gap:7px;font:12px var(--mono);justify-content:space-between}
+.warp-length strong,.warp-layout aside b{color:var(--mint)}
+.warp-numbers{margin-bottom:12px}
+.warp-numbers>span{font-size:12px;color:var(--sub);margin-left:12px}
+.warp-numbers .num{max-width:86px}
+.warp-layout section>.row.wrap{gap:6px}
+.warp-rate{margin:9px 0 11px;gap:6px}.warp-rate small{width:36px}.warp-rate button{flex:1}
+.warp-layout aside>.field{margin:0;display:flex;align-items:center;justify-content:space-between}
+.warp-layout aside>.field select{min-width:120px}
+.warp-layout aside small{line-height:1.55}

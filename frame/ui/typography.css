@@ -1,0 +1,20 @@
+dialog.type-modal{width:min(920px,94vw)}
+.type-modal .modal-head small{flex:1}
+.type-grid{display:grid;grid-template-columns:minmax(0,1fr) 315px;gap:18px}
+.type-grid section,.type-grid aside{min-width:0;display:flex;flex-direction:column;gap:10px}
+.type-grid aside{padding-left:16px;border-left:1px solid var(--border)}
+.type-example{border-radius:6px;background:linear-gradient(122deg,#293945,#242429 78%);display:grid;place-items:center;position:relative;overflow:hidden;height:clamp(135px,23vh,245px)}
+.type-example canvas{position:absolute;top:50%;transform:translateY(-50%);height:auto}
+.type-example small{position:absolute;bottom:5px;right:10px;font-size:11px}
+.type-grid textarea{font-size:16px;line-height:1.55;padding:8px 11px;resize:vertical}
+.type-words,.type-marks{display:flex;flex-wrap:wrap;align-content:flex-start;gap:4px}
+.type-marks{max-height:56px;overflow:auto}
+.type-marks>span{color:var(--sub)}
+.type-words{min-height:78px;max-height:145px;padding:7px;background:var(--input);border-radius:5px;flex:1}
+.type-words button,.type-marks button{padding:4px 6px;border-radius:4px;max-width:100%;white-space:normal;word-break:break-all}
+.type-words button{background:var(--panel2)}
+.type-words button:hover,.type-marks button:hover{background:var(--active)}
+.type-words button.sel{box-shadow:inset 0 0 0 1px var(--mint)}
+.type-words button.lit{color:var(--mint);background:var(--on)}
+.type-edit>*{min-width:0}
+.type-edit .smol{flex:none}

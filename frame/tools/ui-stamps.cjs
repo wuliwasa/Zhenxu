@@ -1,0 +1,30 @@
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures,bench})=>{
+ const qa=async()=>(await init()).snapshot.project,wait=n=>w.waitForTimeout(n)
+ await size(1280,720)
+ await importFixtures([assets[6]],true)
+ const p=await qa()
+ await w.keyboard.press('F2')
+ const d=w.locator('.source-desk')
+ await d.waitFor();await d.getByText('200 帧 · 显示时间戳').waitFor()
+ const enter=async(k,f)=>{
+   const el=d.getByLabel(k+'帧号',{exact:true})
+   await el.fill(String(f));await el.press('Enter')
+ }
+ await enter('原片',79);await d.getByTitle('原片标入点 I').click()
+ await enter('原片',109);await d.getByTitle('原片标出点 O').click()
+ await d.getByRole('button',{name:'存选段',exact:true}).click()
+ await wait(330)
+ const r=(await qa()).media[0].selects[0]
+ console.log('真实源帧时间',r)
+ assert.equal(r.start,3.95)
+ assert.equal(r.end,5)
+ await enter('节目',120)
+ await d.getByTitle('在原片中匹配  M').click()
+ await wait(500)
+ assert.equal(+await d.getByLabel('原片帧号',{exact:true}).inputValue(),80)
+ await shot('stamps')
+ await click('完成')
+ const doc=await invoke('inspect',{at:120,short:360})
+ assert(doc.pts&&doc.sourceFrame===80)
+ console.log('选剪台和工程对照均命中第 80 帧（起始 0）')
+}

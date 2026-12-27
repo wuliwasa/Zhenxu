@@ -1,0 +1,37 @@
+
+import assert from 'node:assert/strict'
+import {shortcuts,defaultKeys,byId,byDefault,profileText,readProfile,bindKey,clashes,invalid,fromEvent} from '../core/shortcuts'
+const start=defaultKeys(),n=Object.values(start).flat().length
+assert.equal(byId.size,shortcuts.length)
+assert.equal(n,byDefault.size)
+assert.deepEqual(readProfile(profileText(start)),start)
+assert.deepEqual(readProfile('\uFEFF'+profileText(start)),start)
+for(const k of byDefault.keys())assert(!invalid(k),k)
+const custom=bindKey(start,'split',0,'B'),alt=bindKey(custom,'split',1,'Ctrl B')
+assert.equal(clashes(start,'Ctrl B'),'split')
+assert.equal(clashes(custom,'Ctrl B'),undefined)
+assert.deepEqual(alt.split,['B','Ctrl B'])
+assert.deepEqual(bindKey(alt,'split',1,'B').split,['Ctrl B','B'])
+assert.deepEqual(bindKey(alt,'split',0,'').split,['Ctrl B'])
+const crossed=bindKey(alt,'tool.时间线模板',1,'B')
+assert.deepEqual(crossed.split,['Ctrl B'])
+assert.deepEqual(crossed['tool.时间线模板'],['B'])
+assert.deepEqual(readProfile(profileText(crossed)),crossed)
+assert.deepEqual(start,defaultKeys())
+const legacy={...start,split:['Ctrl J']} as Record<string,string[]>
+delete legacy.journal
+const migrated=readProfile(JSON.stringify({format:'zx-keys/1',bindings:legacy}))
+assert.deepEqual(migrated.journal,[])
+assert.deepEqual(migrated.split,['Ctrl J'])
+assert.equal(clashes(start,'Ctrl J'),'journal')
+for(const k of ['1','Shift 2','Alt F4','Escape','Tab','__proto__','<svg>','Alt Ctrl A','Ctrl  AB','Ctrl  '])assert(invalid(k),k)
+assert.throws(()=>readProfile('{"format":"zx-keys/1","bindings":{"__proto__":["A"]}}'))
+assert.throws(()=>readProfile('{"format":"zx-keys/1","bindings":{"play":["Ctrl B"]}}'))
+assert.throws(()=>readProfile('{"format":"zx-keys/1","bindings":{"stop":["A","A"]}}'))
+assert.throws(()=>readProfile('x'.repeat(66000)))
+const f=(code:string,ctrl=false,shift=false)=>fromEvent({code,key:'',ctrlKey:ctrl,shiftKey:shift,altKey:false,metaKey:false})
+assert.equal(f('KeyK',true,true),'Ctrl Shift K')
+assert.equal(f('NumpadEnter',true),'Ctrl Enter')
+assert.equal(f('ArrowRight',false,true),'Shift →')
+assert.equal(f('Space'),'空格')
+console.log(shortcuts.length,'条命令',n,'个默认键，修改、换位、移除、重置、损坏方案、冲突和保留键通过')

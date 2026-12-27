@@ -1,0 +1,37 @@
+
+.modal.batch-box{width:1100px}
+.batch-box .modal-body{padding:0;overflow:hidden}
+.queue-layout{display:grid;grid-template-columns:27% 33% 40%;height:min(69vh,675px);border-bottom:1px solid var(--border)}
+.queue-layout>section{display:flex;flex-direction:column;min-width:0;min-height:0;padding:15px 16px;gap:12px}
+.queue-layout>section+section{border-left:1px solid var(--border)}
+.queue-layout>section:last-child{background:#14171a}
+.queue-layout h3{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--fg)}
+.queue-layout small{font-size:11.7px;line-height:1.55}
+.q-save input{min-width:0;flex:1}
+.q-choices{display:flex;flex-direction:column;min-height:0;gap:5px;overflow-y:auto;flex:1;padding-right:3px}
+.q-choices .grow{min-width:0}
+.q-cell,.q-item,.q-out{display:flex;gap:10px;align-items:center;text-align:left;min-width:0}
+.q-cell{gap:3px;position:relative}
+.q-cell>.icon,.q-action{position:absolute;right:5px;top:4px}
+.q-action{background:var(--panel2);padding:3px}
+.q-item,.q-out{padding:9px 10px;border-radius:6px;flex:none;width:100%}
+.q-item b,.q-out b{display:block;font-size:12.6px;font-weight:500}
+.q-item small,.q-out small{display:block;margin-top:3px;color:#99a5ac;font-size:11.3px}
+.q-item:hover{background:var(--hover)}
+.q-item[aria-pressed=true]{color:#eafaf6;background:#19302c;box-shadow:inset 0 0 0 1px #305049}
+.q-item[aria-pressed=true] small{color:#9dbeb4}
+.q-item:disabled{opacity:.68}
+.batch-tick{display:grid;place-items:center;flex:none;width:16px;height:16px;color:#102723;border:1px solid #51585e;border-radius:4px}
+.batch-tick.selected{border-color:var(--mint);background:var(--mint)}
+.q-vars{display:flex;gap:5px;flex-wrap:wrap}
+.q-vars button{font-size:11.5px;background:var(--hover);border-radius:4px;padding:3px 6px}
+.q-vars button:hover{color:var(--mint);background:var(--active)}
+.q-out{border-bottom:1px solid var(--border);border-radius:0}
+.q-out time{color:var(--faint);font-size:11.5px}
+.q-details{display:flex;flex-direction:column;gap:7px;padding:12px;border:1px solid var(--border);border-radius:7px}
+.q-mini{max-height:240px;overflow-y:auto;padding-right:4px}
+.q-sum{padding-block:7px;font-size:12px;border-top:1px solid var(--border)}
+.q-sum .row{gap:10px}
+.q-sum p{font-size:12px;margin-top:6px}
+.q-state{flex:none;color:var(--sub)}
+.q-state.running{color:#94caff}.q-state.failed{color:var(--warn)}.q-state.done{color:var(--mint)}

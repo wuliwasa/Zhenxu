@@ -1,0 +1,13 @@
+* text=auto eol=lf
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+*.jpg binary
+*.png binary
+*.zip binary
+*.gz binary
+*.woff2 binary
+# These upstream files are verified byte for byte by tools/fonts.cjs
+frame/assets/open-fonts/*-OFL.txt -text
+frame/assets/open-fonts/catalog.json -text
+notices/models/** -text

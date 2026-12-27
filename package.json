@@ -1,0 +1,27 @@
+{
+  "name": "zhenxu",
+  "version": "1.24.0",
+  "private": true,
+  "description": "帧序 · Windows 本地多轨视频剪辑与 Agent 工作台",
+  "license": "GPL-3.0-only",
+  "author": "wuliwasa",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/wuliwasa/Zhenxu.git"
+  },
+  "engines": {
+    "node": ">=24.0.0"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.cjs",
+    "setup:full": "node scripts/setup.cjs --full",
+    "start": "node scripts/desktop.cjs",
+    "build": "node scripts/desktop.cjs --prepare",
+    "typecheck": "npm --prefix frame run typecheck",
+    "test": "node scripts/check.cjs",
+    "test:ui": "node scripts/check.cjs --ui",
+    "test:models": "node scripts/check.cjs --models",
+    "package:win": "node scripts/package.cjs",
+    "audit:source": "node scripts/audit.cjs"
+  }
+}

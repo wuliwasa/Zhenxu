@@ -1,0 +1,27 @@
+
+dialog.board-modal{width:min(1140px,95vw)}
+.board-body{display:grid;grid-template-columns:minmax(0,1fr) 282px;gap:20px;height:min(606px,calc(100vh - 226px));min-height:315px}
+.board-body>div,.board-body aside{display:flex;flex-direction:column;gap:10px;min-height:0}
+.board-inspect{padding:0 6px 0 18px;overflow:auto;border-left:1px solid var(--border)}
+.board-inspect>*{flex:none}
+.board-image{display:grid;place-items:center;height:clamp(96px,16vh,150px);background:#0c0d0e;border-radius:6px}
+.board-image img{height:100%;width:100%;object-fit:contain}
+.board-inspect .board-time{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.board-time .num{width:100%}
+.board-source{font-size:12px;color:var(--sub);overflow-wrap:anywhere}
+.board-source span{margin-right:8px;color:var(--faint)}
+.board-grid{display:grid;grid-template-columns:65px minmax(0,1fr) 66px 66px 70px;gap:10px;align-items:center;padding:7px 10px;min-height:58px;width:100%;text-align:left;font-size:12.5px;border-bottom:1px solid var(--line)}
+.board-grid:hover{background:var(--hover)}
+.board-grid.chosen{background:#1c3934}
+.board-grid.board-head{background:var(--panel2);font-size:12px;color:var(--sub);min-height:32px;border-radius:5px}
+.board-grid time{font-size:12px;color:var(--sub)}
+.board-desc{display:grid;grid-template-columns:60px minmax(0,1fr);gap:10px;align-items:center}
+.board-desc>span{display:grid;place-items:center;height:38px;background:#0a0c0d;border-radius:4px;overflow:hidden}
+.board-desc img{width:60px;height:38px;object-fit:contain}
+.board-desc b,.board-desc small{display:block}
+.board-desc b{margin-bottom:3px;font-weight:500}
+.board-ok,.board-warn{display:inline-flex;align-items:center;gap:4px;font-size:12px}
+.board-warn{color:var(--warn)}.board-ok{color:var(--mint)}
+.board-table{flex:1;overflow:auto}
+.board-inspect p{font-size:12px;margin:0;color:var(--sub);white-space:pre-wrap;overflow-wrap:anywhere}
+@media(max-width:1140px){.board-grid{grid-template-columns:54px minmax(0,1fr) 52px 52px 61px;gap:6px}.board-body{grid-template-columns:minmax(0,1fr) 242px}}

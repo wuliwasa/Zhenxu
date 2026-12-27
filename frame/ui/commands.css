@@ -1,0 +1,29 @@
+.modal.command-box{width:635px;background:#191d22;overflow:hidden}
+.command-box .modal-head{padding:13px 17px 10px 21px;border:0}
+.command-box .modal-head h2{font-size:14px;font-weight:550}
+.command-box .modal-body{display:flex;flex-direction:column;min-height:0;overflow:hidden;padding:6px 12px 8px}
+.cmd-field{background:#101416;display:flex;align-items:center;gap:10px;border:1px solid #3e4d52;border-radius:8px;min-height:45px;margin:0 6px;padding:0 14px}
+.cmd-field:focus-within{border-color:#67d7c1;box-shadow:0 0 0 2px #28544a40}
+.cmd-field svg{color:var(--mint)}
+.cmd-field input, .cmd-field input:focus{outline:0;flex:1;min-width:40px;font-size:15px;border:0;padding:0;background:none;box-shadow:none}
+.cmd-tips{display:flex;align-items:center;gap:15px;flex:none;padding:10px 9px 12px;border-bottom:1px solid #30363e}
+.cmd-tips button,.command-box footer small{display:flex;align-items:center;gap:5px;color:#a7b4c0;font-size:12px}
+.cmd-tips button:hover{color:var(--mint)}
+.cmd-tips kbd{display:inline-grid;place-items:center;font:13px var(--mono);min-width:20px;text-align:center;color:#d7dedf}
+.cmd-list{height:min(412px,calc(100vh - 306px));margin-top:7px;overflow:auto;padding-right:2px;scroll-padding-block:5px;overscroll-behavior:contain}
+.cmd-list [role=option]{display:flex;gap:13px;align-items:center;cursor:pointer;color:#ecf2f5;padding:7px 12px;min-height:49px;border-radius:6px}
+.cmd-list [role=option]>div{min-width:0;flex:1}
+.cmd-list [role=option] b{display:block;font-size:13px;font-weight:550}
+.cmd-list [role=option] small{color:#93a0aa;font-size:11px;display:block;margin-top:2px}
+.cmd-list [role=option]>span{width:50px;text-align:right;font-size:12px;color:#97a6af}
+.cmd-list [role=option]>svg{color:#91a8b7}
+.cmd-list [role=option][aria-selected=true]{background:#25433f}
+.cmd-list [role=option][aria-selected=true]>svg{color:var(--mint)}
+.cmd-list [role=option][aria-selected=true] small,.cmd-list [role=option][aria-selected=true]>span{color:#c2dcd5}
+.cmd-list [role=option][aria-disabled=true]{color:#a2adb5;cursor:default}
+.cmd-list [role=option][aria-disabled=true] small{color:#cda678}
+.command-box footer{padding:10px 19px;background:#171b20;min-height:39px}
+.command-box footer small{font-size:11px}
+.command-box kbd{font-size:11px;border-radius:4px;background:#10141888;border:1px solid #ffffff1c;padding:2px 5px;color:var(--sub)}
+@media (max-width:1210px){.titlebar{gap:4px}.titlebar .bar-name{max-width:16vw}.titlebar .saved span{display:none}.titlebar .workspace-bar button{padding-inline:6px}.win-controls button.icon{width:32px}}
+@media (max-width:1110px){.titlebar{gap:3px}.titlebar .bar-name{max-width:12vw}.titlebar .brand{font-size:0;gap:1px}.titlebar .brand small{display:none}.titlebar .workspace-bar>button svg{display:none}.titlebar .workspace-bar .desk-shortcut button{padding-inline:3px}.titlebar .workspace-bar .desk-shortcut svg{display:block}.titlebar .win-controls button.icon{width:28px}.titlebar .export{padding-inline:8px}}

@@ -1,0 +1,41 @@
+
+.ctl-main{display:grid;grid-template-columns:clamp(182px,16.5vw,238px) minmax(0,1fr) clamp(288px,24vw,330px);min-height:0;height:100%}
+.ctl-stack{display:flex;flex-direction:column;gap:10px;overflow:hidden;min-width:0;padding:13px;border-right:1px solid var(--line)}
+.ctl-stack strong,.ctl-bottom{font-size:12px}
+.ctl-stack .row .btn{font-size:12px;padding-inline:3px}
+.ctl-nodes{max-height:30%;min-height:42px;display:flex;gap:3px;flex-direction:column}
+.ctl-nodes>button,.ctl-nodes>div{padding:5px 8px;border-radius:5px;gap:8px;justify-content:flex-start;min-height:32px;color:var(--sub);font-size:12px;flex:none}
+.ctl-nodes .row button{flex-direction:column;align-items:flex-start;flex:1;min-width:0;gap:3px}
+.ctl-nodes>button:hover,.ctl-nodes>div:hover{background:#273036}
+.ctl-nodes>.on{color:#9ff7d9;background:#183935}
+.ctl-nodes .ellipsis{max-width:100%}
+.ctl-nodes.members{max-height:none;flex:1}
+.ctl-dialog .rig-side{min-width:0;gap:12px}
+.ctl-dialog .rig-side .row input[type=text]{flex:1;width:1px}
+.ctl-dialog .rig-side .select select{width:100%;text-overflow:ellipsis}
+.ctl-dialog .rig-side .select{min-width:0;max-width:100%}
+.ctl-tools{display:flex;padding-inline:6px;border-inline:1px solid var(--line);gap:3px}
+.ctl-tools .active{background:#22463c}
+.ctl-stage svg{position:absolute;inset:0;height:100%;width:100%;pointer-events:none;overflow:visible;filter:drop-shadow(0 1px 1px #0008)}
+.ctl-bottom{display:flex;flex-direction:column;gap:7px;background:#191e22;padding:13px}
+.ctl-bottom>.ellipsis{color:var(--mint)}
+.ctl-stage>span{pointer-events:none}
+.ctl-dialog .rig-dial{grid-template-columns:53px minmax(0,1fr) 91px}
+.ctl-dialog .rig-dial .num{padding-inline:6px}
+.ctl-dialog .rig-side .rig-ease{grid-template-columns:71px minmax(0,1fr)}
+@media(max-width:1210px){.ctl-stack{padding:9px}.ctl-dialog .rig-side{padding:12px}.ctl-bottom .between>small:nth-child(2){display:none}}
+
+.ctl-dialog .rig-side .tabs button{padding:5px;white-space:nowrap}
+.mod-space{display:flex;flex-direction:column;gap:11px;min-width:0;font-size:12px}
+.mod-response{padding:9px 8px 4px;border-radius:7px;background:#0e1417;color:#82949b;font:12px Consolas,monospace}
+.mod-response b{color:var(--mint)}.mod-response svg{display:block;width:100%;margin-top:5px}
+.mod-space .mod-expression{font:13px/1.6 Consolas,monospace;padding:9px;background:#0c1215;color:#a9f7de;width:100%;min-height:72px;resize:vertical}
+.mod-space summary{cursor:pointer;color:var(--mint)}
+.mod-space p{line-height:1.7;color:var(--sub)}
+.mod-space .mod-tabs{display:flex;gap:12px}
+.mod-space .mod-tabs button{color:var(--sub);padding:4px 0 6px;border-bottom:2px solid transparent}
+.mod-space .mod-tabs .active{color:var(--mint);border-bottom-color:currentColor}
+.mod-dials{display:grid;grid-template-columns:1fr 1fr;gap:9px 6px}
+.mod-dials label{display:flex;align-items:center;gap:6px;white-space:nowrap;color:var(--sub)}
+.mod-dials .num{min-width:0;padding-inline:6px}
+.mod-space .rig-ease>.select{width:100%}.mod-space .between>.select{max-width:57%}

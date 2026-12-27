@@ -1,0 +1,8 @@
+
+.program-displays{display:flex;flex-direction:column;gap:14px}
+.program-displays p{margin:0;color:var(--sub);line-height:1.8}
+.program-displays>button{padding:14px;gap:17px;border-radius:8px;border:1px solid var(--border);background:var(--bar)}
+.program-displays>button[aria-pressed=true]{color:var(--mint);background:var(--on);border-color:#3a8a74}
+.program-displays>button span{display:flex;flex:1;align-items:flex-start;flex-direction:column;gap:3px}
+.program-displays>div{display:flex;align-items:center;gap:22px;margin-top:6px}
+.program-displays>small{line-height:1.85}

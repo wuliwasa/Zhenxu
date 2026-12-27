@@ -1,0 +1,48 @@
+import path from 'node:path'
+import {assert,type Asset} from '../core/model'
+import {extractJPEG} from './media'
+import {checkAssets} from './projects'
+
+type Sample={asset:string;seconds?:number}
+/** Contact sheet and a keyed index. No paths, filenames, words or embedded metadata. */
+export async function contacts(media:Asset[],samples:Sample[],signal:AbortSignal){
+ assert(Array.isArray(samples)&&samples.length>0&&samples.length<=12,'一次请选择 1 到 12 个采样点')
+ const list=samples.map((x,i)=>{
+   const a=media.find(a=>a.id===x?.asset)
+   assert(a&&a.kind!=='audio'&&!a.offline&&!a.changed,'采样点 '+(i+1)+' 没有可读的授权画面')
+   const seconds=x.seconds??0
+   assert(Number.isFinite(seconds)&&seconds>=0&&(a.kind==='image'?seconds===0:seconds<a.duration),'采样点 '+(i+1)+' 的秒数超出原片')
+   return {a,seconds}
+ })
+ const entries=Array.from(new Set(list.map(v=>v.a))).map(a=>({...a}))
+ await checkAssets(entries)
+ assert(entries.every(a=>!a.changed&&!a.offline),'有素材已移动或改变，需重新授权')
+ const {CanvasElement,Image,GlobalFonts}=require(path.resolve(__dirname,'../node_modules/@napi-rs/canvas-win32-x64-msvc/skia.win32-x64-msvc.node'))
+ GlobalFonts.enableSystemFonts()
+ const loadImage=(bytes:Buffer)=>new Promise<any>((resolve,reject)=>{
+   const image=new Image()
+   image.onload=()=>resolve(image)
+   image.onerror=()=>reject(Error('该帧解码失败'))
+   image.src=bytes
+ })
+ const w=384,h=216,b=30,cols=Math.min(3,list.length),rows=Math.ceil(list.length/cols)
+ const sheet=new CanvasElement(w*cols,rows*(h+b)),ctx=sheet.getContext('2d')
+ ctx.fillStyle='#0e1114';ctx.fillRect(0,0,sheet.width,sheet.height)
+ let next=0
+ await Promise.all(Array.from({length:Math.min(2,list.length)},async()=>{
+    while(next<list.length){
+      signal.throwIfAborted()
+      const i=next++,{a,seconds}=list[i]
+      const t=a.kind==='image'?0:Math.min(seconds,Math.max(0,a.duration-1/Math.max(1,a.fps||30)))
+      const img=await loadImage(await extractJPEG(a,t,w,h,signal,a.path,false,true))
+      signal.throwIfAborted()
+      const x=i%cols*w,y=Math.floor(i/cols)*(h+b)
+      ctx.drawImage(img,x+(w-img.width)/2,y+(h-img.height)/2)
+      ctx.fillStyle='#232930';ctx.fillRect(x,y+h,w-1,b-1)
+      ctx.fillStyle='#60e0bd';ctx.font='bold 17px Arial';ctx.fillText(String(i+1).padStart(2,'0'),x+13,y+h+20)
+      ctx.fillStyle='#f4f5f6';ctx.font='15px Arial';ctx.fillText(a.kind==='image'?'STILL':t.toFixed(3)+' s',x+52,y+h+20)
+      list[i].seconds=t
+    }
+ }))
+ return {samples:list.map(({a,seconds},i)=>({number:i+1,asset:a.id,seconds})),preview:{mimeType:'image/jpeg',data:(await sheet.encode('jpeg',90)).toString('base64')}}
+}

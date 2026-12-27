@@ -1,0 +1,55 @@
+module.exports=async({w,assert,size,init,invoke,shot,assets,importFixtures,click})=>{
+ await size(1420,872)
+ await importFixtures([assets[0]],true)
+ const get=async()=>(await init()).snapshot.project
+ const p=await get()
+ const ops=Array.from({length:18},(_,i)=>[
+   {op:'newTrack',type:'text',name:'剧集对白校对 '+(i+1)},
+   {op:'text',text:i===0?'你听，远处有人在唱歌':'场记 第 '+(i+1)+' 幕',caption:true,start:i===0?37:6*i,len:32,track:'$last'}
+ ]).flat()
+ await invoke('edit',{id:p.id,revision:p.revision,label:'轨道导航',ops})
+ const current=await get(),s=current.sequences[0]
+ const tick=w.locator('.lane-corner')
+ const width=async()=>Math.round((await tick.boundingBox()).width)
+ const height=async n=>Math.round((await w.locator('.lane-row').nth(n).boundingBox()).height)
+ const move=async(l,dx,dy)=>{
+   const a=await l.boundingBox()
+   await w.mouse.move(a.x+a.width/2,a.y+a.height/2)
+   await w.mouse.down()
+   await w.mouse.move(a.x+a.width/2+dx,a.y+a.height/2+dy,{steps:3})
+   await w.mouse.up()
+   await w.waitForTimeout(120)
+ }
+ await w.locator('.lane-row').nth(20).waitFor({state:'attached'})
+ const h=await height(0),d=await width(),before=(await w.locator('.lane-row .lane-title').first().innerText())
+ assert(before.includes('18'))
+ await move(w.locator('.track-edge'),96,0)
+ assert.equal(await width(),d+96)
+ await move(w.locator('.lane-grip').first(),0,68)
+ assert.equal(await height(0),h+68);assert.equal(await height(1),h)
+ await click('轨道导航')
+ const dialog=w.getByRole('dialog',{name:'轨道导航'})
+ const query=dialog.getByLabel('搜索轨道与片段')
+ await query.fill('对白校对')
+ assert.equal(await dialog.locator('.find-row').count(),18)
+ assert((await dialog.boundingBox()).width>=735)
+ assert(await dialog.locator('.find-row').first().evaluate(el=>[...el.querySelectorAll('small')].every(x=>x.scrollWidth<=x.clientWidth+1)))
+ await shot('navigator')
+ await query.fill('在唱歌')
+ assert.equal(await dialog.locator('.find-row').count(),1)
+ await query.press('Enter')
+ await w.waitForTimeout(440)
+ assert.equal(await dialog.count(),0)
+ const item=s.tracks.find(t=>t.name==='剧集对白校对 1').clips[0]
+ const row=w.locator('[data-clip="'+item.id+'"]')
+ assert(await row.evaluate(x=>x.classList.contains('chosen')))
+ assert.equal(await w.locator('.monitor-time .tc').textContent(),'00:00:01:07')
+ const a=await row.boundingBox(),b=await w.locator('.timeline-scroll').boundingBox()
+ assert(a.y>b.y+28&&a.y+a.height<=b.y+b.height)
+ await shot('navigator-jump')
+ await click('轨道导航')
+ await dialog.getByRole('button',{name:'还原轨道尺寸'}).click();await dialog.getByRole('button',{name:'完成'}).click()
+ assert.equal(await height(0),h);assert.equal(await width(),d)
+ assert.equal((await get()).revision,current.revision)
+ console.log('独立轨高、名称栏、尾号、按台词定位和重置通过')
+}

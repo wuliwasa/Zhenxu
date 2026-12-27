@@ -1,0 +1,31 @@
+
+.left-panel>.tabs{gap:0;padding:0 3px}
+.left-panel>.tabs>button{padding:0 3px}
+.catalog{font-size:12px}
+.idx-tools{padding:10px 10px 7px;gap:5px}
+.idx-tools .search input{font-size:12px}
+.idx-filter,.idx-meta{padding:0 10px 7px;gap:5px}
+.idx-filter .select{flex:1;min-width:0}
+.idx-filter .select select{width:100%;font-size:12px;height:27px;background:var(--input)}
+.idx-meta{font-size:11.5px;color:var(--sub);align-items:baseline;flex-wrap:wrap;gap:2px}
+.idx-meta .scope{font-size:11px;gap:3px}
+.idx-meta .link{font-size:11px;color:var(--sub)}
+.idx-meta button:hover:not(:disabled){color:var(--mint)}
+.idx-setup{display:flex;flex-direction:column;gap:8px;margin:0 10px 9px;padding:10px;background:var(--soft);border-radius:7px;overflow:auto;flex-shrink:0;max-height:56%}
+.idx-setup .switch,.idx-setup small{font-size:11.5px}
+.idx-setup .switch{gap:4px}
+.idx-list{border-top:1px solid var(--border)}
+.idx-hit{display:flex;align-items:center;gap:3px;border-bottom:1px solid var(--border);padding:5px 6px}
+.idx-hit.current{background:#6de4c211}
+.idx-clip{flex:1;min-width:0;text-align:left;padding:3px;gap:7px;border-radius:5px}
+.idx-clip:hover,.idx-check:hover{background:var(--hover)}
+.idx-hit time{color:var(--mint)}
+.idx-hit small{font-size:11px}
+.idx-hit .grow{line-height:1.7}
+.idx-image{position:relative;width:68px;aspect-ratio:16/10;display:grid;place-items:center;overflow:hidden;color:var(--sub);background:#0d1012;border-radius:4px;flex:none}
+.idx-image img{width:100%;height:100%;object-fit:contain}
+.idx-image small{position:absolute;right:2px;bottom:2px;font:10px var(--mono);padding:1px 2px;background:#0009;color:#fff;border-radius:2px}
+.idx-check{flex:none;width:18px;height:18px;border-radius:3px;color:var(--faint);font-size:11px}
+.idx-check.marked{color:#113b36;background:var(--mint)}
+.idx-footer{display:flex;align-items:center;gap:5px;min-height:36px;padding:3px 9px;border-top:1px solid var(--border);color:var(--sub);font-size:11.5px}
+@container(max-width:270px){.idx-image{width:48px;aspect-ratio:1.25}.idx-hit{gap:0;padding-inline:3px}.idx-clip{gap:4px}.idx-tools,.idx-filter,.idx-meta{padding-inline:7px}}

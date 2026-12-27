@@ -1,0 +1,48 @@
+module.exports=async({app,w,assert,size,init,invoke,shot,assets,importFixtures,click,btn})=>{
+ await size(1400,860)
+ await importFixtures([assets[0]],true)
+ const original=(await init()).snapshot,p=original.project
+ const leave=()=>click('关闭工程，返回工程选择')
+ const again=async()=>{
+   await btn('新建工程').waitFor()
+   assert.equal((await init()).snapshot,null)
+   await btn('退出帧序').waitFor()
+   await invoke('open',{path:original.file});await w.locator('.editor').waitFor()
+   assert.equal((await init()).snapshot.project.id,p.id)
+ }
+ await invoke('external',{on:true,ids:p.media.map(a=>a.id),frames:false,edit:false,words:false,export:false})
+ await click('偏好设置')
+ const native=()=>app.evaluate(({BrowserWindow})=>{BrowserWindow.getAllWindows()[0].close()})
+ await native()
+ await w.waitForTimeout(170)
+ assert(await w.locator('dialog').first().isVisible())
+ await w.keyboard.press('Escape')
+ await w.locator('dialog').waitFor({state:'hidden'})
+ await leave();await again()
+ assert.equal((await init()).permission.on,false)
+ await invoke('edit',{id:p.id,revision:p.revision,label:'紧接着关闭',ops:[{op:'text',text:'保留版本',start:0,len:25}]})
+ await native()
+ await again()
+ assert.equal((await init()).snapshot.project.revision,p.revision+1)
+ const order=async()=>{
+   const id=await invoke('agent',{ids:[p.media[0].id],mode:'mix',prompt:'按顺序组接，输出 4 秒横屏',export:true,target:4,faceCheck:false,useAI:false,captions:false})
+   await leave()
+   await w.locator('dialog').filter({hasText:'返回工程选择'}).waitFor()
+   return id
+ }
+ const j=await order()
+ await click('继续工作')
+ assert((await init()).snapshot)
+ await leave()
+ await shot('return-busy')
+ await click('完成后返回')
+ await again()
+ assert((await init()).snapshot.project.revision>p.revision+1)
+ await order()
+ await w.getByRole('dialog',{name:'返回工程选择'}).getByRole('button',{name:'取消任务',exact:true}).click();await click('确认取消并返回')
+ await again()
+ await leave()
+ await btn('新建工程').waitFor()
+ await shot('return-home')
+ console.log('编辑区关闭和原生关闭均返回首页，保留最新提交、解绑外部连接、模态框保护、等待与二次确认取消通过',j)
+}

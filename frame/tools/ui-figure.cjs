@@ -1,0 +1,33 @@
+module.exports=async({w,assert,size,init,invoke,shot,assets,importFixtures,click,btn})=>{
+ const wait=ms=>w.waitForTimeout(ms),press=k=>w.keyboard.press(k)
+ await size(1348,800)
+ await importFixtures(assets.slice(0,1),true)
+ const project=async()=>(await init()).snapshot.project
+ await press('g')
+ await click('双箭头')
+ await w.getByText('渐变',{exact:true}).click()
+ await w.getByLabel('箭杆宽度',{exact:true}).fill('24')
+ await press('Enter');await wait(100)
+ await shot('figure')
+ await click('放入时间线')
+ await btn('编辑图形').waitFor()
+ await wait(820);await shot('figure-editor')
+ const p=await project(),a=p.media[1]
+ assert(a.figure.gradient)
+ assert.equal(a.figure.inner,.24)
+ const c=p.sequences[0].tracks.flatMap(t=>t.clips).find(x=>x.asset===a.id)
+ assert.equal(c.len,120)
+ await click('编辑图形')
+ await size(1085,664)
+ await click('自绘路径')
+ await w.locator('[title="插入控制点"]').click()
+ await w.getByText('闭合',{exact:true}).click()
+ await shot('figure-path')
+ await click('更新图形')
+ await btn('更新图形').waitFor({state:'detached'})
+ const p2=await project(),b=p2.media[2]
+ assert.equal(b.figure.points.length,5)
+ assert.equal(p2.sequences[0].tracks.flatMap(t=>t.clips).find(x=>x.id===c.id).asset,b.id)
+ await press('Control+z');await wait(380);assert.equal((await project()).media.length,2)
+ console.log('图形更改撤销通过')
+}

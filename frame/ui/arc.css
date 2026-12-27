@@ -1,0 +1,69 @@
+
+.modal.arc-dialog{width:min(1164px,calc(100vw - 36px))}
+.arc-dialog .modal-body{padding:0;overflow:hidden}
+.arc-caption{font-size:13px;color:#d6e4ea;font-weight:600;padding:3px 0 9px}
+.arc-note,.arc-insight,.arc-spec,.arc-curve header,.arc-legend{display:flex;align-items:center;gap:8px}
+.arc-note{color:#98b2bd;font-size:12px}
+.arc-foot{font-size:12px;max-width:54%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.arc-dialog-body{display:grid;grid-template-columns:196px minmax(500px,1fr) 258px;height:min(610px,calc(100vh - 167px))}
+.arc-dialog-body>*{min-width:0;min-height:0;overflow:auto}
+.arc-dialog-body nav{padding:14px 10px 10px;background:#14171a;border-right:1px solid #30383e}
+.arc-dialog-body nav .arc-caption{padding-left:7px}
+.arc-dialog-body nav button{width:100%;padding:8px 6px;display:flex;align-items:center;gap:7px;margin-bottom:5px;border:1px solid transparent;border-radius:6px;text-align:left}
+.arc-dialog-body nav button strong{font-size:13px;font-weight:500;flex:1}
+.arc-dialog-body nav button:hover,.arc-dialog-body button[aria-pressed=true]{background:#242e32}
+.arc-dialog-body nav button[aria-pressed=true]{background:#1f3432;color:var(--mint);border-color:#3b6962}
+.arc-dialog-body p{font-size:12px;color:#a8b5bf;line-height:1.7;margin:8px 2px 0}
+.arc-curve{padding:16px 18px}
+.arc-curve header{color:#bac6d1;font-size:12px;margin-bottom:17px}
+.arc-curve header strong{font-size:16px;color:#edf5f7}
+.arc-bars{position:relative;display:flex;overflow:visible;isolation:isolate}
+.arc-bars button{min-width:0;display:grid;grid-template-columns:minmax(0,1fr);gap:2px;font-size:12px;overflow:hidden;border-bottom:3px solid;text-align:center;border-radius:0;padding:7px 0}
+.arc-bars button span,.arc-bars small{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.arc-bars button small{font-size:11px;color:#abb7c1}
+.arc-bars button:hover{background:#283137}
+.arc-bars i{position:absolute;top:0;bottom:0;cursor:ew-resize;width:12px;margin-left:-6px;touch-action:none}
+.arc-bars i:before{content:'';position:absolute;top:5px;bottom:7px;left:5px;width:1px;background:#4b565b}
+.arc-bars i:hover:before,.arc-bars.active i:before{width:3px;left:4px;background:#bde5da;border-radius:2px}
+.arc-shots{width:100%;display:block;height:109px;background:#0f1318;overflow:hidden}
+.arc-shots rect{cursor:pointer}
+.arc-legend{font-size:11px;justify-content:space-between;color:#a3afbc;margin:5px 0 20px;font-variant-numeric:tabular-nums}
+.arc-matrix{display:grid;grid-template-columns:72px repeat(5,minmax(0,1fr));font-size:12px;gap:8px 5px;align-items:center;padding:5px 0}
+.arc-matrix>*{min-width:0}
+.arc-matrix>b{color:#92a2ae}
+.arc-matrix>button{font-size:12px;padding:6px 2px;border-radius:4px}
+.arc-matrix>div>*{width:100%!important;max-width:100%!important;min-width:0}
+.arc-insight{margin-top:16px;padding:10px 12px;border-radius:6px;background:#13191e;color:#b0c2cd;font-size:12px}
+.arc-insight strong{color:#d6ecef}
+.arc-setup{background:#15181c;border-left:1px solid #2c343c;display:flex;flex-direction:column;padding:14px 16px;gap:12px}
+.arc-setup>*{flex-shrink:0}
+.arc-setup .arc-caption{padding-bottom:1px}
+.arc-setup small{color:#92a8b7;font-size:12px}
+.arc-spec{justify-content:space-between}
+.arc-spec>:last-child{width:119px}
+.arc-setup textarea{resize:vertical;min-height:78px;line-height:1.5;padding:8px;font-size:13px}
+.arc-setup p{margin:0}
+@media(max-width:1120px){
+ .arc-dialog-body{grid-template-columns:169px minmax(469px,1fr) 226px}
+ .arc-dialog-body nav{padding:10px 5px}
+ .arc-dialog-body nav button{gap:4px}
+ .arc-dialog-body nav button svg:first-child{width:58px}
+ .arc-curve,.arc-setup{padding:12px 10px}
+ .arc-matrix{grid-template-columns:63px repeat(5,minmax(0,1fr));gap:6px 4px}
+ .arc-shots{height:84px}
+}
+@media(max-height:760px){
+ .arc-dialog-body nav button{padding:6px}
+ .arc-curve header,.arc-legend{margin-bottom:8px}
+ .arc-bars button{padding:4px 0}
+ .arc-insight{margin-top:8px}
+ .arc-setup{gap:9px}
+}
+
+.arc-locks{background:#20252c;border:1px solid #303942;border-radius:6px;padding:8px 10px}
+.arc-locks summary{cursor:pointer;color:#ced8db;font-size:12px}
+.arc-locks label{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px}
+.arc-locks label{white-space:nowrap}
+.arc-locks .select{flex:1;min-width:0}
+.arc-locks .select select{width:100%;min-width:0;text-overflow:ellipsis}
+.arc-locks small{display:block;margin:9px 0 2px;line-height:1.5}

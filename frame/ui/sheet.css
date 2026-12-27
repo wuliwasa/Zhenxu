@@ -1,0 +1,20 @@
+dialog.sheet-modal{width:min(970px,96vw)}
+.sheet-modal .modal-head .select{width:210px}
+.sheet-grid{display:grid;grid-template-columns:minmax(0,1fr) 275px;gap:15px;height:clamp(385px,61vh,700px);grid-template-rows:auto minmax(0,1fr)}
+.sheet-tools{grid-column:1/-1;flex-wrap:wrap}
+.sheet-tools .search{max-width:220px;min-width:105px}
+.sheet-tools>input{width:124px}
+.sheet-tools>.num{width:82px}
+.sheet-index{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+.sheet-label,.sheet-rows button{display:grid;grid-template-columns:40px 103px 60px minmax(0,1fr);align-items:center;justify-content:start;text-align:left;padding:0 10px;gap:3px}
+.sheet-label{background:var(--soft);height:31px;font-size:12px;color:var(--sub);flex:none}
+.sheet-rows{min-height:0;flex:1;background:#111417;overflow:auto;overflow-anchor:none}
+.sheet-rows button{border-bottom:1px solid var(--line);position:absolute;width:100%;font-variant-numeric:tabular-nums}
+.sheet-rows button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.sheet-rows button span:not(:last-child),.sheet-rows time{color:var(--sub);font-size:12px;font-family:var(--mono)}
+.sheet-rows button:hover{background:var(--hover)}
+.sheet-rows button.current{background:var(--on);color:var(--mint)}
+.sheet-rows button.warning time{color:var(--warn)}
+.sheet-grid aside{display:flex;flex-direction:column;gap:10px}
+.sheet-grid aside .row>.field{min-width:0;flex:1}
+.sheet-grid textarea{resize:none;flex:1;min-height:60px;font-size:15px;padding:8px}

@@ -1,0 +1,120 @@
+{
+ "sha256": "b63fdd09783e03cd61b1c189c9cbf529eec78645a6daab211fb1b6cda1de378b",
+ "size": 16492654,
+ "files": [
+  {
+   "file": "素材/01_先声_暗部亮起.mp4",
+   "offset": 70,
+   "size": 871009,
+   "hash": "2cef17f0b21a96167ef62766cddfd38d428df4999aaab59aba73664e8da79ba0"
+  },
+  {
+   "file": "素材/02_距离尺_对焦.mp4",
+   "offset": 871146,
+   "size": 1121290,
+   "hash": "d597d66be6a2ab1d333d5fc3469054801c899ddb2d1475a0e288190912e8da7f"
+  },
+  {
+   "file": "素材/03_光圈环_收紧.mp4",
+   "offset": 1992503,
+   "size": 670572,
+   "hash": "fe51a54c1b1caa57d68ca064954c1f38c866f09354bab9fc2082962866adf2de"
+  },
+  {
+   "file": "素材/04_正面_叶片.mp4",
+   "offset": 2663139,
+   "size": 1344397,
+   "hash": "bb2c3472f10c4e896c2c8c81c022c6112fa74a735e46957e713a8ad8178f0692"
+  },
+  {
+   "file": "素材/05_前框_序号.mp4",
+   "offset": 4007600,
+   "size": 984366,
+   "hash": "cdcb4198074d489a9ec9806f428dd6a9d79b2a4100603fddc8ca60149495a998"
+  },
+  {
+   "file": "素材/06_齿轮_微距.mp4",
+   "offset": 4992030,
+   "size": 614572,
+   "hash": "58a61a0cb0d1eee7d4995599aa9aaf6083a14223ca25fd9932a91656d251e065"
+  },
+  {
+   "file": "素材/07_环绕_全貌.mp4",
+   "offset": 5606666,
+   "size": 1090134,
+   "hash": "c12b3be1803c85885db3b9929aae105cb64cc59c9043b2374d5f44631432f8c8"
+  },
+  {
+   "file": "素材/08_顶视_铭牌.mp4",
+   "offset": 6696864,
+   "size": 1083131,
+   "hash": "15e3e463a528906b06df6ffbd68afc7d6f84825f9ab6b8fff2ab1c5891e8e702"
+  },
+  {
+   "file": "素材/09_收尾_全景.mp4",
+   "offset": 7780059,
+   "size": 1013056,
+   "hash": "ad5c4021061111cc74b4ca94835a3cd72eb9bdee08e735754c37674ddcbfd6af"
+  },
+  {
+   "file": "素材/1_引力与余响.wav",
+   "offset": 8793180,
+   "size": 4320044,
+   "hash": "dd44357dbaf5ed386b39eaddace32a79e3a0e53f72376ea3c733c4684a345f82"
+  },
+  {
+   "file": "素材/2_卡扣.wav",
+   "offset": 13113280,
+   "size": 273644,
+   "hash": "1d7045713f8fee5e9d3a1c989cdbdcae0991ab77ad09c0564c2dfc53dcade647"
+  },
+  {
+   "file": "素材/3_对焦.wav",
+   "offset": 13386980,
+   "size": 518444,
+   "hash": "9c00cf7ae0626b50068645e7bb0cd81e845bb426ed38ff1088851429652b695f"
+  },
+  {
+   "file": "素材/4_叶片开合.wav",
+   "offset": 13905486,
+   "size": 409004,
+   "hash": "43f83fbadf95921a6b112a19d3d8507d0046795930b685abf21d4784805646ec"
+  },
+  {
+   "file": "素材/5_短促气流.wav",
+   "offset": 14314552,
+   "size": 305630,
+   "hash": "8cf8ac3af0dcf6dcdde15f31dc7cf516985ec552b63eaec8b27cd5b9ef48cf8b"
+  },
+  {
+   "file": "素材/6_空气下沉.wav",
+   "offset": 14620244,
+   "size": 1570958,
+   "hash": "aee0cb1c6205b1a7e90c30c15cd012d6dce1963174417113efc57284c1d784d5"
+  },
+  {
+   "file": "素材/7_刻度.wav",
+   "offset": 16191258,
+   "size": 257246,
+   "hash": "bf3bee1c3151034ceecae0803ed0b6561f9f4507adf07fb167e2d59c81df554b"
+  },
+  {
+   "file": "操作说明.txt",
+   "offset": 16448557,
+   "size": 142,
+   "hash": "6ca39016ec63f9e574e4b5d1108403cf4820cec1562145cfca5e2623bdf929b2"
+  },
+  {
+   "file": "素材校验.json",
+   "offset": 16448753,
+   "size": 2097,
+   "hash": "a8c7aab36c572735da42e2e723c8b9c355f9d83acd292c51b8336aea10a34246"
+  },
+  {
+   "file": "拾光.zxproj",
+   "offset": 16450900,
+   "size": 40264,
+   "hash": "852ed9333c6ce668cd8b9a9971c26b87c9e12b323e43b6169fb7b51ef248fba7"
+  }
+ ]
+}

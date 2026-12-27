@@ -1,0 +1,31 @@
+module.exports=async({w,app,assert,size,init,invoke,click,shot,assets,importFixtures})=>{
+ await size(1560,970)
+ await importFixtures(assets.slice(0,3),true)
+ await w.waitForTimeout(450)
+ const frame=async()=>{const p=(await init()).snapshot.project;return p.sequences.find(x=>x.id===p.active).tracks[2].clips[0]}
+ await click('合成')
+ await click('暗角')
+ await click('效果曲线')
+ await click('闪现')
+ await w.waitForTimeout(180)
+ const c=await frame()
+ assert.equal(c.effects[0].keys[1].v,1)
+ const dot=await w.locator('.fx-envel circle').nth(1).boundingBox()
+ await w.mouse.move(dot.x+dot.width/2,dot.y+dot.height/2)
+ await w.mouse.down()
+ await w.mouse.move(dot.x+38,dot.y+35,{steps:12})
+ await w.mouse.up()
+ await w.waitForTimeout(260)
+ const e=(await frame()).effects[0]
+ assert.ok(e.keys[1].v<.8 && e.keys[1].v>.3 && e.keys[1].f>c.effects[0].keys[1].f)
+ await click('上个效果关键帧')
+ await click('下个效果关键帧')
+ await shot('envelope')
+ await click('柔光晕染')
+ await w.waitForTimeout(200)
+ assert.equal((await frame()).effects.length,2)
+ await click('同步到本轨未锁定片段')
+ await w.waitForTimeout(280)
+ const project=(await init()).snapshot.project
+ for (const clip of project.sequences.find(x=>x.id===project.active).tracks[2].clips)assert.equal(clip.effects[0].keys[2].f,clip.len-1)
+}
