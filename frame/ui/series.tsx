@@ -1,9 +1,10 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Copy,WandSparkles,FolderOpen,FolderPlus,Clapperboard,Plus,History,Check,FileText,Music2,FolderInput,Pause,Play,RotateCcw,LoaderCircle,CircleAlert,Square,Film,SlidersHorizontal,ChevronDown} from 'lucide-react'
 import {Button,Icon,Select,Switch} from './common'
-import {call,fail,run,confirmIt,toast,use,when,state,set,menu} from './store'
+import {addMusic,call,fail,run,confirmIt,toast,use,when,state,set,menu} from './store'
 import {type EpisodeRow,type SeriesOptions,type SeriesState,type SeriesTick,type SeriesCard,standardSeries,seriesCounts} from '../core/series'
-import {AgentPicker,ClientHelp} from './agent-choice'
+import {AgentPicker,ClientHelp,MusicIntake} from './agent-choice'
+import {direction} from '../core/direct-review'
 import {agentName,isClient} from '../core/agent-transfer'
 import './series.css'
 
@@ -21,7 +22,7 @@ function Options({options,update}:{options:SeriesOptions;update:(v:Partial<Serie
   <div className="between">画幅<Select label="成片画幅" value={options.ratio} onChange={v=>update({ratio:v as SeriesOptions['ratio']})} items={[[ '', '跟随原片'],['16:9','横屏 16:9'],['9:16','竖屏 9:16']]}/></div>
   {!direct&&<Switch checked={options.layers} onChange={layers=>update({layers})}>分层精剪</Switch>}
   <Switch disabled={!direct&&!asr} checked={(direct||asr)&&options.captions} onChange={captions=>update({captions})}>{direct?'校对字幕':asr?'识别字幕':'识别字幕 · 未安装'}</Switch>
-  <Switch checked={options.music} onChange={music=>update({music})}>使用目录配乐</Switch>
+  <Switch checked={options.music} onChange={music=>update({music})}>自动配乐</Switch>
   {!direct&&<Switch checked={options.retry} onChange={retry=>update({retry})}>临时故障自动重试一次</Switch>}
  </div>
 }
@@ -104,18 +105,26 @@ export function SeriesPage(){
  }
  const show=(row?:EpisodeRow)=>void run('series',{op:'show',id:batch?.id,index:row?.index,kind:row&&!row.video?'project':'movie'})
  const preview=!!current&&current===active&&progress
+ const musicOn=direction(options.prompt,options.music).music!=='off'
+ const songCount=use('musicCount'),musicBusy=use('musicBusy')
  const banner=live?(batch?.status==='stopping'?'正在停止':batch?.pause?'本集完成后暂停':waiting?batch?.phase==='preparing'?'准备本集工程':'等待 Agent 访问':direct?'Agent 已访问':'正在剪辑'):draft?'准备剪辑':batch?.status==='paused'?'已暂停':problems?'有集数待检查':'剪辑完成'
  return <main ref={shell} className={'series-page'+(drag?' dragging':'')}
   onDragOver={e=>{if(e.dataTransfer.types.includes('Files')){e.preventDefault();if(!live&&!busy&&ready)D(true)}}}
   onDragLeave={e=>{if(!e.currentTarget.contains(e.relatedTarget as Node))D(false)}}
   onDrop={e=>{
     e.preventDefault();D(false)
-    if(live||busy||!ready||state.modal)return
+    if(busy||!ready||state.modal)return
     const paths=window.zx.paths(Array.from(e.dataTransfer.files))
-    if(paths.length!==1)return toast('请拖入一个包含各集素材的文件夹',true)
-    void scan(paths[0])
+    if(!paths.length)return
+    const explicit=!!(e.target as HTMLElement).closest('.music-intake')
+    if(explicit){void addMusic(paths);return}
+    void addMusic(paths,true).then(handled=>{
+      if(handled||live)return
+      if(paths.length!==1)return toast('请拖入一个包含各集素材的文件夹',true)
+      void scan(paths[0])
+    })
   }}>
-  {drag&&<div className="sr-cover"><FolderInput size={36}/>松开以识别分集</div>}
+  {drag&&<div className="sr-cover"><FolderInput size={36}/>松开以识别分集或收录音乐文件夹</div>}
   {!ready?<LoaderCircle className="spin sr-loader"/>:!batch?
    <div className="sr-launch">
     <section>
@@ -127,7 +136,7 @@ export function SeriesPage(){
       {direct&&<span>勾选集数后，复制一次任务到 {name}，逐集剪辑和导出。</span>}
       <span className="sr-primary">选择文件夹</span>
      </button>
-     <div className="sr-quick"><button disabled={busy} onClick={()=>open(true)}><Plus size={15}/>新建单集</button><button disabled={busy} onClick={()=>open()}><Clapperboard size={15}/>打开工程</button><button disabled={busy} onClick={history}><History size={15}/>历史批次</button></div>
+     <div className="sr-quick"><MusicIntake disabled={busy}/><button disabled={busy} onClick={()=>open(true)}><Plus size={15}/>新建单集</button><button disabled={busy} onClick={()=>open()}><Clapperboard size={15}/>打开工程</button><button disabled={busy} onClick={history}><History size={15}/>历史批次</button></div>
     </section>
    </div>:
    <div className="sr-body">
@@ -137,6 +146,7 @@ export function SeriesPage(){
      {!!problems&&<button className="sr-warn" onClick={()=>{P(rows.find(r=>['failed','blocked'].includes(r.status))?.index);if(draft)shell.current?.querySelector('.sr-row.blocked')?.scrollIntoView({block:'nearest'})}}>{problems} 集待检查</button>}
      <span className="grow"/>
      {canChange?<AgentPicker disabled={busy}/>:<strong className="sr-client">{name}</strong>}
+     {(draft||live&&direct)&&<MusicIntake disabled={busy} off={!musicOn}/>}
      {direct&&live&&!stopping&&<ClientHelp client={client} onConfigCopied={()=>markReplaced(true)}/>}
      {!live&&<><button onClick={history} disabled={busy}><History size={15}/>历史批次</button>
      {draft?<button onClick={()=>scan()} disabled={busy}><FolderOpen size={15}/>换文件夹</button>:<button onClick={()=>command('new')} disabled={busy}><Plus size={15}/>新建批次</button>}</>}
@@ -150,7 +160,7 @@ export function SeriesPage(){
          {draft?<><label className="sr-name"><input type="checkbox" checked={checked.includes(row.index)} aria-label={row.name} disabled={row.status==='blocked'} onChange={e=>C(e.target.checked?[...checked,row.index]:checked.filter(i=>i!==row.index))}/><b className="ellipsis">{row.name}</b></label>
           {row.status==='blocked'?<span className="sr-reason ellipsis">{row.detail}</span>:<>
            <span>{row.count} 份</span><span className="ellipsis" title={row.script}>{row.script&&<FileText size={14}/>}{row.script||'—'}</span>
-           <span className="ellipsis" title={row.music}>{options.music&&row.music&&<Music2 size={14}/>}{options.music&&row.music||'—'}</span>
+           <span className="ellipsis" title={row.music}>{musicOn&&(row.music||!!songCount)&&<Music2 size={14}/>}{musicOn?row.music||(songCount?'曲库自动选':'未找到配乐'):'保留原声'}</span>
           </>}</>:<button onClick={()=>P(row.index)}><b className="ellipsis">{row.name}</b><Stamp row={row} phase={batch.phase}/></button>}
        </div>)}
       </div>
@@ -167,21 +177,21 @@ export function SeriesPage(){
         {current.project&&!live&&<Button icon={Clapperboard} disabled={busy} onClick={()=>run('series',{op:'open',kind:'project',id:batch.id,index:current.index})}>打开工程</Button>}
         {(current.video||current.project)&&<Icon title={current.video?'定位成片':'定位工程'} icon={FolderOpen} onClick={()=>show(current)}/>}
         {direct&&!live&&current.status==='blocked'&&<Button disabled={busy} icon={FolderOpen} onClick={()=>scan(batch.source)}>重新扫描选集</Button>}
-        {!live&&['failed','blocked'].includes(current.status)&&<Button disabled={busy} icon={RotateCcw} onClick={()=>command('retry',{index:current.index})}>{direct?'重新授权并复制本集':'重试本集'}</Button>}
+        {!live&&['failed','blocked'].includes(current.status)&&<Button disabled={busy} icon={RotateCcw} onClick={()=>command('retry',{index:current.index})}>{direct?'重新复制本集':'重试本集'}</Button>}
        </div>
      </section>}
     </div>
     {batch.error&&<div className="sr-error">{batch.error}</div>}
     {draft?<div className="sr-entry">
       <textarea rows={2} maxLength={1800} aria-label="整批剪辑要求" placeholder="写下这批片子的剪辑要求，可留空。例如，按每集剧本剪辑，保留对白，打斗时加强冲击感。" value={options.prompt} onChange={e=>O({...options,prompt:e.target.value})}/>
-      {direct&&<p className="sr-permission">仅本批允许本机同一 Windows 用户的连接程序逐集查看所选素材和剧本、修改工程并导出。{name} 可能将内容发往云端。</p>}
+      {direct&&<p className="sr-permission">复制后，{name} 可逐集查看素材和剧本、剪辑{musicOn?'、选曲':''}并导出。客户端可能使用云端模型。</p>}
       <div className="sr-bottom">
        <div ref={popup} className="sr-pop"><button onClick={()=>X(!expanded)} aria-expanded={expanded}><SlidersHorizontal size={15}/>{direct?'剪辑选项':styles[options.style]}<ChevronDown size={14}/></button>
          {expanded&&<Options options={options} update={v=>O({...options,...v})}/>}</div>
        <span className="sr-meta">{direct?['复制到聊天后发送',options.captions?'字幕':'',options.ratio||'跟随原片'].filter(Boolean).join(' · '):[!prefs.modelReady||prefs.engine==='fast'?'本机快剪':'本机模型',options.layers?'分层':'',options.captions?'字幕':'',options.ratio||'跟随原片'].filter(Boolean).join(' · ')}</span>
        <span className="grow"/>
        <button className="sr-rescan" title="重新扫描目录，恢复全选" onClick={()=>scan(batch.source)} disabled={busy}><RotateCcw size={14}/>重新扫描</button>
-       <Button disabled={busy||!checked.length} className="primary" icon={busy?LoaderCircle:direct?Copy:WandSparkles} onClick={start}>{direct?'授权并复制给 '+name:'开始剪辑'}{checked.length?' · '+checked.length+' 集':''}</Button>
+       <Button disabled={busy||musicBusy||!checked.length} className="primary" icon={busy?LoaderCircle:direct?Copy:WandSparkles} onClick={start}>{direct?'复制给 '+name:'开始剪辑'}{checked.length?' · '+checked.length+' 集':''}</Button>
       </div>
     </div>:<div className="sr-foot">
        <div className="sr-summary" role="status"><strong>{banner}</strong>{live&&!direct&&<span className="ellipsis">{active?.name}　{Math.round((progress?.progress||0)*100)}%</span>}
@@ -190,8 +200,8 @@ export function SeriesPage(){
         <progress max={Math.max(1,counts.total)} value={counts.done+counts.failed+counts.blocked+(progress?.progress||0)}/></div>
        {live?<>{direct&&!stopping&&<Button disabled={busy} icon={Copy} onClick={()=>command('copy')}>重新复制任务</Button>}<Button disabled={busy||batch.status==='stopping'} icon={batch.pause?Play:Pause} onClick={()=>command('pause')}>{batch.pause?'取消暂停':'本集后暂停'}</Button>
           <Button disabled={busy||batch.status==='stopping'} icon={Square} onClick={stop}>{direct?'停止并断开':'停止'}</Button></>:
-        <>{!!problems&&<Button disabled={busy} icon={RotateCcw} onClick={()=>command('retry')}>{direct?'授权并复制异常集':'重试异常集'}</Button>}
-        {counts.remaining>0&&<Button className="primary" icon={Play} disabled={busy} onClick={()=>command('resume')}>{direct?'授权并复制待剪集':'继续剪辑'}</Button>}</>}
+        <>{!!problems&&<Button disabled={busy} icon={RotateCcw} onClick={()=>command('retry')}>{direct?'复制异常集':'重试异常集'}</Button>}
+        {counts.remaining>0&&<Button className="primary" icon={Play} disabled={busy} onClick={()=>command('resume')}>{direct?'复制待剪集':'继续剪辑'}</Button>}</>}
     </div>}
    </div>}
  </main>

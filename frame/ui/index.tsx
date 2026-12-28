@@ -4,7 +4,7 @@ import {createRoot} from 'react-dom/client'
 import {Home as HomeIcon,ChevronDown,Settings2,Settings,Keyboard,PanelTopClose,Minus,Square,Copy,X,House,FolderOpen,History,Undo2,Redo2,CloudCheck,CheckCheck,HardDrive,ArrowUpFromLine,ListChecks,LoaderCircle,Check,Plug,FolderInput,FileVideo,ArrowLeft,Monitor,ChevronRight} from 'lucide-react'
 import {active,lengthOf} from '../core/model'
 import {clock} from './clock'
-import {close,toast,use,set,state,popup,run,call,edit,dropFiles,start,fail,version,restore,home,running} from './store'
+import {close,toast,use,set,state,popup,run,call,edit,dropFiles,addMusic,start,fail,version,restore,home,running} from './store'
 import {Toast,ContextMenu,Icon,Button,actions,Logo,Modal,Footer} from './common'
 import {SpeechDialog,AssetDialog,TranscriptDialog} from './library'
 import {SettingsDialog,ConnectionDialog} from './settings'
@@ -246,11 +246,16 @@ function Dialogs(){
 }
 function Workbench(){
  useOutputLifetime()
- const snap=use('snap'),ready=use('ready'),ai=use('aiMode'),[drop,D]=useState(false)
+ const snap=use('snap'),ready=use('ready'),ai=use('aiMode'),[drop,D]=useState(false),[musicDrop,M]=useState(false)
  useEffect(()=>{
   const file=(e:DragEvent)=>e.dataTransfer?.types.includes('Files')
-  const drag=(e:DragEvent)=>{if(!file(e))return;e.preventDefault();if(state.aiMode==='series')return;if(!state.modal){e.dataTransfer!.dropEffect='copy';D(true)}}
-  const done=(e:DragEvent)=>{if(!file(e))return;e.preventDefault();D(false);if(state.aiMode==='series')return;if(!state.modal)void dropFiles(Array.from(e.dataTransfer!.files),!!(e.target as HTMLElement)?.closest('.timeline'))}
+  const musicArea=(e:DragEvent)=>!!(e.target as HTMLElement)?.closest('.music-library,.music-intake')
+  const drag=(e:DragEvent)=>{if(!file(e))return;e.preventDefault();if(state.aiMode==='series')return;if(!state.modal){e.dataTransfer!.dropEffect='copy';M(musicArea(e));D(true)}}
+  const done=(e:DragEvent)=>{if(!file(e))return;e.preventDefault();D(false);if(state.aiMode==='series')return;if(state.modal)return
+    const files=Array.from(e.dataTransfer!.files)
+    if(musicArea(e))void addMusic(window.zx.paths(files))
+    else void dropFiles(files,!!(e.target as HTMLElement)?.closest('.timeline'))
+  }
   const leave=(e:DragEvent)=>{if(!e.relatedTarget)D(false)}
   const ctx=(e:MouseEvent)=>{if(!(e.target as HTMLElement).closest('input,textarea'))e.preventDefault()}
   window.addEventListener('dragover',drag);window.addEventListener('drop',done);window.addEventListener('dragleave',leave);window.addEventListener('contextmenu',ctx)
@@ -258,7 +263,7 @@ function Workbench(){
  },[])
  if(!ready)return null
  return <div className="app"><Title/>{snap?(ai==='focus'?<Focus key={snap.project.id}/>:<Editor/>):ai==='series'?<SeriesPage/>:<Home/>}
-  {drop&&<div className="drop-cover"><FolderInput size={40}/>松开以导入本地素材或打开工程</div>}
+  {drop&&<div className="drop-cover"><FolderInput size={40}/>{musicDrop?'松开以收录全部配乐，自动跳过重复':ai==='focus'?'松开以导入素材，纯音乐文件夹会加入曲库':'松开以导入本地素材或打开工程'}</div>}
   {snap&&!ai&&<LivePointers key={snap.project.id}/>}<ContextMenu/><Dialogs/><Toast/>
  </div>
 }

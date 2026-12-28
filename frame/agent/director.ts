@@ -10,6 +10,9 @@ import {arcTrigger} from '../core/direction'
 import {galleries,gridMode} from '../core/plate-kit'
 import {plateInputs} from './plate-command'
 import {fieldStyles} from '../core/field3d'
+import {direction as taskDirection,isSong,musicReview,pictureEnd} from '../core/direct-review'
+import {scorePlan} from '../core/scoring'
+import {apply as applyScore} from '../core/edit'
 import {Asset,Project,Sequence,Transcript,JobSpec,Report,QC,Clip,Word,primaryInput,audition,active,lengthOf,seqClone,mainTrack,sequence,makeClip,uid,end,tc,clamp,assert,stepSec,usableName,sorted,now} from '../core/model'
 import {validate} from '../core/edit'
 import {excludeReferences} from '../core/pace'
@@ -86,7 +89,7 @@ import {changes,locateChanges,type PassAudit} from './changes'
 import {flowRequest,flowParts,type PostCut} from './flow'
 import {deliveryLabels} from '../core/delivery'
 import {recLabel} from '../core/journal'
-export type AgentOptions={client?:Chat;fast?:boolean;maxFrames:number;language:string}
+export type AgentOptions={library?:import('../desktop/music').MusicLibrary;client?:Chat;fast?:boolean;maxFrames:number;language:string}
 type Goal=ReturnType<typeof parseGoal>
 const genuine=(x:unknown)=>typeof x==='string'?x.slice(0,280):''
 const short=(s:string,n=160)=>s.length>n?s.slice(0,n)+'…':s
@@ -190,7 +193,8 @@ async function cut(p:Project,list:Asset[],tr:Map<string,Transcript>,goal:Goal,cl
   const explicitVoices=candidates.filter(a=>/配音|录音|旁白|解说|人声/.test(a.name))
   const voices=pictures.length&&(wantsVoice||goal.mode==='talk'&&pictures.every(a=>!tr.get(a.id)?.words.length))?(explicitVoices.length?explicitVoices:candidates):[]
   const narration=voices[0]
-  const bed=pictures.length?audio.find(a=>!voices.includes(a)&&(wantsRhythm(goal.prompt)||/配乐|音乐|BGM|背景声/i.test(instructions(goal.prompt))||/音乐|配乐|bgm/i.test(a.name))):undefined
+  const bed=pictures.length&&taskDirection(instructions(goal.prompt)).music!=='off'?audio.find(a=>!voices.includes(a)&&isSong(a))||
+    audio.find(a=>!voices.includes(a)&&!foleyFor(a)&&!/配音|录音|旁白|解说|人声|台词|对白/.test(a.name)&&(wantsRhythm(goal.prompt)||/背景声/.test(instructions(goal.prompt)))):undefined
   const dialogue=list.filter(a=>a!==bed&&tr.get(a.id)?.words.length)
   const total=goal.target||voices.reduce((n,a)=>n+a.duration,0)||0
   if(goal.mode==='talk'&&dialogue.length&&!narration){
@@ -936,6 +940,34 @@ async function produce(repo:Projects,media:Media,spec:JobSpec,opts:AgentOptions,
     const last=steps.map(x=>parseGoal({mode:x.mode,prompt:x.prompt,ids:[]},src).ratio).filter(Boolean).at(-1)
     if(last){goal.ratio=last;goal.paired=false}
   }
+  // Library audio is local and never sent to a model as part of the source list.
+  // These are existing user files, not temporary retime assets eligible for cleanup.
+  const beds:Asset[]=[]
+  const musicGoal=taskDirection(spec.prompt)
+  if(opts.library&&!spec.externalRequest&&['story','mix','talk','shorts'].includes(goal.mode)&&!goal.pace&&!goal.range&&musicGoal.music!=='off'){
+    for(const [i,s] of seqs.entries()){
+      const stop=pictureEnd(s)
+      if(!stop||musicReview(p,s,stop).placed||s.tracks.some(t=>t.type==='audio'&&t.clips.some(c=>assets.some(a=>a.id===c.asset&&isSong(a)))))continue
+      await job.checkpoint()
+      try{
+        const pick=assets.find(isSong)
+        if(!pick&&!(await opts.library.prepare())){notes.push('无可用配乐 · 可将音乐文件夹拖入曲库');continue}
+        const song=pick||await opts.library.best(spec.prompt,stop/s.fps)
+        const draft=audition(p,s)
+        const plan=scorePlan(draft,song,{op:'score'})
+        const scored=applyScore(draft,plan.ops,'本机','按画面与对白配乐',true).p
+        const imported=scored.media.find(a=>a.id===plan.asset)
+        if(imported&&!p.media.some(a=>a.id===plan.asset)){p.media.push(imported);beds.push(imported)}
+        seqs[i]=active(scored)
+        const note='自动配乐 · '+song.name+' · '+(plan.len/s.fps).toFixed(1)+' 秒'
+        job.say(note);notes.push(note)
+        recording?.take(p,seqs[i],{kind:'edit',title:note,branch:i})
+      }catch(e){
+        job.check()
+        notes.push('未自动加配乐 · '+reportError(e).slice(0,160))
+      }
+    }
+  }
   job.update(.67,'复查素材、时间线、字幕与音画')
   const restriction=goal.mode==='subtitles'?new Set((existing?chosenCaptions(src,seqs[0],goal):seqs[0].tracks[0].clips).filter(c=>!goal.range||c.start>=goal.range[0]&&end(c)<=goal.range[1]).map(c=>c.id)):reviewScope(src,seqs[0],goal)
   if(goal.pace)for(const seq of seqs)auditPace(p,seq,goal)
@@ -980,12 +1012,12 @@ async function produce(repo:Projects,media:Media,spec:JobSpec,opts:AgentOptions,
     }
     const files=p.media.filter(a=>sources.has(a.id)||work.dependencies.has(a.id))
     const current=new Map(live.media.map(a=>[a.id,a.hash]))
-    const staged=new Map(work.added.map(a=>[a.id,a.hash]))
+    const staged=new Map([...work.added,...beds].map(a=>[a.id,a.hash]))
     assert(files.every(a=>staged.get(a.id)===a.hash||current.get(a.id)===a.hash),'任务期间有原片被移除或重连，未覆盖现有工程，请基于最新版本执行')
     await checkAssets(files)
     assert(files.every(a=>!a.changed&&!a.offline),'原片在剪辑期间已变动，请重新检查素材')
     job.check()
-    const edit=await repo.edit([...templateOps,...(work.added.length?[{op:'import',media:work.added}]:[]),{op:'addSequences',sequences:seqs,activate:!changed}],(layerIntent(goal.prompt)&&!['audit','repair','subtitles'].includes(goal.mode)?'分层精剪':labels[goal.mode])+' · '+String(seqs.length)+' 条',live.revision,'剪辑助手',true,p.id,()=>!job.signal.aborted)
+    const edit=await repo.edit([...templateOps,...(work.added.length||beds.length?[{op:'import',media:[...work.added,...beds]}]:[]),{op:'addSequences',sequences:seqs,activate:!changed}],(layerIntent(goal.prompt)&&!['audit','repair','subtitles'].includes(goal.mode)?'分层精剪':labels[goal.mode])+' · '+String(seqs.length)+' 条',live.revision,'剪辑助手',true,p.id,()=>!job.signal.aborted)
     work.saved=true
     committed=edit.revision
     if(recording){

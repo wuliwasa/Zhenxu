@@ -1,6 +1,8 @@
 import path from 'node:path'
 import {assert,type Asset} from '../core/model'
-import {extractJPEG} from './media'
+import {sampleMoments} from '../core/shot-samples'
+import {ff} from './system'
+import {extractJPEG,inputArgs} from './media'
 import {checkAssets} from './projects'
 
 type Sample={asset:string;seconds?:number}
@@ -45,4 +47,33 @@ export async function contacts(media:Asset[],samples:Sample[],signal:AbortSignal
     }
  }))
  return {samples:list.map(({a,seconds},i)=>({number:i+1,asset:a.id,seconds})),preview:{mimeType:'image/jpeg',data:(await sheet.encode('jpeg',90)).toString('base64')}}
+}
+
+
+/** Keep each request bounded, even for a multi-hour source. Offset is in source seconds. */
+export async function survey(media:Asset[],id:string,offset:number,signal:AbortSignal){
+ const a=media.find(a=>a.id===id)
+ assert(a&&a.kind!=='audio'&&!a.offline&&!a.changed,'请选择可读的授权画面')
+ if(a.kind==='image')return {...await contacts(media,[{asset:id,seconds:0}],signal),next:null}
+ assert(Number.isFinite(offset)&&offset>=0&&offset<a.duration,'offset 需要原片内的秒数')
+ const from=offset,to=Math.min(offset+30,a.duration),next=to<a.duration?to:null
+ const src={...a}
+ await checkAssets([src])
+ assert(!src.changed&&!src.offline,'素材已移动或改变，请重新连接')
+ let moments:ReturnType<typeof sampleMoments>=[],fallback=false
+ try{
+   const hz=6
+   const {stdout}=await ff(['-ss',String(from),...inputArgs(a.path,a,2),'-t',String(to-from),
+    '-map','0:V:0','-an','-vf','fps='+hz+',scale=32:18:flags=area,format=gray','-f','rawvideo','pipe:1'],
+    {timeout:16000,signal,nice:true,max:512*1024})
+   moments=sampleMoments(stdout,from,to,hz,32*18)
+ }catch{signal.throwIfAborted()}
+ if(!moments.length){
+    fallback=true
+    const count=Math.min(7,Math.max(1,Math.ceil((to-from)*2)))
+    moments=Array.from({length:count},(_,i)=>({seconds:from+(to-from)*i/count,hint:'等距取样',light:0,change:0}))
+ }
+ const sheet=await contacts(media,moments.map(m=>({asset:id,seconds:m.seconds})),signal)
+ const samples=sheet.samples.map((v,i)=>({...v,hint:moments[i].hint,...(!fallback?{light:moments[i].light,change:moments[i].change}:{})}))
+ return {...sheet,samples,from,to,next,guide:'按原片秒数排列。亮度和变化值仅供定位，请用 zx_frame 查看动作前后和遮挡，结合台词定剪点。next 非空时作为 offset 继续。'}
 }

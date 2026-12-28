@@ -18,9 +18,11 @@ npm.cmd start
 
 You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, and an embedded Python media runtime. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
 
-## Version 1.26.0
+## Version 1.26.1
 
-Choose a client in **交给谁剪** (Codex by default), select your footage, describe the edit and click **授权并复制给 Codex**. Paste the task into the client's chat and send it yourself. Keep the editor open. The client must have access to the local MCP bridge or command line. The selection neither sends a message nor authenticates a specific vendor. Fresh grants are temporary and cover the selected sources. Existing grants stay unchanged.
+Choose a client in **交给谁剪** (Codex by default), select your footage, describe the edit and click **复制给 Codex**. Paste the task into the client's chat and send it yourself. Keep the editor open. The client must have access to the local MCP bridge or command line. The selection neither sends a message nor authenticates a specific vendor. By default, copying a full edit task enables access to the current project, its script, later manual imports, music selection and the requested export for this session. Existing custom grants remain in effect.
+
+To add music, drop a folder on **添加配乐文件夹** or in the **配乐** panel. The local library includes subfolders and skips duplicate audio. The agent can browse titles with `zx_music`, use a dedicated episode track first and place music with the `score` operation. Only selected tracks enter the project. Ask for “no music” to skip scoring. Source sampling and timeline checks flag near-complete joins, repeated source spans and missing music. **复制返工要求** copies a follow-up for the same chat. WorkBuddy is available in the client picker.
 
 For multiple episodes, choose **批量剪辑**, select the episodes and send one task. After rendering and inspecting each result the client calls `zx_finish` to move on. For a range edit, use **AI 重剪**, send the invitation and compare the returned preview before accepting.
 

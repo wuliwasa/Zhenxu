@@ -2,6 +2,7 @@ import {fullEdit} from '../core/access'
 import {assert,usableName} from '../core/model'
 import type {SeriesTarget} from '../core/agent-transfer'
 import {canvas,episodeSources,previewSource,type EpisodeInput} from './episode'
+import {DirectTask} from './direct-task'
 import {External} from './external'
 import {safeFolder} from './guard'
 import {type Job,Jobs} from './jobs'
@@ -49,7 +50,10 @@ export async function directEpisode(input:EpisodeInput,job:Job,onProject:(file:s
      '导入本集素材'+(brief?'和剧本':''),p.revision,'本机',true,p.id,()=>!job.signal.aborted)
    await previewSource(picture,job)
    job.check()
+   await input.library?.prepare()
+   job.check()
    const access=await bridge.enable({...fullEdit(projects.require()),remember:false,imports:false,script:!!brief})
+   bridge.task=new DirectTask(input.prompt,input.library,input.autoMusic!==false)
    assert(access.on&&access.ids.length===assets.length,'未能授权本集素材，请重新开始')
    job.check()
    if(!active){phase('waiting');job.say('等待 Agent 访问本集工程')}

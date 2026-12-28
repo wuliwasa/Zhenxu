@@ -24,10 +24,11 @@ export class Inspections{
  }
  async keep(journal:Journal|undefined,p:Project,cmd:string,args:any,out:any){
    if(!journal?.enabled){this.waiting=[];return}
-   if(!['script','media','search','timeline','frame','contact','screen','transcribe','output','report','conform'].includes(cmd))return
+   if(!['script','media','music','search','timeline','frame','contact','screen','transcribe','output','report','conform'].includes(cmd))return
    let detail=''
    switch(cmd){
      case 'script':detail='读取 '+out.text.length+' 字';break
+     case 'music':detail=out.items.length+' 首候选';break
      case 'media':detail=out.length+' 份';break
      case 'search':detail='按授权范围读取匹配项';break
      case 'timeline':detail='读取 '+(out.clips?.length||0)+' 个片段';break

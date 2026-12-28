@@ -21,12 +21,12 @@ export function deliveryScope(p:Project,selected:Set<string>):Project{
    sequences:p.sequences.filter(s=>timelines.has(s.id)).map(s=>({...s,marks:s.marks.filter(markAllowed)}))}
  return validate(structuredClone(clean))
 }
-export async function directExport(repo:Projects,p:Project,copy:Project|undefined,folder:string,job:Job,options:Record<string,unknown>,allowed:()=>boolean){
+export async function directExport(repo:Projects,p:Project,copy:Project|undefined,folder:string,job:Job,options:Record<string,unknown>,allowed:()=>boolean,editorial:string[]=[]){
  await safeFolder(folder)
  const s=active(p)
  const spec:JobSpec={mode:'audit',prompt:'交付当前时间线',ids:[],export:true,useAI:false,useCloud:false,captions:false,repairs:0,...options}
  const goal=parseGoal(spec,s)
- const notes:string[]=['由外部 Agent 直接剪辑。导出期间没有委托本机模型或自动修改时间线。']
+ const notes:string[]=['由外部 Agent 直接剪辑。导出期间没有委托本机模型或自动修改时间线。',...editorial]
  const value=await deliver(repo,p,s,p.revision,spec,folder,job,(v,txt)=>job.update(v*.98,txt),notes,false)
  const {file,report,subtitle}=value
  job.check();assert(allowed(),'授权已撤销，已停止处理工程副本。')

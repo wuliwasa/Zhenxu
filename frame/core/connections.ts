@@ -35,7 +35,7 @@ export function canSendImages(id:string|undefined,model:string){
  return true
 }
 export const clients:[string,string][]=[
- ['toml','Codex · TOML'],['claude','Claude Code'],['desktop','Claude Desktop'],['gemini','Gemini CLI'],['cursor','Cursor'],['vscode','VS Code · Copilot'],['windsurf','Windsurf'],['cline','Cline'],['roo','Roo Code'],['cherry','Cherry Studio'],['trae','TRAE'],['opencode','OpenCode 2'],['opencode1','OpenCode 1'],['json','通用 MCP · JSON'],['cmd','PowerShell · 检查连接']
+ ['toml','Codex · TOML'],['workbuddy','WorkBuddy'],['claude','Claude Code'],['desktop','Claude Desktop'],['gemini','Gemini CLI'],['cursor','Cursor'],['vscode','VS Code · Copilot'],['windsurf','Windsurf'],['cline','Cline'],['roo','Roo Code'],['cherry','Cherry Studio'],['trae','TRAE'],['opencode','OpenCode 2'],['opencode1','OpenCode 1'],['json','通用 MCP · JSON'],['cmd','PowerShell · 检查连接']
 ]
 export function clientConfig(style:string,exe:string){
  const server={command:exe,args:['--mcp']}
@@ -53,6 +53,7 @@ export function configTip(style:string){
  if(style==='cmd')return '检查当前工程是否已开启外部连接。'
  if(style==='vscode')return '合并到 VS Code 的 mcp.json 中，保留已有 servers 条目。'
  if(style.startsWith('opencode'))return '合并到 opencode.json 已有的 mcp 配置中。'
+ if(style==='workbuddy')return '在 WorkBuddy 侧栏打开「插件 → MCP 服务器 → 配置 MCP」，把下方 zhenxu 条目合并到 mcpServers 后保存。'
  if(style==='gemini')return '合并到 Gemini CLI 的 settings.json 中。'
  if(style==='claude')return '合并到 Claude Code 项目的 .mcp.json 中。'
  return '在客户端的 MCP 设置中合并配置，或选 stdio 并分别填写命令和参数。'

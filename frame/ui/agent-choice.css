@@ -67,6 +67,14 @@
  .compact .ac-tools{gap:8px}
 }
 
+.ac-recheck{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#efd69c;gap:4px;font-size:12px;padding-bottom:5px}
+.ac-tools .music-intake,.sr-bar button.music-intake{color:var(--mint)}
+@container (max-width: 369px){
+ .agent-compose:not(.compact) .ac-tools .agent-picker{width:100%;justify-content:space-between}
+ .agent-compose:not(.compact) .ac-links{margin-left:auto;gap:6px}
+ .agent-compose:not(.compact) .ac-tools button:not(.btn){font-size:12px;padding-inline:1px}
+}
+
 .ac-help .modal-body{display:grid;gap:12px;font-size:14px;line-height:1.7}
 .ac-help h3,.ac-help p,.ac-help pre{margin:0;min-width:0}
 .ac-help pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:13px;user-select:text;border-radius:6px;background:#121619;padding:12px}

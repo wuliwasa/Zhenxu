@@ -2,6 +2,7 @@ import path from 'node:path'
 import {promises as fs} from 'node:fs'
 import {type Prefs,assert,uid} from '../core/model'
 import {type SeriesState,type SeriesOptions,type SeriesCard,type SeriesStep,type SeriesTick,seriesOptions,seriesCounts} from '../core/series'
+import {direction} from '../core/direct-review'
 import {agentBrief,isClient,type SeriesTarget} from '../core/agent-transfer'
 import {directEpisode} from './agent-episode'
 import {cutEpisode} from './episode'
@@ -11,7 +12,7 @@ import {atomic,cfg,isWithin,localPath,reportError,log,shortHash,Serial} from './
 
 type Item={source:EpisodeSource;status:SeriesStep;attempts:number;detail:string;file?:string;outputs?:string[]}
 type Batch={client?:string;id:string;name:string;source:string;out:string;updated:number;status:SeriesState['status'];options:SeriesOptions;items:Item[];error?:string}
-type Hosts={copy?:(task:string)=>void;prefs:()=>Prefs;send:(name:string,value:any)=>void;canRun:()=>void}
+type Hosts={library?:import('./music').MusicLibrary;copy?:(task:string)=>void;prefs:()=>Prefs;send:(name:string,value:any)=>void;canRun:()=>void}
 const key=/^\d{13}-[a-f0-9]{16}$/
 const fileAt=(id:string)=>{assert(key.test(id),'无效的分集编号');return path.join(cfg.data,'分集剪辑',id+'.json')}
 function stamp(){const d=new Date(),two=(v:number)=>('0'+v).slice(-2);return d.getFullYear()+two(d.getMonth()+1)+two(d.getDate())+'-'+two(d.getHours())+two(d.getMinutes())+two(d.getSeconds())}
@@ -175,10 +176,10 @@ export class SeriesQueue{
        const rows=b.items.filter(r=>r.status==='waiting'&&(!only||only.has(r)))
        const target={batch:b.id,session:uid(),count:rows.length}
        const prompt=[o.prompt||'逐集剪成完整短片，保留关键对白和原声，删去重复镜头。',o.ratio?'画幅 '+o.ratio+'。':'跟随本集原片画幅。',
-         o.music&&rows.some(r=>r.source.music)?'有指定配乐时使用本集提供的配乐。':'不另加配乐。'].join('\n')
+         !o.music?'不另加配乐。':''].filter(Boolean).join('\n')
        const text=agentBrief({client,bridge:prefs.bridge||'',series:target,access:{on:true,ids:[],directOnly:true,
          frames:true,words:true,edit:true,export:true,script:rows.some(r=>!!r.source.script)},
-         movie:true,captions:o.captions,record:prefs.recordProcess!==false,speech:prefs.asrReady!==false,prompt})
+         movie:true,music:o.music,library:!!this.host.library,captions:o.captions,record:prefs.recordProcess!==false,speech:prefs.asrReady!==false,prompt})
        assert(this.host.copy,'当前无法写入剪贴板')
        this.host.copy(text)
        this.handoff={target,text}
@@ -200,6 +201,7 @@ export class SeriesQueue{
    const prefs={...this.host.prefs()},cfg=b.options,total=b.items.filter(r=>r.status!=='skipped').length
    let finished=b.items.filter(r=>!['skipped','waiting'].includes(r.status)).length
    const direct=this.handoff?.target
+   const wantMusic=direction(cfg.prompt,cfg.music).music!=='off'
    let number=0
    const current=()=>b.items.find(r=>r.status==='running')
    try{
@@ -237,7 +239,7 @@ export class SeriesQueue{
            const cut:typeof cutEpisode=direct?(input,work,store)=>directEpisode(input,work,store,
               {...direct,number:++number},()=>!this.pause&&!job.signal.aborted&&b.items.some((it,i)=>i>index&&it.status==='waiting'&&(!only||only.has(it))),
               phase=>{this.phase=phase;this.publish()}):this.cut
-           const {file,outputs,note}=await cut({...cfg,root:b.source,name:s.name,folder:s.folder,files:s.files.slice(),script:s.script,music:cfg.music?s.music:undefined,
+           const {file,outputs,note}=await cut({...cfg,root:b.source,name:s.name,folder:s.folder,files:s.files.slice(),script:s.script,music:wantMusic?s.music:undefined,autoMusic:wantMusic,library:wantMusic?this.host.library:undefined,
              out:b.out,fast:prefs.modelReady===false||prefs.engine==='fast',language:prefs.language,maxFrames:prefs.maxFrames,recordProcess:prefs.recordProcess!==false,saveFrames:prefs.saveFrames!==false},
              child,async file=>{row.file=file;await this.persist(b)})
            row.file=await verifiedOutput(b.out,file,true)

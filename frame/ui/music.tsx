@@ -3,7 +3,7 @@ import {Music2,Plus,FolderPlus,FolderOpen,FileArchive,RefreshCw,Search,Star,X,Pa
 import {clockTime,lengthOf} from '../core/model'
 import type {MusicAction,MusicList,Song} from '../core/music'
 import {Button,Icon,Select,Empty,actions,useResize} from './common'
-import {run,call,fail,state,use,toast,set,getP,getS,fit,gotoFrame,menu,type Action} from './store'
+import {libraryUpdated,run,call,fail,state,use,toast,set,getP,getS,fit,gotoFrame,menu,type Action} from './store'
 import {clock} from './clock'
 import './music.css'
 
@@ -40,7 +40,8 @@ export function MusicPanel(){
      const next=await call<MusicList|undefined>(copy?'music-import':'music-list',{dir:action==='folder',zip:action==='zip'})
      if(!next||!live.current)return
      if(selected&&!next.songs.some(s=>s.id===selected.id))reset()
-     show(next)
+     show(next);set({musicCount:next.songs.length})
+     if(copy)libraryUpdated(next)
      if(group&&!next.songs.some(s=>s.group===group))filter('')
      if(copy){
        if(next.added){query('');stars(false);filter('');sort(true)}
@@ -56,8 +57,14 @@ export function MusicPanel(){
    const a=player.current!
    a.volume=volume
    const off=clock.onChange(()=>{if(clock.playing)a.pause()})
+   const sync=(e:Event)=>{
+     const next=(e as CustomEvent<MusicList>).detail
+     if(!live.current)return
+     show(next);if(next.added){query('');stars(false);filter('');sort(true)}
+   }
+   window.addEventListener('zx-library',sync)
    void load('load')
-   return ()=>{live.current=false;off();a.pause();a.removeAttribute('src');a.load()}
+   return ()=>{live.current=false;window.removeEventListener('zx-library',sync);off();a.pause();a.removeAttribute('src');a.load()}
  },[])
  useEffect(()=>{if(modal)player.current?.pause()},[modal])
  useEffect(()=>{if(viewport.current)viewport.current.scrollTop=0;scroll(0)},[q,group,favorites,recent])
@@ -110,7 +117,7 @@ export function MusicPanel(){
      if(!result||state.snap?.project.id!==p.id||getS().id!==s.id)return
      if(material){
        set({assets:[result.asset]})
-       toast('已加入本工程素材，可在外部连接中单独授权',false,()=>set({left:'media'}),'查看')
+       toast('已加入本工程，可供剪辑选用',false,()=>set({left:'media'}),'查看')
      }else{
        set({inspectTab:'main',solo:[]})
        gotoFrame(start,[result.clip],true)
@@ -129,6 +136,7 @@ export function MusicPanel(){
    }catch(e){fail(e)}
    finally{if(live.current)put(false)}
  }
+ const adding=use('musicBusy')
  const disabled=putting||!!save
  const options=(song:Song):Action[]=>[
   {label:'从头加入 · 对齐画面或出点',run:()=>place(song,'auto'),disabled},
@@ -139,12 +147,12 @@ export function MusicPanel(){
  ]
  return <section className="music-library" aria-label="本地音乐库">
   <div className="music-tools row">
-   <Button className="sub" icon={Plus} size={15} disabled={!!busy} onClick={()=>load('files')} title="添加音频文件 · 复制到本机音乐库">添加音乐</Button>
-   <Icon icon={FolderPlus} disabled={!!busy} title="添加文件夹及子文件夹" onClick={()=>load('folder')}/>
-   <button type="button" disabled={!!busy} className="music-zip" aria-label="导入 ZIP" title="导入 ZIP" onClick={()=>load('zip')}><FileArchive size={15}/>ZIP</button>
+   <Button className="sub" icon={Plus} size={15} disabled={!!busy||adding} onClick={()=>load('files')} title="添加音频文件 · 复制到本机音乐库">添加音乐</Button>
+   <Icon icon={FolderPlus} disabled={!!busy||adding} title="添加文件夹及子文件夹" onClick={()=>load('folder')}/>
+   <button type="button" disabled={!!busy||adding} className="music-zip" aria-label="导入 ZIP" title="导入 ZIP" onClick={()=>load('zip')}><FileArchive size={15}/>ZIP</button>
    <span className="grow"/>
    <Icon icon={FolderOpen} title="打开音乐库文件夹 · 可直接放入文件后刷新" onClick={()=>run('music-folder')}/>
-   <Icon icon={RefreshCw} title="刷新音乐库" disabled={!!busy} onClick={()=>load('refresh')}/>
+   <Icon icon={RefreshCw} title="刷新音乐库" disabled={!!busy||adding} onClick={()=>load('refresh')}/>
   </div>
   <div className="row music-search">
    <div className="search grow"><Search size={14}/><input placeholder="搜索配乐、文件夹" aria-label="搜索配乐" value={q} onChange={e=>query(e.target.value)}/>{q&&<Icon icon={X} title="清空配乐搜索" className="tiny" size={13} onClick={()=>query('')}/>}</div>
@@ -154,11 +162,11 @@ export function MusicPanel(){
   <div className="music-count row">
    {groups.length?<Select label="音乐库文件夹" value={group} items={[[ '','全部文件夹'],...groups.map(x=>[x,x] as [string,string])]} onChange={filter}/>:<span>本地音乐库</span>}
    <span className="grow"/>
-   <span>{busy||((favorites?'收藏 · ':'')+visible.length+' 首')}</span>
+   <span>{(adding?'整夹导入中…':busy)||((favorites?'收藏 · ':'')+visible.length+' 首')}</span>
   </div>
   <div className="music-scroll scroll grow" ref={viewport} onScroll={e=>scroll(e.currentTarget.scrollTop)}>
    {!visible.length&&!busy?<Empty icon={songs?.length?Search:Music2} title={songs?.length?'没有匹配的配乐':'本机音乐库'} action={songs?.length?<button className="link" onClick={()=>{query('');stars(false);filter('')}}>查看全部配乐</button>:undefined}>
-    {!songs?.length&&'添加音频、文件夹或 ZIP 配乐包，所有工程都能试听。只把选用的曲目加入工程。'}
+    {!songs?.length&&'拖入音乐文件夹，子文件夹也会收录。AI 自动选曲，只把用到的歌加入工程。'}
    </Empty>:<div style={{height:visible.length*rowHeight,paddingTop:first*rowHeight}}>
    {rows.map(song=>{
      const hit=selected?.id===song.id,v=song.seconds||seconds[song.id]
@@ -195,6 +203,6 @@ export function MusicPanel(){
     <Icon className="tiny" icon={volume?Volume2:VolumeX} size={14} title={volume?'试听静音':'取消试听静音'} onClick={()=>{const v=volume?0:.55;gain(v);player.current!.volume=v}}/>
     <input className="music-volume" type="range" min="0" max="1" step=".01" title="试听音量" aria-label="试听音量" value={volume} onChange={e=>{const v=Number(e.target.value);gain(v);player.current!.volume=v}}/>
    </div>
-  </div>:<div className="music-hint">点曲名试听，点 ＋ 从播放头配乐</div>}
+  </div>:<div className="music-hint">拖入音乐文件夹全部收录 · 点 ＋ 加到时间线</div>}
  </section>
 }

@@ -2,6 +2,7 @@ import fs,{promises as f} from 'node:fs'
 import path from 'node:path'
 import {createHash} from 'node:crypto'
 import {assert,uid,usableName,type Asset} from '../core/model'
+import {rankSongs} from '../core/scoring'
 import {planMusic,type MusicAction,type Song,type MusicList} from '../core/music'
 import {cfg,Serial,atomic,readJson,isWithin,localPath,exists,shortHash,uniquePath,publish} from './system'
 import {audioExt,ext,type Projects} from './projects'
@@ -35,13 +36,36 @@ async function ensureDirectory(dir:string){
 }
 
 /** Directory-backed library, deliberately independent from the active project and agent grants.
- * IPC actions accept opaque keys only. Adding new files requires the native chooser. */
+ * Only native picks and OS drops add files. Copied AI tasks get opaque IDs, never paths. */
 export class MusicLibrary{
  private readonly serial=new Serial()
  private readonly entries=new Map<string,Entry>()
  private readonly stars=path.join(cfg.data,'配乐收藏.json')
  readonly dir=path.join(cfg.root,'音乐库')
  folder(){return ensureDirectory(this.dir)}
+ private loaded=false
+ private loading?:Promise<number>
+ get count(){return this.entries.size}
+ async prepare(){
+  if(this.loaded)return this.count
+  return this.loading??=this.refresh().then(x=>x.songs.length).finally(()=>{this.loading=undefined})
+ }
+ browse(hint:string,query='',duration=0){
+  return rankSongs(Array.from(this.entries.values(),e=>e.song),hint,query,duration)
+ }
+ async source(id:string){
+  const e=await this.entry(id),a=await this.read(e)
+  await this.entry(id)
+  return {...a,id:uid(),tag:'配乐',name:/配乐|BGM/i.test(a.name)?a.name:'BGM · '+a.name}
+ }
+ async best(hint:string,duration:number,rotation=0){
+   const songs=this.browse(hint,'',duration)
+   for(let i=0;i<Math.min(songs.length,12);i++){
+     const song=songs[(i+rotation)%songs.length]
+     try{return await this.source(song.id)}catch{}
+   }
+   throw Error('曲库里没有可读的配乐，请拖入音乐文件夹或刷新曲库')
+ }
  private async readStars(){
   const saved=await readJson<unknown>(this.stars,[])
   return new Set<string>(Array.isArray(saved)?saved.filter(k=>typeof k==='string'&&/^[a-f0-9]{24}$/.test(k)):[])
@@ -84,6 +108,7 @@ export class MusicLibrary{
   }
   this.entries.clear()
   for(const [key,value] of next)this.entries.set(key,value)
+  this.loaded=true
   return {counts,bySize}
  }
  private list(counts:Counts):MusicList{
@@ -104,13 +129,31 @@ export class MusicLibrary{
  zip(file:string){
   return this.serial.do(()=>readMusicZip(file,(files,group,names)=>this.copy(files,undefined,{group,names})))
  }
+ async onlyAudioFolders(paths:string[]){
+  if(!paths.length||paths.length>128)return false
+  for(const raw of paths){
+   const dir=localPath(raw)
+   const st=await f.lstat(dir).catch(()=>null)
+   if(!st?.isDirectory()||st.isSymbolicLink()||/^(?:配音|解说|对白|人声|旁白|音效|录音|同期声|voice|sfx|foley|narration)/i.test(path.basename(dir)))return false
+  }
+  const files=await listFiles(paths)
+  const voice=/(?:^|[\\/])(?:配音|解说|对白|人声|旁白|音效|录音|同期声|voices?|sfx|foley|narration)[ _\-.\\/0-9]/i
+  return files.some(v=>audioExt.includes(ext(v)))&&files.every(v=>
+    audioExt.includes(ext(v))?!voice.test(v):/^(?:cover|album|front|folder|封面|专辑封面)\.(?:jpg|jpeg|png|webp)$/i.test(path.basename(v)))
+ }
  add(paths:string[],directory:boolean){
   return this.serial.do(async()=>{
    const files=(await listFiles(paths)).filter(file=>audioExt.includes(ext(file)))
-   return this.copy(files,directory?localPath(paths[0]):undefined)
+   const folders:string[]=[]
+   if(directory)for(const raw of paths){
+     const base=localPath(raw)
+     const st=await f.lstat(base).catch(()=>null)
+     if(st?.isDirectory()&&!st.isSymbolicLink())folders.push(base)
+   }
+   return this.copy(files,folders)
   })
  }
- private async copy(files:string[],base?:string,archive?:{group:string;names:Map<string,string>}){
+ private async copy(files:string[],bases?:string[],archive?:{group:string;names:Map<string,string>}){
    assert(files.length,'没有找到可加入音乐库的音频文件')
    const {bySize}=await this.scan()
    let added=0,duplicate=0,skipped=0
@@ -123,6 +166,7 @@ export class MusicLibrary{
      if(await matching(file,peers)){duplicate++;continue}
      const a=await probe(file)
      if(a.kind!=='audio'||!a.audio){skipped++;continue}
+     const base=bases?.find(dir=>isWithin(dir,file))
      let group=this.dir
      if(archive){
       const folder=path.join(this.dir,archive.group)

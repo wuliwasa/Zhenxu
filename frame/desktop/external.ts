@@ -1,4 +1,6 @@
 
+import {DirectTask} from './direct-task'
+import {isSong} from '../core/direct-review'
 import {installedPacks} from './model-packs'
 import {openFonts} from '../core/fonts'
 import {createServer,Server} from 'node:net'
@@ -37,6 +39,8 @@ export class External {
     finish:(file:string)=>boolean
     preview:(img:string)=>void
   }
+  task?:DirectTask
+  onIncluded?:(id:string)=>void
   private seenReports=new Set<string>()
   private seenFilms=new Set<string>()
   private finished=false
@@ -77,6 +81,7 @@ export class External {
   }
   get path(){return path.join(cfg.data,'外部连接.json')}
   private disconnect(){
+    this.task=undefined
     this.token++
     this.seenReports.clear();this.seenFilms.clear();this.finished=false;this.recutOnly=false
     for(const id of this.jobs)if(this.queue.all.has(id))this.queue.control(id,'cancel')
@@ -191,12 +196,13 @@ export class External {
     assert(perm.on&&perm===this.permission,'本次连接已关闭')
     assert(!this.recutOnly||cmd==='recut','本次只允许用 zx_recut 预览选区改动')
     assert(!this.finished,'本集已完成，请等待下一集')
-    const project=this.projects.require(),recorder=this.eyes
+    const project=this.projects.require(),recorder=this.eyes,task=this.task
     const title=Object.hasOwn(activities,cmd)?activities[cmd]:'其他请求'
     if(cmd!=='job')this.event('正在'+title)
     try{
       const out=await this.perform(cmd,args,perm)
       if(this.permission===perm&&project.id===this.projects.p?.id){
+         if(task===this.task)task?.observe(cmd,project.revision,args,out)
          if(this.series){
            if(cmd==='report'&&!(args.index||args.offset))this.seenReports.add(args.job)
            if(cmd==='output'&&!args.index)this.seenFilms.add(args.job)
@@ -205,7 +211,7 @@ export class External {
          if(cmd!=='job')this.event(title+' · 完成',{project:project.id,action:cmd,...(cmd==='frame'&&typeof args.asset==='string'&&perm.ids.includes(args.asset)?{asset:args.asset}:{})})
          if(perm.edit)await recorder.keep(this.projects.journal,project,cmd,args,out).catch(e=>log('外部操作留存',e))
       }
-      if(['script','media','search','timeline','frame','contact','screen','output','report','job','audit','simulate','recut'].includes(cmd))assert(perm===this.permission,'授权已撤销')
+      if(['script','media','music','search','timeline','frame','contact','screen','output','report','job','audit','simulate','recut'].includes(cmd))assert(perm===this.permission,'授权已撤销')
       return out
     }catch(e){
        if(this.permission===perm&&cmd!=='job')this.event(title+' · 未完成')
@@ -235,7 +241,9 @@ export class External {
         return result
       }finally{this.rendering--}
     }
-    const authorized=()=>perm===this.permission&&p.id===this.projects.p?.id
+    const task=this.task
+    const review=(project:Project,ids=selected)=>task&&all&&perm.edit&&perm.words&&active(project).tracks.every(t=>t.clips.every(c=>c.type==='text'||c.adjustment||!!c.asset&&ids.has(c.asset)))?task.review(project,ids):undefined
+    const authorized=()=>task===this.task&&perm===this.permission&&p.id===this.projects.p?.id
     const ensure=()=>assert(authorized(),'授权已撤销')
     const capture=(title:string,at?:number,job?:string,brief?:string)=>{
       ensure()
@@ -254,7 +262,7 @@ export class External {
       return {timeline:all,audit:all,screen:all&&perm.words&&perm.frames,simulate:all&&perm.edit,export:all&&perm.export,editable:copy,
          defaultEditable:!!(perm.directOnly&&perm.edit&&perm.words&&perm.export),delegate:!!(!perm.directOnly&&all&&perm.edit&&perm.words)}
     }
-    const summarize=()=>({...(this.series?{series:this.series.target}:{}),preferred:'direct',models:installedPacks(),access:access(),recording:!!this.projects.journal?.enabled,project:p.id,revision:p.revision,sequence:s.id,w:s.w,h:s.h,fps:s.fps,frames:lengthOf(s),allowed:perm,tracks:s.tracks.map(t=>({id:t.id,type:t.type,cam:t.cam,locked:t.locked,muted:t.muted,hidden:t.hidden,count:t.clips.filter(visible).length,...(t.clips.every(visible)?{name:perm.words?t.name:undefined,mix:t.mix,db:t.db,automation:!!t.automation}:{} )}))})
+    const summarize=()=>({...(this.series?{series:this.series.target}:{}),preferred:'direct',review:review(p),models:installedPacks(),access:access(),recording:!!this.projects.journal?.enabled,project:p.id,revision:p.revision,sequence:s.id,w:s.w,h:s.h,fps:s.fps,frames:lengthOf(s),allowed:perm,tracks:s.tracks.map(t=>({id:t.id,type:t.type,cam:t.cam,locked:t.locked,muted:t.muted,hidden:t.hidden,count:t.clips.filter(visible).length,...(t.clips.every(visible)?{name:perm.words?t.name:undefined,mix:t.mix,db:t.db,automation:!!t.automation}:{} )}))})
     if(this.recuts?.guarded&&['edit','agent','undo','export','note','conform'].includes(cmd))throw Error('正在等待局部重剪验收。请使用 zx_recut，或让用户关闭重剪窗口后继续。')
     switch(cmd){
       case 'recut':{
@@ -282,6 +290,10 @@ export class External {
         assert(Number.isSafeInteger(offset)&&offset>=0&&offset<=text.length&&Number.isSafeInteger(limit)&&limit>0&&limit<=16000,'请核对剧本偏移和每次读取字数')
         return {project:p.id,revision:p.revision,total:text.length,offset,text:text.slice(offset,offset+limit),next:offset+limit<text.length?offset+limit:null}
       }
+      case 'music':{
+        assert(perm.words&&perm.edit&&all,'请通过 AI 剪辑复制任务，且当前时间线需允许读取与修改')
+        return (task||new DirectTask('')).list(p,selected,args)
+      }
       case 'media':return media.map(a=>{
         const m=a.deform
         const deform=perm.words&&m?{points:m.mesh.pins.length,keys:m.mesh.pins.reduce((n,p)=>n+p.keys.length,0),cols:m.mesh.cols,rows:m.mesh.rows,flipped:m.report?.flipped,
@@ -294,7 +306,7 @@ export class External {
         const scene=a.world?.world
         const world=perm.words&&scene?{frames:scene.frames,transparent:scene.transparent,lights:scene.lights.length,cameraKeys:scene.camera.length,samples:scene.samples,
           nodes:scene.nodes.map((q,i)=>({index:i+1,name:q.plate&&!selected.has(q.plate.source)?'画屏 '+(i+1):q.name,kind:q.plate?'screen':q.kind,...(q.plate&&selected.has(q.plate.source)?{screen:q.plate}:{}),locked:!!q.locked,hidden:!!q.off,keys:q.keys.length,text:q.text?.text,model:!!q.file,front:q.material.front,...(q.field?{particles:{...q.field,source:q.field.source?scene.nodes.findIndex(v=>v.id===q.field!.source)+1:undefined}}:{})}))}:undefined
-        return {id:a.id,name:perm.words?a.name:undefined,kind:a.kind,duration:a.duration,w:a.w,h:a.h,audio:a.audio,audioStreams:a.streams?.map(s=>({channels:s.channels,layout:s.layout,rate:s.rate})),fps:a.fps,offline:a.offline,changed:a.changed,reference:!!a.reference,sound,separated,deform,world}
+        return {id:a.id,name:perm.words?a.name:undefined,music:perm.words&&isSong(a)||undefined,kind:a.kind,duration:a.duration,w:a.w,h:a.h,audio:a.audio,audioStreams:a.streams?.map(s=>({channels:s.channels,layout:s.layout,rate:s.rate})),fps:a.fps,offline:a.offline,changed:a.changed,reference:!!a.reference,sound,separated,deform,world}
       })
       case 'search':{
         assert(perm.words,'未授权读取对白和素材索引')
@@ -332,7 +344,14 @@ export class External {
         assert(perm===this.permission&&p.id===this.projects.p?.id,'授权已撤销')
         return {mimeType:'image/jpeg',data:buf.toString('base64')}
       }
-      case 'contact':return readImage(async signal=>(await import('./contact')).contacts(media,args.samples,signal))
+      case 'contact':return readImage(async signal=>{
+        const reader=await import('./contact')
+        if(args.asset!==undefined){
+          assert(args.samples===undefined,'asset 自动取样和 samples 定点取样请二选一')
+          return reader.survey(media,args.asset,args.offset??0,signal)
+        }
+        return reader.contacts(media,args.samples,signal)
+      })
       case 'screen':{
         assert(perm.words&&perm.frames&&all,'逐镜审片需要授权整条时间线、文字和画面')
         const revision=p.revision
@@ -408,12 +427,14 @@ export class External {
       case 'audit':{
         assert(all,'审片需授权时间线中的所有素材和文字')
         const {checks,issues}=audit(p,s)
+        const verdict=review(p)
+        if(verdict)checks.push(...verdict.advice)
         const record=perm.edit?capture('检查当前时间线',issues[0]?.f):undefined
         if(record)await record.wrap(async()=>{
           record.take(p,s,{kind:'check',title:'检查 '+checks.length+' 项，'+issues.length+' 处需复核',at:issues[0]?.f,revision:p.revision,notes:[...checks,...issues.map(i=>'F'+i.f+' · '+i.name)]})
         })
         ensure()
-        return {checks,issues:issues.map(x=>perm.words?x:{name:x.name,f:x.f,kind:x.kind})}
+        return {checks,review:verdict&&{...verdict,audited:true},issues:issues.map(x=>perm.words?x:{name:x.name,f:x.f,kind:x.kind})}
       }
       case 'simulate':
       case 'edit':{
@@ -422,8 +443,18 @@ export class External {
         assert(args.project===p.id&&args.sequence===s.id,'请基于当前工程和时间线重读')
         assert(Array.isArray(args.ops)&&args.ops.length<=600,'一批最多 600 项')
         const allowed=new Set(s.tracks.flatMap(t=>t.clips.filter(visible).map(c=>c.id)))
-        const operations=args.ops.slice()
+        let operations=args.ops.slice()
+        let score:Awaited<ReturnType<DirectTask['score']>>|undefined
         for(const [i,item] of args.ops.entries()){
+          if(item.op==='score'){
+            assert(perm.words&&all&&args.ops.length===1,'配乐须在剪好画面后单独提交，需要文字和当前时间线权限')
+            score=await (task||new DirectTask('')).score(p,selected,item)
+            ensure()
+            assert(p.revision===this.projects.p?.revision,'配乐准备期间工程已更新，请重读工程')
+            // Only these locally built operations can include a library import. Never trust client ops.
+            operations=score.ops
+            continue
+          }
           if(item.op==='card'){
             assert(perm.words&&all,'添加名字卡需要时间线和文字授权')
             continue
@@ -471,10 +502,10 @@ export class External {
           const record=capture('预演 · '+(args.reason||'验证剪辑方案'),args.frame)
           const run=async()=>{
             if(record)record.card.state='preview'
-            const temp=apply(p,operations,this.client,'预演',false,false,record?.observer).p
+            const temp=apply(p,operations,this.client,'预演',!!score?.added,false,record?.observer).p
             const seq=active(temp),frames=lengthOf(seq)
             const report=audit(temp,seq)
-            const result={revision:p.revision,w:seq.w,h:seq.h,fps:seq.fps,frames,ops:args.ops.length,issues:report.issues.slice(0,80).map(x=>({kind:x.kind,f:x.f,name:x.name})),total:report.issues.length,committed:false,record:record?.id}
+            const result={score:score?.summary,review:review(temp,score?.added?new Set([...selected,score.added]):selected),revision:p.revision,w:seq.w,h:seq.h,fps:seq.fps,frames,ops:args.ops.length,issues:report.issues.slice(0,80).map(x=>({kind:x.kind,f:x.f,name:x.name})),total:report.issues.length,committed:false,record:record?.id}
             record?.take(temp,seq,{kind:'check',title:'预演检查 · '+report.issues.length+' 处需复核',at:args.frame??report.issues[0]?.f,notes:report.issues.map(i=>'F'+i.f+' · '+i.name)})
             if(args.frame==null)return result
             assert(Number.isSafeInteger(args.frame)&&args.frame>=0&&args.frame<frames,'请指定预演区间内的帧号')
@@ -486,10 +517,19 @@ export class External {
         const title=recLabel(args.reason||'外部修改',180)
         const record=capture(title,undefined,undefined,recLabel(args.reason||title,1050))
         const submit=async()=>{
-          const result=await this.projects.edit(operations,title,args.revision,this.client,false,p.id,authorized,record?.observer)
+          const result=await this.projects.edit(operations,title,args.revision,this.client,!!score?.added,p.id,authorized,record?.observer)
            .catch(e=>{if(!perm.words)throw Error('编辑请求未生效，请检查版本、权限、锁定和参数范围');throw e})
           record?.committed(result.revision)
-          return {...result,active:this.projects.require().active,record:record?.id}
+          if(score?.added&&authorized()){
+            const a=this.projects.require().media.find(a=>a.id===score!.added)
+            if(a){
+              this.sources.set(a.id,a)
+              perm.ids=[...perm.ids,a.id]
+              selected.add(a.id)
+              this.onIncluded?.(a.id)
+            }
+          }
+          return {...result,score:score?.summary,review:review(this.projects.require()),active:this.projects.require().active,record:record?.id}
         }
         return record?record.wrap(submit):submit()
       }
@@ -525,6 +565,7 @@ export class External {
       }
       case 'export':{
         assert(perm.export&&all&&args.revision===p.revision,'导出需要单独授权、当前素材范围及最新版本')
+        const editorial=task&&perm.edit&&perm.words?task.verify(p,selected,args.keepWhole,perm.frames):[]
         const folder=path.join(path.dirname(this.projects.file),'导出')
         const choices=Object.fromEntries(Object.keys(exportFields).filter(k=>Object.hasOwn(args,k)).map(k=>[k,args[k]]))
         const options=readOptions(choices,lengthOf(s))
@@ -538,7 +579,7 @@ export class External {
           const run=async()=>{
             await record?.flush()
             job.check();ensure()
-            const result=await directExport(this.projects,p,copy,folder,job,options,authorized)
+            const result=await directExport(this.projects,p,copy,folder,job,options,authorized,editorial)
             const {checks,issues}=result.report
             record?.take(p,s,{kind:'deliver',title:'导出成片 · '+issues.length+' 处需复核',why:result.message,revision:p.revision,at:issues[0]?.f,notes:[...checks,...issues.map(i=>'F'+i.f+' · '+i.name)]})
             return {...result,record:record?.id}

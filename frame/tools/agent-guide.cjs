@@ -51,10 +51,17 @@ kind 可填 push、panel 或 echo。start 和 len 按时间线帧率计算，最
 ## 连接
 
 1. 首页「交给谁剪」默认选 Codex。点「选择素材」，导入剧本或写明剪辑要求。已有工程可从「剪辑助手」选择外部 Agent。
-2. 点「授权并复制给 Codex」，在本机 Codex 聊天框粘贴并发送。复制不会自动发送。本次新授权仅包括当前范围的素材、文字与画面、已导入的剧本、编辑与所选导出，不会自动加入新导入的素材。已有授权会沿用。若需缩小范围、扩大权限或记住工程，先在「连接设置」中核对。
-3. 在「外部客户端」选要使用的工具，首次展开「首次接入」查看配置。提供 Codex、Claude Code、Claude Desktop、Gemini CLI、Cursor、VS Code Copilot、Windsurf、Cline、Roo Code、Cherry Studio、TRAE、OpenCode 和通用标准输入输出配置。请合并到客户端原有配置并重新加载，无需将密钥交给帧序。各客户端的工具审批和登录仍由客户端管理。
+2. 点「复制给 Codex」，在本机 Codex 聊天框粘贴并发送。默认整片任务包括本工程素材、剧本、文字、画面、剪辑和所选导出，跟随后续手动导入，还可按需从曲库选歌。已有自定义范围沿用。随时可断开。
+3. 在「外部客户端」选要使用的工具，首次展开「首次接入」查看配置。提供 Codex、WorkBuddy、Claude Code、Claude Desktop、Gemini CLI、Cursor、VS Code Copilot、Windsurf、Cline、Roo Code、Cherry Studio、TRAE、OpenCode 和通用标准输入输出配置。请合并到客户端原有配置并重新加载，无需将密钥交给帧序。各客户端的工具审批和登录仍由客户端管理。
 4. 直剪期间，已配置的客户端可以直接接收剪辑要求。也可按「复制给 Codex」等按钮交接当前助手输入。请先调 zx_status，切换工程或授权变化时重新读状态。
 5. 收到工具请求后会显示实际进度。点「回放」查看操作。关闭工程即断开。只有明确选择记住的工程会在重开时重新核对授权。收回授权可能取消未完成的任务。
+
+## 选镜、音乐和返工
+
+- 用 zx_contact 传 asset 逐段看画面变化，next 作为 offset 继续。结合 zx_frame 和实际原声选入出点。复审时检查 zx_audit.review 的 assembly、replays 和 music.missing。
+- 在帧序拖入音乐文件夹，子目录一起入库。zx_music 可查本集配乐和曲库候选，用 query 筛选。曲名是线索，只有实际选曲才进入工程。用户指定原声、局部或字幕任务不要自动改配乐。
+- 画面完成后单独预演并提交 ops=[{"op":"score"}]，按本集配乐优先。可带 asset 或 musicId 指定曲目，也可分段指定 start、end 时间线帧及 offset 原曲秒数和 db 音量。短曲不循环。看 score.remaining 决定继续选曲或留白。
+- 疑似整段顺拼先复审镜头并改剪。需要完整保留时先看原片、回看当前合成并审片，在 zx_export.keepWhole 说明具体原因。发现漏配乐请补齐再交付。复制返工要求后粘贴回原会话，核对当前编号与版本后再动手。
 
 ## 一次交给 Agent 多集
 

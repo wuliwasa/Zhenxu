@@ -88,3 +88,6 @@
 .sr-entry{container-type:inline-size}
 @container(max-width:900px){.sr-bottom .sr-meta{display:none}}
 @media(max-width:1160px){.sr-foot .btn,.sr-bottom .primary{padding-inline:12px}.sr-summary .sr-wait{grid-column:1/-1}.sr-bar,.sr-foot{gap:8px}.sr-bar button{padding-inline:6px}}
+
+.sr-quick,.sr-bar{flex-wrap:wrap}
+.sr-quick .music-intake{color:var(--mint)}

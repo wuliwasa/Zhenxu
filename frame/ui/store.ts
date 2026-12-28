@@ -30,8 +30,9 @@ const savedClient=()=>{
  return 'toml'
 }
 type State={
- agentClient:string;handoff?:{client:string;project:string;prompt:string;sequence:string;replaced?:boolean};visited?:boolean
+ agentClient:string;handoff?:{client:string;project:string;prompt:string;sequence:string;task?:string;replaced?:boolean};visited?:boolean
  recutBand?:import('../core/recut-scope').Band
+ musicCount?:number;musicBusy?:boolean
  aiMode?:'series'|'focus';focusOnOpen?:boolean
  pointer:import('../core/gestures').StyleMode;unfold?:{sequence:string;revision:number}
  audition?:{base:Project;project:Project};ready:boolean;snap?:Snapshot;prefs:Prefs;max:boolean;recents:Recent[];info:Record<string,MediaInfo>;tasks:Task[];access:Permission;external:string;serviceTrust?:boolean
@@ -244,6 +245,7 @@ export async function start(){
       if(changed)clock.paint()
     }else if(e==='max')set({max:v})
     else if(e==='external')set({external:v,visited:true})
+    else if(e==='connection-added')set({access:v})
     else if(e==='connection')set({access:v,...(!v.on||!state.access.on||JSON.stringify(state.access)!==JSON.stringify(v)?{external:'',visited:false,handoff:undefined}:{})})
     else if(e==='model-capabilities')set({prefs:{...state.prefs,...v}})
     else if(e==='model-progress')document.dispatchEvent(new CustomEvent('zx-model-progress',{detail:v}))
@@ -333,12 +335,32 @@ export function setPoint(what:'in'|'out'|'reset'){
   const patch=what==='reset'?{in:undefined,out:undefined}:what==='in'?{in:v,out:s.out!=null&&s.out<=v?undefined:s.out}:{out:v+1,in:s.in!=null&&s.in>v?undefined:s.in}
   return edit(what==='reset'?'清除出入点':what==='in'?'设置入点':'设置出点',{op:'sequence',patch})
 }
+export function libraryUpdated(next:import('../core/music').MusicList){
+  set({musicCount:next.songs.length})
+  window.dispatchEvent(new CustomEvent('zx-library',{detail:next}))
+}
+export async function addMusic(paths?:string[],auto=false){
+  if(state.musicBusy&&!auto){toast('正在导入上一批配乐');return true}
+  if(state.musicBusy&&auto){toast('请等待当前文件夹导入完毕');return true}
+  set({musicBusy:true})
+  try{
+    const next=await call<import('../core/music').MusicList|undefined>(paths?'music-drop':'music-import',{dir:true,paths,auto})
+    if(!next)return !auto
+    libraryUpdated(next)
+    toast(['曲库已加入 '+(next.added||0)+' 首',next.duplicate?'跳过重复 '+next.duplicate+' 首':'',next.skipped?'无法读取 '+next.skipped+' 项':'','共 '+next.songs.length+' 首'].filter(Boolean).join(' · '),!!next.skipped)
+    return true
+  }catch(e){fail(e);return true}
+  finally{set({musicBusy:false})}
+}
 export async function dropFiles(f:File[],place=false){
   const paths=window.zx.paths(f)
   if(paths.length){
     const focus=!state.snap&&!paths.some(p=>/\.zxproj$/i.test(p))
     if(focus)set({focusOnOpen:true})
-    try{return await run('drop',{paths,place})}
+    try{
+      if(!place&&(!state.snap||state.aiMode==='focus'||state.right==='agent')&&await addMusic(paths,true))return
+      return await run('drop',{paths,place})
+    }
     finally{if(focus&&!state.snap)set({focusOnOpen:false})}
   }
 }

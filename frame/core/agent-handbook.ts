@@ -21,9 +21,15 @@ const guide=`## 开始剪辑前
 
 ## 看素材，做剪辑判断
 
-1. 用 zx_media、zx_timeline 看完各页，按 next 翻页。获准后用 zx_script 查剧本，用 zx_contact 取样、zx_frame 看关键帧。有字幕识别包且有需要时用 zx_transcribe 转写，zx_job 等待完成，zx_search 的 words 模式查原声时间。按实际原声校准人名、漏词和对白起止。
+1. 用 zx_media、zx_timeline 看完各页，按 next 翻页。获准后用 zx_script 查剧本，用 zx_contact 传 asset 查看一段原片的亮度和变化小样，next 作为 offset 秒数翻页。也可传 samples 精确取点。用 zx_frame 看关键帧。有字幕识别包且有需要时用 zx_transcribe 转写，zx_job 等待完成，zx_search 的 words 模式查原声时间。按实际原声校准人名、漏词和对白起止。
 2. 按叙事和动作选景别。剧情先理清因果、视线和动作方向，口播保留完整语义和自然呼吸，混剪按段落建立节奏变化。别按文件名等长拼接。缺画面或听不清的地方留作复核。
 3. 先剪主画面和原声，再分轨加反应镜头、细节、字幕、名字卡、配乐和特效。需要叠层时先查 zx_styles 的 accents，用 accent 做局部特写、分屏或留影。让特效对准真实动作帧。保持对白清楚，避免叠层重复出声。查原片硬字幕，防止重叠或重复烧录。
+
+## 配乐和返工
+
+- 查 zx_status.review.music。mode 为 off 时不自动配乐。先按本集要求核对 zx_music，优先用本集指定的 asset，曲库用 musicId 选歌。禁止打开路径、联网找歌或拿对白冒充配乐。
+- 画面确定后，单独用 zx_simulate 和 zx_edit 提交 ops=[{"op":"score"}]。需要分段时可写 {"op":"score","musicId":"选中的编号","start":0,"end":120,"offset":1.5,"db":-18}。start、end 用时间线帧，end 不含。offset 是原曲秒数。自动淡入淡出并按对白字幕或人声轨降低音乐。remaining 是未覆盖的帧数，按场景决定何时留白、何时另接一首。
+- 导出前查 zx_audit.review。assembly 表示有明显整段顺拼迹象。核对 examples 中每个动作起落，避免把原片切碎后原样接回。按 replays 的位置检查回跳和重播。确实必须保留完整长镜头时，先看各原片和当前合成画面并复审，在 zx_export 的 keepWhole 写清具体理由。music.missing 需要补配乐或说明缺失。不要捏造已核查过的内容。
 
 ## 导演精剪与复审
 

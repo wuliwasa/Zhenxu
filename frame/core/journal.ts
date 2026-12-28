@@ -24,7 +24,7 @@ export type ModelUse={time:number;images:number;input?:number;output?:number;ms:
 export type Activity={time:number;text:string;picture?:string}
 export const activities:Record<string,string>={
  screen:'逐镜核对字幕与画面',
- status:'读取工程状态',script:'核对工程剧本',styles:'查看内置模板',media:'查看授权素材',search:'查询素材索引',timeline:'核对时间线',frame:'抽查画面',contact:'浏览多帧小样',transcribe:'本机提取对白',edit:'直接提交剪辑',
+ status:'读取工程状态',script:'核对工程剧本',styles:'查看内置模板',media:'查看授权素材',music:'查找配乐',search:'查询素材索引',timeline:'核对时间线',frame:'抽查画面',contact:'浏览多帧小样',transcribe:'本机提取对白',edit:'直接提交剪辑',
  recut:'局部重剪方案',note:'记录审片批注',simulate:'预演剪辑',audit:'检查工程',conform:'逐帧验版',export:'导出成片',output:'回看实际成片',report:'获取复检结果',
  plan:'预读委托',agent:'委托本机助手',undo:'撤销上次编辑',job:'查看任务',cancel:'取消任务'
 }

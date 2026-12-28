@@ -2,7 +2,7 @@
 import React,{useState,useEffect} from 'react'
 import {OfflineModels} from './model-packs'
 import {chooseClient} from './agent-choice'
-import {agentBrief,isClient} from '../core/agent-transfer'
+import {isClient} from '../core/agent-transfer'
 import {FolderOpen,Cpu,HardDrive,Globe,ShieldCheck,CheckCircle2,TriangleAlert,Plug,Copy,Unplug,Keyboard,Monitor,SlidersHorizontal,FileText,Cloud,Trash2,LoaderCircle,KeyRound} from 'lucide-react'
 import {type Prefs,active,sizeLabel,tc,findClip,lengthOf} from '../core/model'
 import {state,set,use,run,call,toast,fail,popup,close,edit,useProject,copyText,type Permission} from './store'
@@ -153,15 +153,14 @@ export function ConnectionDialog(){
     if(!perm.on||pending||busy)return
     const prompt=state.agent.prompt.trim()
     const key=isClient(style)?style:'toml'
-    const note=agentBrief({project:p.id,sequence:p.active,access:perm,client:key,bridge,prompt,
-     captions:!!state.agent.captions,movie:!!state.agent.export,speech:prefs.asrReady!==false,record:prefs.recordProcess!==false})
     try{
-      await copyText(note)
+      await call('agent-copy',{project:p.id,sequence:p.active,revision:p.revision,client:key,access:perm,ids:perm.ids,prompt,
+        captions:!!state.agent.captions,movie:!!state.agent.export})
       if(state.snap?.project.id===p.id)set({external:'任务已复制，粘贴到 '+client+' 聊天框并发送。',visited:false})
     }catch(e){fail(e)}
  }
  const items:['words'|'frames'|'edit'|'export'|'script'|'imports',string,string][]=[['words','文字与索引','素材名称、对白、画面标签、字幕、备注和标记'],['frames','查看画面','读取选定素材或授权范围内的合成帧'],['edit','修改工程','提交剪辑、写入审片批注和创建时间线'],['export','导出成片','在工程目录生成成片，直剪可附可编辑副本'],['script','工程剧本','只读剧本正文，核对角色和对白'],['imports','跟随新导入','包括你手动导入的素材和添加的配乐']]
- const summary=items.filter(([k])=>v[k]).map(([,n])=>n).join('、')
+ const summary=items.every(([k])=>v[k])?'完整剪辑权限':items.filter(([k])=>v[k]).map(([,n])=>n).join('、')
  return <Modal title="外部 Agent 连接" wide="settings-box connect-box" heading={<span className={perm.on?'accent':'subtle'}>{perm.on?(perm.remember?'已授权 · 已记住':'已授权'):'未授权'}</span>} footer={<>{perm.on&&<Button icon={Unplug} disabled={busy} className="danger" onClick={()=>setPerm(false)}>{perm.remember?'断开并忘记':'立即断开'}</Button>}<span className="grow"/><Button onClick={close}>关闭窗口</Button>{perm.on&&!pending&&style!=='cmd'?<Button className="primary" size={14} icon={Copy} onClick={sendBrief} disabled={busy} title="复制直剪说明和助手输入框中的要求">{'复制给 '+client}</Button>:<Button className="primary" icon={Plug} disabled={busy} onClick={()=>setPerm(true)}>{perm.on?'更新授权':v.remember?'授权并记住此工程':'开启本次连接'}</Button>}</>}>
   <div className="form">
     <div className="pref-row"><div><strong className="ellipsis" title={p.name}>{p.name}</strong><small>{v.directOnly?'外部 Agent 直剪':'外部直剪和本机委托'} · {v.ids.length} / {p.media.length} 份素材</small></div><Switch checked={v.remember} onChange={remember=>V({...v,remember})}>记住此工程</Switch></div>

@@ -333,7 +333,7 @@ export function RecutDialog({seed=''}:{seed?:string}){
      <Button className="sub" disabled={saving} onClick={cancel}>{preview?'放弃':'取消'}</Button>
      {preview?<>{retry&&<Button disabled={saving} icon={preview.direct?Copy:RefreshCw} onClick={()=>start(preview.direct)}>{preview.direct?'再复制给 '+name:'再剪一版'}</Button>}
        <Button className="primary" icon={Check} disabled={saving} onClick={save}>{saving?'正在保存':'采用重剪版'}</Button></>:
-       <Button className="primary" disabled={restricted||!hits.length||choose&&!options.some(a=>a.id===source)} icon={direct?Copy:WandSparkles} onClick={()=>start()}>{direct?(access.on?'复制给 ':'授权并复制给 ')+name:'重剪这段'}</Button>}
+       <Button className="primary" disabled={restricted||!hits.length||choose&&!options.some(a=>a.id===source)} icon={direct?Copy:WandSparkles} onClick={()=>start()}>{direct?'复制给 '+name:'重剪这段'}</Button>}
    </>}
  </>}>
   <button className="rc-screen" onClick={()=>{unlockAudio();clock.toggle()}} title="播放或暂停选区" disabled={stale}>

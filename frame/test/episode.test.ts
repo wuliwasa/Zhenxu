@@ -7,6 +7,8 @@ import {cfg,init,ff,makeTemp,discardTemp,isWithin} from '../desktop/system'
 import {Projects} from '../desktop/projects'
 import {Journal} from '../desktop/journal'
 import {probe} from '../desktop/media'
+import {MusicLibrary} from '../desktop/music'
+import {musicReview} from '../core/direct-review'
 import {Job} from '../desktop/jobs'
 
 async function run(){
@@ -69,6 +71,26 @@ async function run(){
    assert.deepEqual(mainTrack(cut,'video').clips.map(c=>[c.offset,c.len]),[[1.5,24],[0,24]])
    assert.deepEqual(cut.tracks.flatMap(t=>t.clips).filter(c=>c.caption).map(c=>c.text),['镜头二','镜头一'])
    assert.equal((await journal.list()).items.length,1)
+   const library=new MusicLibrary()
+   const tones=path.join(root,'可选配乐')
+   await fs.mkdir(tones)
+   await ff(['-f','lavfi','-i','sine=frequency=530:sample_rate=48000:duration=6',path.join(tones,'轻松.wav')])
+   await ff(['-f','lavfi','-i','sine=frequency=760:sample_rate=48000:duration=4',path.join(tones,'追逐.wav')])
+   assert.equal((await library.add([tones],true)).added,2)
+   const local={...input,library,music:undefined,layers:false,script:undefined,prompt:'剪出紧张追逐的感觉，只交工程'}
+   const fourth=await cutEpisode(local,job(),remember)
+   const scored=(await repo.open(fourth.file)).project
+   assert(musicReview(scored,active(scored)).placed)
+   assert.equal(scored.media.length,2)
+   const track=scored.media.find(a=>a.kind==='audio')!
+   assert(track.name.includes('追逐')&&isWithin(library.dir,track.path))
+   await fs.access(track.path)
+   const fifth=await cutEpisode({...local,prompt:'只保留原声，不要音乐，只交工程'},job(),remember)
+   const quiet=(await repo.open(fifth.file)).project
+   assert(!musicReview(quiet,active(quiet)).placed)
+   assert.equal(quiet.media.length,1)
+   await fs.access(track.path)
+   console.log('本机快剪已按任务从两首候选中选一首，原声任务跳过音乐且保留库文件')
    const stopped=job()
    await assert.rejects(cutEpisode(input,stopped,async ()=>stopped.cancel()),/取消/)
    assert.equal(await fs.readFile(recent,'utf8'),'[{"preserved":true}]')

@@ -12,9 +12,11 @@ import {Media,probe,extractJPEG} from './media'
 import {Projects,allowedMedia,audioExt,ext} from './projects'
 import {safeFolder} from './guard'
 import {office} from './office'
+import {direction} from '../core/direct-review'
 import {localPath,isWithin,reportError} from './system'
 
 export type EpisodeInput={
+ library?:import('./music').MusicLibrary;autoMusic?:boolean
  name:string;folder:string;files:string[];script?:string;music?:string;out:string;root?:string
  prompt:string;style:'action'|'cinema'|'detail';ratio:''|'9:16'|'16:9';captions:boolean;layers:boolean
  fast:boolean;maxFrames:number;language:string;recordProcess?:boolean;saveFrames?:boolean
@@ -109,7 +111,7 @@ export function canvas(first:Asset,ratio:EpisodeInput['ratio']){
 
 function episodeSpec(input:EpisodeInput,{assets,music,brief}:Awaited<ReturnType<typeof episodeSources>>):JobSpec{
  const raw=input.prompt.trim(),text=instructions(raw),clean=cleanPrompt(raw)
- const quiet=/原声不动|声音不变|音轨不动|只(?:要|保留)?原声|无声版|全片静音|全程静音|静音版|(?:无需|去掉|取消|关闭|不用|不加|不需要|不要)(?:加|用|使用|添加)?(?:背景)?(?:音乐|配乐|BGM)/i.test(clean)
+ const quiet=direction(clean,input.autoMusic!==false).music==='off'
  const bed=quiet?undefined:music
  const audio=assets.filter(a=>a.kind==='audio'&&!bedSound(a))
  const narration=audio.some(a=>/旁白|配音|解说|录音|人声/.test(a.name))
@@ -180,7 +182,7 @@ export async function cutEpisode(input:EpisodeInput,job:Job,onProject:(file:stri
    const run=async()=>{
      await recording?.flush()
      await job.checkpoint()
-     return runAgent(projects,media,spec,{fast:input.fast,maxFrames:input.maxFrames,language:input.language},job)
+     return runAgent(projects,media,spec,{library:input.library,fast:input.fast,maxFrames:input.maxFrames,language:input.language},job)
    }
    const result=await (recording?recording.wrap(run,()=> 'done',job):run())
    await job.checkpoint()

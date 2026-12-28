@@ -60,6 +60,8 @@ import {PlayCache} from './play-cache'
 import {Proofing} from './proof'
 import {External} from './external'
 import {sendScope,covers,type SendScope} from './trust'
+import {DirectTask} from './direct-task'
+import {direction} from '../core/direct-review'
 import {fullEdit,type Permission} from '../core/access'
 import {checkRequest} from '../core/recut-scope'
 import {agentBrief,clientUse,isClient} from '../core/agent-transfer'
@@ -178,7 +180,7 @@ function copyTask(text:string){
   clipboard.writeText(text)
   if(clipboard.readText().replace(/\r\n/g,'\n')!==text.replace(/\r\n/g,'\n'))throw Error('剪贴板写入失败，请重试')
 }
-const series=new SeriesQueue(jobs,{prefs:()=>prefs,send,copy:copyTask,canRun:()=>{
+const series=new SeriesQueue(jobs,{library:music,prefs:()=>prefs,send,copy:copyTask,canRun:()=>{
   assert(!projects.p&&!startingStudy,'请在首页进入分集剪辑')
   guardSwitch()
 }})
@@ -193,6 +195,10 @@ const journal=projects.journal=new Journal(projects,{
  idle:()=>!jobs.busy&&!playing&&!closing&&!canQuit
 })
 const external=new External(projects,jobs,spec=>startAgent(spec),(label,cue)=>{send('external',label);if(cue)send('gesture',cue)},id=>rememberJob(id))
+external.onIncluded=id=>{
+  send('connection-added',external.permission)
+  void recordPermission('本次任务选用配乐',{ids:[id]}).catch(log)
+}
 external.recuts=recuts
 function closeRecutBridge(){
   if(external.recutOnly&&!recuts.guarded)void external.stop().catch(log)
@@ -210,7 +216,7 @@ async function includeImport(perm:Permission,ids:string[]){
   if(!perm.imports||!perm.on||!ids.length||perm!==external.permission)return
   try{
     if(await external.include(ids,perm)){
-      send('connection',external.permission)
+      send('connection-added',external.permission)
       void recordPermission('加入手动导入的素材',{ids}).catch(log)
     }
   }catch(e){send('warning','已导入，未能扩展外部授权。'+reportError(e))}
@@ -290,7 +296,7 @@ let filmView:{ticket:string;reader:AbortController}|undefined
 function startAgent(spec:JobSpec){
   const p=projects.require(),rev=p.revision,epoch=projects.epoch
   assert(Array.isArray(spec.ids)&&spec.ids.every(id=>p.media.some(a=>a.id===id)),'请重新选择本次剪辑的素材')
-  const opt={fast:(!prefs.modelReady||prefs.engine==='fast')&&!spec.useCloud,client:spec.useCloud?connection():undefined,maxFrames:prefs.maxFrames,language:prefs.language}
+  const opt={library:spec.externalRequest?undefined:music,fast:(!prefs.modelReady||prefs.engine==='fast')&&!spec.useCloud,client:spec.useCloud?connection():undefined,maxFrames:prefs.maxFrames,language:prefs.language}
   const job=jobs.start('agent',spec.prompt.slice(0,52)||'自主剪辑',async j=>{
     assert(projects.epoch===epoch&&projects.require().revision===rev,'等待期间工程已更新，请重新提交')
     const remote=opt.client
@@ -421,7 +427,14 @@ async function dispatch(name:string,x:any={}):Promise<any>{
       }
       return series.command(x.op,x)
     }
-    case 'music-list':projects.require();return music.refresh()
+    case 'music-list':return music.refresh()
+    case 'music-count':return music.prepare()
+    case 'music-drop':{
+      assert(Array.isArray(x.paths)&&x.paths.length>0&&x.paths.length<=10000&&x.paths.every((v:unknown)=>typeof v==='string'),'请拖入本机音频文件或文件夹')
+      if(x.auto===true&&!await music.onlyAudioFolders(x.paths))return
+      if(x.paths.length===1&&ext(x.paths[0])==='zip')return music.zip(x.paths[0])
+      return music.add(x.paths,true)
+    }
     case 'music-info':projects.require();return music.duration(x.id)
     case 'music-star':projects.require();return music.star(x.id,x.value===true)
     case 'music-place':{
@@ -437,7 +450,6 @@ async function dispatch(name:string,x:any={}):Promise<any>{
       return
     }
     case 'music-import':{
-      projects.require()
       if(x.zip===true){
         const pick=await dialog.showOpenDialog(win!,{title:'导入 ZIP 配乐包',properties:['openFile'],filters:[{name:'ZIP 配乐包',extensions:['zip']}]})
         if(pick.canceled||!pick.filePaths.length)return
@@ -957,14 +969,19 @@ async function dispatch(name:string,x:any={}):Promise<any>{
       const ids=new Set<string>(Array.isArray(x.ids)?x.ids:[])
       const selection=fullEdit(p).ids.filter(id=>ids.has(id))
       assert(selection.length===ids.size&&(selection.length||lengthOf(active(p))),'请先导入可用素材，或重连离线的原片')
-      // A single click grants only the named, current sources for this opening.
-      // Reusing a narrower permission never expands it or starts a local editor.
-      const access=fresh?await external.enable({...fullEdit(p),ids:selection,remember:false,imports:false,script:!!p.brief?.trim(),export:x.movie===true}):existing
+      // One gesture enables the project workflow. A deliberately narrower grant stays narrow.
+      const request=String(x.prompt||'').slice(0,8000)
+      const complete=fullEdit(p).ids.length===(fresh?selection:existing.ids).length
+      const library=complete&&(fresh||existing.imports&&existing.words&&existing.edit)&&direction(request).music!=='off'?music:undefined
+      if(library)await library.prepare()
+      assert(valid()&&existing===external.permission&&JSON.stringify(existing)===JSON.stringify(x.access),'素材已变化，请重新复制')
+      const access=fresh?await external.enable({...fullEdit(p),ids:selection,remember:false,imports:complete,export:x.movie===true}):existing
       try{
         assert(valid()&&access.on&&access===external.permission,'工程或授权已变化，请再试一次')
         const text=agentBrief({project:p.id,sequence:p.active,client:x.client,bridge:prefs.bridge||'',access,
-          prompt:String(x.prompt||'').slice(0,8000),movie:x.movie===true,captions:x.captions===true,speech:prefs.asrReady!==false,record:prefs.recordProcess!==false})
+          prompt:request,library:!!library,movie:x.movie===true,captions:x.captions===true,speech:prefs.asrReady!==false,record:prefs.recordProcess!==false})
         copyTask(text)
+        external.task=new DirectTask(request,library)
       }catch(e){
         if(fresh&&external.permission===access){await external.stop();send('connection',external.permission)}
         throw e

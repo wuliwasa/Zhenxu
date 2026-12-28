@@ -29,10 +29,17 @@ kind 可填 push、panel 或 echo。start 和 len 按时间线帧率计算，最
 ## 连接
 
 1. 首页「交给谁剪」默认选 Codex。点「选择素材」，导入剧本或写明剪辑要求。已有工程可从「剪辑助手」选择外部 Agent。
-2. 点「授权并复制给 Codex」，在本机 Codex 聊天框粘贴并发送。复制不会自动发送。本次新授权仅包括当前范围的素材、文字与画面、已导入的剧本、编辑与所选导出，不会自动加入新导入的素材。已有授权会沿用。若需缩小范围、扩大权限或记住工程，先在「连接设置」中核对。
-3. 在「外部客户端」选要使用的工具，首次展开「首次接入」查看配置。提供 Codex、Claude Code、Claude Desktop、Gemini CLI、Cursor、VS Code Copilot、Windsurf、Cline、Roo Code、Cherry Studio、TRAE、OpenCode 和通用标准输入输出配置。请合并到客户端原有配置并重新加载，无需将密钥交给帧序。各客户端的工具审批和登录仍由客户端管理。
+2. 点「复制给 Codex」，在本机 Codex 聊天框粘贴并发送。默认整片任务包括本工程素材、剧本、文字、画面、剪辑和所选导出，跟随后续手动导入，还可按需从曲库选歌。已有自定义范围沿用。随时可断开。
+3. 在「外部客户端」选要使用的工具，首次展开「首次接入」查看配置。提供 Codex、WorkBuddy、Claude Code、Claude Desktop、Gemini CLI、Cursor、VS Code Copilot、Windsurf、Cline、Roo Code、Cherry Studio、TRAE、OpenCode 和通用标准输入输出配置。请合并到客户端原有配置并重新加载，无需将密钥交给帧序。各客户端的工具审批和登录仍由客户端管理。
 4. 直剪期间，已配置的客户端可以直接接收剪辑要求。也可按「复制给 Codex」等按钮交接当前助手输入。请先调 zx_status，切换工程或授权变化时重新读状态。
 5. 收到工具请求后会显示实际进度。点「回放」查看操作。关闭工程即断开。只有明确选择记住的工程会在重开时重新核对授权。收回授权可能取消未完成的任务。
+
+## 选镜、音乐和返工
+
+- 用 zx_contact 传 asset 逐段看画面变化，next 作为 offset 继续。结合 zx_frame 和实际原声选入出点。复审时检查 zx_audit.review 的 assembly、replays 和 music.missing。
+- 在帧序拖入音乐文件夹，子目录一起入库。zx_music 可查本集配乐和曲库候选，用 query 筛选。曲名是线索，只有实际选曲才进入工程。用户指定原声、局部或字幕任务不要自动改配乐。
+- 画面完成后单独预演并提交 ops=[{"op":"score"}]，按本集配乐优先。可带 asset 或 musicId 指定曲目，也可分段指定 start、end 时间线帧及 offset 原曲秒数和 db 音量。短曲不循环。看 score.remaining 决定继续选曲或留白。
+- 疑似整段顺拼先复审镜头并改剪。需要完整保留时先看原片、回看当前合成并审片，在 zx_export.keepWhole 说明具体原因。发现漏配乐请补齐再交付。复制返工要求后粘贴回原会话，核对当前编号与版本后再动手。
 
 ## 一次交给 Agent 多集
 
@@ -470,7 +477,7 @@ zx_plan 核对本次选材范围、时长、画幅、修订次数与交付，再
 
 ## 工具清单
 
-下列 26 个工具按随包的 zx-agent.exe help 所用结构生成。
+下列 27 个工具按随包的 zx-agent.exe help 所用结构生成。
 
 ### 查阅帧序使用手册　`zx_handbook`
 
@@ -518,11 +525,21 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 - `limit`　可选　`integer`
 - `compact`　可选　`boolean`
 
+### 查询配乐　`zx_music`
+
+获取本集配乐和已启用的本机曲库。query 按标题筛选，offset 从 0 开始，limit 最大 60。只返回曲名与编号。
+
+- `query`　可选　`string`
+- `offset`　可选　`integer`
+- `limit`　可选　`integer`
+
 ### 取授权素材的多帧小样　`zx_contact`
 
-提供 1 至 12 个 {asset,seconds}，从左到右逐行查看编号和采样点。视频按秒，图片用 0。须获返回画面授权。
+传 asset 自动抽取动作与突变候选，每次 30 秒，next 作为下一页 offset 秒数。也可提供 1 至 12 个 {asset,seconds}，从左到右逐行查看编号和采样点。视频按秒，图片用 0。须获返回画面授权。
 
-- `samples`　必填　`object[]`
+- `samples`　可选　`object[]`
+- `asset`　可选　`string`
+- `offset`　可选　`number`
 
 ### 本机提取对白　`zx_transcribe`
 
@@ -554,7 +571,7 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 
 ### 提交剪辑　`zx_edit`
 
-优先由你决定具体操作。用 reason 简述意图和可核查的依据。修改前读 timeline。ops 为整批提交，失败一项全批不生效。每项都包含 op。先用 zx_styles 获取模板与字体。仅改文字字体用 {op:"font",ids:[文字片段编号],font:"霞鹜文楷"}，也可给 card、text、captionStyle 增加 font，填 fonts 中的 font 或 name。名字卡用 {op:"card",kind:"court",text:"人名",detail:"身份",start:整数帧,seconds:2.6,anchor:"left"}，可省略 detail、seconds 和 anchor。对白字幕换样式用 {op:"captionStyle",kind:"dialogue",ids:[字幕片段编号]}。分层特写用 {op:"accent",id:"源片段编号",kind:"push",start:整数帧,len:整数帧,x:50,y:50,strength:50}，kind 可用 push（推近）、panel（斜切分屏和边线）、echo（动作留影）。范围在同一已解锁普通视频片段内，4 帧到 12 秒。关注点 x、y 与力度 strength 为 0 至 100。生成独立静音层，需全时间线和文字授权。impact 在当前可见画面上方加独立特效层，需全时间线和文字授权。指定 start 整数帧和 kind（shockwave 冲击波、punch 重击震屏、speedlines 漫画速度线、charge 蓄力聚焦、rift 故障冲击、burst 闪光爆发、embers 浮空余烬、glints 星尘光斑、mist 流动薄雾、rays 晨曦光束、snow 冰蓝星雪、inferno 烈焰风暴），可选 seconds 持续秒数 0.1 到 30，strength 强度、x 与 y 中心坐标为 0 到 100 的百分数。add 需要 asset，start、len 为整数帧，offset 为源片秒。text 需要 text、start、len、caption。move 需要 id、start。trim 需要 id、start、end。split 需要 id、frame。set 需要 id、patch，允许 x、y、scale、db、opacity、rotation、text、muted、fit(contain/cover)、fadeIn、fadeOut。delete、extract 需要 id，audioCut 需 id、style(J 让声音先入，L 让声音延后结束)、frames，均保持口型同步。transition 需 id、right、frames 和 style 如 fade、circle、ink、mist、clock，可选 overlap，unjoin 需 id、right。转场需授权整个时间线和文字。speed 需要 id、value。key 需要 id、frame、patch。replace 需要 id、asset。marker 需要 frame、text。duplicateSequence 需要 name。锁定内容受保护。track 需 track 轨道编号和 patch，限授权的 db、mix、automation、muted、hidden 和 rack。请提供唯一 requestId 实现幂等重试。
+画面剪完后配乐可单独提交 ops=[{"op":"score"}]，或从 zx_music 指定 asset 或 musicId。start/end 是时间线帧，offset 为原曲秒数，db 默认 -18，自动淡入淡出和对白避让。优先由你决定具体操作。用 reason 简述意图和可核查的依据。修改前读 timeline。ops 为整批提交，失败一项全批不生效。每项都包含 op。先用 zx_styles 获取模板与字体。仅改文字字体用 {op:"font",ids:[文字片段编号],font:"霞鹜文楷"}，也可给 card、text、captionStyle 增加 font，填 fonts 中的 font 或 name。名字卡用 {op:"card",kind:"court",text:"人名",detail:"身份",start:整数帧,seconds:2.6,anchor:"left"}，可省略 detail、seconds 和 anchor。对白字幕换样式用 {op:"captionStyle",kind:"dialogue",ids:[字幕片段编号]}。分层特写用 {op:"accent",id:"源片段编号",kind:"push",start:整数帧,len:整数帧,x:50,y:50,strength:50}，kind 可用 push（推近）、panel（斜切分屏和边线）、echo（动作留影）。范围在同一已解锁普通视频片段内，4 帧到 12 秒。关注点 x、y 与力度 strength 为 0 至 100。生成独立静音层，需全时间线和文字授权。impact 在当前可见画面上方加独立特效层，需全时间线和文字授权。指定 start 整数帧和 kind（shockwave 冲击波、punch 重击震屏、speedlines 漫画速度线、charge 蓄力聚焦、rift 故障冲击、burst 闪光爆发、embers 浮空余烬、glints 星尘光斑、mist 流动薄雾、rays 晨曦光束、snow 冰蓝星雪、inferno 烈焰风暴），可选 seconds 持续秒数 0.1 到 30，strength 强度、x 与 y 中心坐标为 0 到 100 的百分数。add 需要 asset，start、len 为整数帧，offset 为源片秒。text 需要 text、start、len、caption。move 需要 id、start。trim 需要 id、start、end。split 需要 id、frame。set 需要 id、patch，允许 x、y、scale、db、opacity、rotation、text、muted、fit(contain/cover)、fadeIn、fadeOut。delete、extract 需要 id，audioCut 需 id、style(J 让声音先入，L 让声音延后结束)、frames，均保持口型同步。transition 需 id、right、frames 和 style 如 fade、circle、ink、mist、clock，可选 overlap，unjoin 需 id、right。转场需授权整个时间线和文字。speed 需要 id、value。key 需要 id、frame、patch。replace 需要 id、asset。marker 需要 frame、text。duplicateSequence 需要 name。锁定内容受保护。track 需 track 轨道编号和 patch，限授权的 db、mix、automation、muted、hidden 和 rack。请提供唯一 requestId 实现幂等重试。
 
 - `project`　必填　`string`
 - `sequence`　必填　`string`
@@ -633,7 +650,7 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 
 ### 检查工程　`zx_audit`
 
-检查缺失素材、空档、字幕断句、瞬间闪空、阅读速度、位置漂移、声画变速差。疑点用 zx_screen 和 zx_frame 复看。
+查看 review 检查整段顺拼、同源重播和遗漏配乐。检查缺失素材、空档、字幕断句、瞬间闪空、阅读速度、位置漂移、声画变速差。疑点用 zx_screen 和 zx_frame 复看。
 
 ### 撤销本次连接的上一步　`zx_undo`
 
@@ -713,8 +730,9 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 
 ### 导出当前成片　`zx_export`
 
-将当前版本从原片导出至工程目录，默认 MP4，支持 HEVC、ProRes、WebM。需要导出权限。直剪且获得文字与修改授权时默认另交一份可编辑工程，editable=false 可只导出视频。
+将当前版本从原片导出至工程目录，默认 MP4，支持 HEVC、ProRes、WebM。需要导出权限。直剪且获得文字与修改授权时默认另交一份可编辑工程，editable=false 可只导出视频。仅确有整段保留需要时，先看各原片和当前版本、审片，再用 keepWhole 简述理由。
 
+- `keepWhole`　可选　`string`
 - `revision`　必填　`integer`
 - `requestId`　可选　`string`
 - `editable`　可选　`boolean`
