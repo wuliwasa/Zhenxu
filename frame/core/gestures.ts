@@ -105,7 +105,7 @@ export function committedGestures(before:Project,after:Project):Gesture[]{
 }
 const readMap:Record<string,[Place,string,Role?]>={
  script:['script','核对剧本','text'],styles:['impact','查看模板','effects'],media:['media','查看素材','picture'],search:['search','检索素材'],
- timeline:['timeline','核对时间线'],frame:['preview','查看画面'],contact:['media','查看多帧','picture'],transcribe:['captions','提交转写','text'],
+ timeline:['timeline','核对时间线'],frame:['preview','查看画面'],contact:['media','查看多帧','picture'],screen:['preview','逐镜复核','picture'],transcribe:['captions','提交转写','text'],
  note:['markers','批注'],simulate:['agent','仅预演'],audit:['review','审片'],conform:['queue','验版'],export:['export','提交导出'],
  output:['preview','检查输出'],report:['review','查看报告'],plan:['agent','查看方案'],agent:['agent','交给助手'],undo:['undo','撤销直剪']
 }

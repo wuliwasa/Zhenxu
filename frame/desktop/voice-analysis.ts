@@ -1,3 +1,4 @@
+import {needPack,hasPack} from './model-packs'
 import {promises as fs} from 'node:fs'
 import path from 'node:path'
 import {type Project,type Asset,type Sequence,type Track,assert,clamp,frameAt,end,mediaBy} from '../core/model'
@@ -24,6 +25,7 @@ function audioArgs(a:Asset,from:number,duration:number,m:Mic){
  * or motion + reliability). No raw sound, face images or vectors. */
 async function cues(a:Asset,at:number,duration:number,j:Job,mic:Mic|undefined,update:(v:number)=>void){
  const visual=!mic,step=visual?stepMouth:stepVoice
+ needPack(visual?'faces':'speech')
  const expected=Math.max(1,Math.ceil(duration/step))
  const key=shortHash(JSON.stringify(['cues-v1',a.hash,at,duration,mic?.stream,mic?.channel]))
  const target=path.join(mediaDir(a.hash),'cues-'+key+'.bin')
@@ -123,7 +125,7 @@ export async function analyzeVoices(p:Project,s:Sequence,q:VoiceSet,j:Job,report
        result=await solve()
     }
  }
- if(q.mode==='face'||q.mode==='auto'&&!result.audioReliable&&result.active>.12){
+ if(q.mode==='face'||q.mode==='auto'&&!result.audioReliable&&result.active>.12&&hasPack('faces')){
     for(const [i,t] of candidates.entries()){
        const next=(v:number)=>report(.35+.33*(i+v)/candidates.length,'口型辅助 · 机位 '+t.cam+' · '+(i+1)+' / '+candidates.length)
        next(0)

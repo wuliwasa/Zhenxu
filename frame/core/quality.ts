@@ -3,6 +3,8 @@ import {Project,Sequence,Clip,QC,Report,active,lengthOf,end,now,mainTrack,clamp,
 import {weakLabels,frameSeed} from './subject'
 import {layoutText} from './caption'
 import {adjustText,textConflicts,type CaptionScope} from './caption-review'
+import {readingIssues,refineReading,type ReadingScope} from './reading'
+import {tempoIssues,panelIssues} from './shot-review'
 export function audit(p:Project,s=active(p),lo=0,hi=lengthOf(s)):Report{
   const issues:QC[]=[],checks=['原片链接与入出点','时间线空档及短镜头','字幕边界、重叠与停留时长','轨道音量与画面可见性']
   const visible:Clip[]=[]
@@ -81,6 +83,14 @@ export function audit(p:Project,s=active(p),lo=0,hi=lengthOf(s)):Report{
     }
   }
   for(const issue of textConflicts(s,lo,hi))issues.push(issue)
+  if(s.tracks.some(t=>t.type==='text'&&!t.hidden&&t.clips.some(c=>c.caption))){
+    checks.push('字幕断句、阅读速度、短空隙与连续位置')
+    issues.push(...readingIssues(s,lo,hi))
+  }
+  if(visible.length){
+    checks.push('镜头变速与同源声画时差')
+    issues.push(...tempoIssues(s,lo,hi),...panelIssues(s,media,lo,hi))
+  }
   let cursor=lo
   for(const c of sorted(visible)){
     if(c.start>cursor)issues.push({kind:'warn',f:cursor,end:c.start,name:'画面空档',detail:'连续 '+(c.start-cursor)+' 帧只有背景，检查是否有意留空'})
@@ -92,7 +102,7 @@ export function audit(p:Project,s=active(p),lo=0,hi=lengthOf(s)):Report{
   return {sequence:s.id,title:s.name,revision:p.revision,date:now(),issues:issues.sort((a,b)=>a.f-b.f),checks}
 }
 /** The automatic repair pass changes unlocked captions on a candidate only. */
-export function repairCaptions(p:Project,s:Sequence,report:Report,scope?:CaptionScope){
-  return adjustText(s,report,scope)
+export function repairCaptions(p:Project,s:Sequence,report:Report,scope?:ReadingScope){
+  return refineReading(s,report.issues,scope)+adjustText(s,report,scope)
 
 }

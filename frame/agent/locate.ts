@@ -1,3 +1,4 @@
+import {needPack} from '../desktop/model-packs'
 import {assert,clamp,type Asset} from '../core/model'
 import type {Seed} from '../core/subject'
 import {extractJPEG} from '../desktop/media'
@@ -35,6 +36,7 @@ function hintFields(label:string){
  return {color:key?.[0],round:/圆形|圆球|圆盘|圆点|皮球|足球|篮球|网球/.test(label),side}
 }
 export async function alternatives(a:Asset,o:Portrait,at:number,label:string,hint:Seed|undefined,signal:AbortSignal){
+ needPack('cutout')
  const {w,h}=subjectSize(a,o.quality)
  const {input,vf}=sourceArgs(a,{...o,first:at,count:1})
  const {stdout:rgb}=await ff([...input,'-map','0:V:0','-frames:v','1','-an','-vf',[...vf,'scale='+w+':'+h+':flags=bicubic','format=rgb24'].join(','),'-threads','2','-pix_fmt','rgb24','-f','rawvideo','pipe:1'],{timeout:40000,nice:true,signal,max:w*h*3+100})

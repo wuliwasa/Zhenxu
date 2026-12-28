@@ -13,11 +13,12 @@ function Stamp({row}:{row:EpisodeRow}){
  return <span className={'sr-stamp '+row.status}>{row.status==='running'?<LoaderCircle className="spin" size={14}/>:row.status==='done'?<Check size={15}/>:['failed','blocked'].includes(row.status)?<CircleAlert size={14}/>:null}{labels[row.status]}</span>
 }
 function Options({options,update}:{options:SeriesOptions;update:(v:Partial<SeriesOptions>)=>void}){
+ const asr=use('prefs').asrReady!==false
  return <div className="sr-options">
   <div className="between">风格<Select label="剪辑风格" value={options.style} onChange={v=>update({style:v as SeriesOptions['style']})} items={Object.entries(styles) as [string,string][]}/></div>
   <div className="between">画幅<Select label="成片画幅" value={options.ratio} onChange={v=>update({ratio:v as SeriesOptions['ratio']})} items={[[ '', '跟随原片'],['16:9','横屏 16:9'],['9:16','竖屏 9:16']]}/></div>
   <Switch checked={options.layers} onChange={layers=>update({layers})}>分层精剪</Switch>
-  <Switch checked={options.captions} onChange={captions=>update({captions})}>识别字幕</Switch>
+  <Switch disabled={!asr} checked={asr&&options.captions} onChange={captions=>update({captions})}>{asr?'识别字幕':'识别字幕 · 未安装'}</Switch>
   <Switch checked={options.music} onChange={music=>update({music})}>使用目录配乐</Switch>
   <Switch checked={options.retry} onChange={retry=>update({retry})}>临时故障自动重试一次</Switch>
  </div>
@@ -25,11 +26,11 @@ function Options({options,update}:{options:SeriesOptions;update:(v:Partial<Serie
 export function SeriesPage(){
  const prefs=use('prefs')
  const [batch,B]=useState<SeriesState>(),[tick,T]=useState<SeriesTick>(),[pinned,P]=useState<number>(),[checked,C]=useState<number[]>([])
- const [options,O]=useState(standardSeries),[expanded,X]=useState(false),[busy,W]=useState(false),[drag,D]=useState(false),[ready,R]=useState(false)
+ const [options,O]=useState(()=>({...standardSeries,captions:prefs.asrReady!==false&&standardSeries.captions})),[expanded,X]=useState(false),[busy,W]=useState(false),[drag,D]=useState(false),[ready,R]=useState(false)
  const lock=useRef(false),popup=useRef<HTMLDivElement>(null),shell=useRef<HTMLElement>(null),rowRef=useRef<HTMLDivElement>(null)
  const setBatch=(b?:SeriesState)=>{
    B(b);P(undefined);T(undefined);X(false)
-   if(b){O(b.options);C(b.rows.filter(r=>r.status==='waiting').map(r=>r.index))}
+   if(b){O({...b.options,captions:prefs.asrReady!==false&&b.options.captions});C(b.rows.filter(r=>r.status==='waiting').map(r=>r.index))}
  }
  const action=async(fn:()=>Promise<void>)=>{
    if(lock.current)return
@@ -163,7 +164,7 @@ export function SeriesPage(){
       <div className="sr-bottom">
        <div ref={popup} className="sr-pop"><button onClick={()=>X(!expanded)} aria-expanded={expanded}><SlidersHorizontal size={15}/>{styles[options.style]}<ChevronDown size={14}/></button>
          {expanded&&<Options options={options} update={v=>O({...options,...v})}/>}</div>
-       <span className="sr-meta">{[prefs.engine==='fast'?'本机快剪':'本机模型',options.layers?'分层':'',options.captions?'字幕':'',options.ratio||'跟随原片'].filter(Boolean).join(' · ')}</span>
+       <span className="sr-meta">{[!prefs.modelReady||prefs.engine==='fast'?'本机快剪':'本机模型',options.layers?'分层':'',options.captions?'字幕':'',options.ratio||'跟随原片'].filter(Boolean).join(' · ')}</span>
        <span className="grow"/>
        <button className="sr-rescan" title="重新扫描目录，恢复全选" onClick={()=>scan(batch.source)} disabled={busy}><RotateCcw size={14}/>重新扫描</button>
        <Button disabled={busy||!checked.length} className="primary" icon={busy?LoaderCircle:WandSparkles} onClick={start}>开始剪辑{checked.length?' · '+checked.length+' 集':''}</Button>

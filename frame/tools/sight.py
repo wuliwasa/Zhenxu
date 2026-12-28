@@ -1,7 +1,7 @@
 """Read sampled BGR24 images on stdin. Emit normalized detection boxes only."""
 import json
 import os
-from pathlib import Path
+from zx_models import model_file
 import sys
 import struct
 import numpy as np
@@ -13,7 +13,7 @@ def session():
     config.intra_op_num_threads = min(4, max(1, (os.cpu_count() or 4)//3))
     config.inter_op_num_threads = 1
     config.add_session_config_entry('session.intra_op.allow_spinning', '0')
-    name = Path(__file__).resolve().parent / 'yunet' / 'model.onnx'
+    name = model_file('faces','yunet/model.onnx')
     return ort.InferenceSession(str(name), sess_options=config, providers=['CPUExecutionProvider'])
 
 

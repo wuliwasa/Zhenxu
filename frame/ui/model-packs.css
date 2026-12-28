@@ -1,0 +1,6 @@
+.offline-models .pack-line{display:flex;justify-content:space-between;align-items:center;border-top:1px solid var(--line);padding:9px 0;gap:12px}
+.pack-line strong{font-weight:500;font-size:13px}
+.pack-line small{display:block;line-height:1.55;margin:3px 0 0}
+.pack-line>span{white-space:nowrap;font:12px Consolas,'Microsoft YaHei UI',sans-serif;color:var(--sub)}
+.pack-line>span.pack-ready{color:var(--mint)}
+.offline-models small{line-height:1.6;white-space:normal}

@@ -35,7 +35,8 @@ function check(doc){
 }
 // Trust only the release builder's own previous checksums. Never use another
 // machine's existing manifest as authority to overwrite a file.
-function trusted(history,version){
+function lightweight(doc){return doc.sha256.some(([name])=>name==='resources\\engines\\lite.json')}
+function trusted(history,version,lite){
  if(!fs.existsSync(history))return []
  regular(history,true)
  const result=[]
@@ -45,7 +46,8 @@ function trusted(history,version){
    if(regular(file).size>64*1024**2)continue
    const body=fs.readFileSync(file)
    assert(hash(body)+'.json'===name,'历史清单校验失败 '+name)
-   const v=JSON.parse(body.toString('utf8').replace(/^\uFEFF/,'')).version
+   const doc=JSON.parse(body.toString('utf8').replace(/^\uFEFF/,'')),v=doc.version
+   if(lightweight(doc)!==lite)continue
    if(/^\d+\.\d+\.\d+$/.test(v)&&v.localeCompare(version,'en',{numeric:true})<=0)result.push(hash(body))
  }
  return result
@@ -96,7 +98,7 @@ function build(source,out,history=prev,runtime=false){
  let raw=fs.readFileSync(manifestPath)
  const doc=JSON.parse(raw.toString('utf8').replace(/^\uFEFF/,''))
  check(doc)
- const old=trusted(history,doc.version)
+ const lite=lightweight(doc),old=trusted(history,doc.version,lite)
  // Keep first-party development sources and workstation QA notes out of the
  // team installer. All redistributable license/source folders remain intact.
  const developer=hash(raw)
@@ -108,7 +110,7 @@ function build(source,out,history=prev,runtime=false){
    if(!old.includes(developer))old.push(developer)
  }
  fs.mkdirSync(out,{recursive:true});regular(out,true)
- const title='帧序-'+doc.version+'.bin',target=path.join(out,title),exe=path.join(out,installer)
+ const title=(lite?'帧序轻量版-':'帧序-')+doc.version+'.bin',target=path.join(out,title),exe=path.join(out,lite?'帧序轻量版安装.exe':installer)
  assert(!fs.existsSync(target)&&!fs.existsSync(exe),'输出目录已有同名安装包，请使用其他目录')
  const stage=fs.mkdtempSync(path.join(out,'.zx-package-'))
  const bin=path.join(stage,title),temp=path.join(stage,installer),config=path.join(stage,'Release.cs')
@@ -121,7 +123,7 @@ function build(source,out,history=prev,runtime=false){
    assert(size===doc.size+raw.length+4)
    const fields={Developer:developer,Version:doc.version,Payload:title,Hash:digest,Manifest:hash(raw),Trusted:old.join(','),BytesLabel:(doc.size/1e9).toFixed(2)+' GB'}
    const constants=Object.entries(fields).map(([k,v])=>'internal const string '+k+' = '+JSON.stringify(v)+';')
-   constants.push('internal const long Bytes = '+size+'L;')
+   constants.push('internal const long Bytes = '+size+'L;','internal static readonly bool Lite = '+lite+';')
    fs.writeFileSync(config,'\uFEFFinternal static class Release {\r\n'+constants.join('\r\n')+'\r\n}\r\n',{flag:'wx'})
    const icon=path.resolve(__dirname,'../../build/icon.ico')
    const flags=['/nologo','/utf8output','/codepage:65001','/platform:x64','/target:winexe','/optimize+','/out:'+temp,

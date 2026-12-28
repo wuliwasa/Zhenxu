@@ -1,6 +1,7 @@
 """Local portrait matte worker. Input is fixed-size RGB24. Output is 8-bit coverage."""
 import json, sys, os
 from pathlib import Path
+from zx_models import model_file
 import numpy as np
 import onnxruntime as ort
 
@@ -13,7 +14,7 @@ def segment():
     opt.inter_op_num_threads=1
     opt.add_session_config_entry('session.intra_op.allow_spinning','0')
     opt.add_session_config_entry('session.inter_op.allow_spinning','0')
-    model=str(Path(__file__).resolve().parent/'portrait'/'model.onnx')
+    model=str(model_file('cutout','portrait/model.onnx'))
     session=ort.InferenceSession(model, sess_options=opt, providers=['CPUExecutionProvider'])
     key=session.get_inputs()[0].name
     buf=bytearray(w*h*3)

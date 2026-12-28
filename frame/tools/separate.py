@@ -1,6 +1,7 @@
 """Streaming 48 kHz separation. Input is interleaved float stereo, paths supplied by the host only."""
 import sys, json, math, struct, os, hashlib, time
 from pathlib import Path
+from zx_models import model_file
 from contextlib import ExitStack
 import numpy as np
 import onnxruntime as ort
@@ -184,7 +185,7 @@ def run(folder, method, channels, length, preview, levels=None):
         block=audio[i:i+480000]
         if not np.isfinite(block).all() or np.max(np.abs(block))>128:
             raise ValueError("原片含无效或过载采样，请先检查音源")
-    net = engine(Path(__file__).parent/'isolation', 'stems' if method in ('voice','bands') else method)
+    net = engine(model_file('audio','isolation/htdemucs.onnx').parent, 'stems' if method in ('voice','bands') else method)
     stream = voice(net,audio,mono) if method in ('clean','high') else Music(net).stream(audio,count==4)
     output(progress=0)
     cursor = 0

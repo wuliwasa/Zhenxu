@@ -74,7 +74,7 @@ export class Recuts{
    const p=this.repo.require(),epoch=this.repo.epoch,q=structuredClone(request)
    checkRequest(p,q)
    return this.jobs.start('recut','只重剪选区',async j=>{
-     const result=await planRecut(p,q,j,prefs.engine!=='fast',prefs.maxFrames??4)
+     const result=await planRecut(p,q,j,prefs.modelReady!==false&&prefs.engine!=='fast',prefs.maxFrames??4)
      j.check()
      assert(this.repo.epoch===epoch&&this.repo.p===p,'工程已变化，请重新选取范围。')
      if(this.drafts.size>=3)this.drafts.delete(this.drafts.keys().next().value!)

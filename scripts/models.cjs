@@ -28,17 +28,18 @@ async function infer(cuda){
  await unpack({file:base,sha256:'55f5444c6f44865b81926c06ddb05e0b16516a7bbb5693bf301730875ef2faf3',url:url+base},'infer','llama-server.exe')
  if(cuda)await unpack({file:accel,sha256:'e7354cbfdeea33cf4d43aa509018ff58349aab5969fd4bb6fd16d5a6afd9d7c9',url:url+accel},'infer12','llama-server.exe')
 }
-module.exports=async({speech,vision,cuda})=>{
- // Scene splitting, local retiming and face framing are part of the editor, even without ASR or a language model.
+module.exports=async({speech,vision,cuda,lite})=>{
+ // A lightweight package keeps the local runtimes for later offline add-ons.
+ // Its builder never enters the model download path.
  await python(speech)
- if(vision)await infer(cuda)
- const needed=obj=>obj.dest.startsWith('speech/yunet/')|| (obj.dest.startsWith('speech/')?speech:vision)
+ if(vision||lite)await infer(cuda)
+ const needed=obj=>!lite&&(obj.dest.startsWith('speech/')?speech:vision)
  const to=obj=>{
     const out=path.resolve(deps,obj.dest)
     if(!out.startsWith(deps+path.sep))throw Error('模型路径越界')
     return out
  }
- for(const item of manifest.licenses.filter(needed)){
+ for(const item of manifest.licenses.filter(x=>lite||needed(x))){
     const src=join(item.source)
     if(!await matches(src,item.sha256))throw Error('模型许可校验失败 '+item.source)
     if(!await matches(to(item),item.sha256))copy(src,to(item))

@@ -119,6 +119,12 @@ module.exports=async({w,bundle,scope,init,invoke,click,assets,importFixtures,ass
   deny('output',{job:id,frame:1})
   const now=must('status').revision
   const preview={mode:'mix',prompt:'混剪成 12 秒，横竖各一版，保留原声，导出。',revision:now,target:12,ratio:'pair',repairs:1,captions:false,normalize:-16,export:true}
+  assert(!must('status').access.delegate)
+  deny('plan',preview)
+  // Exercise the optional delegate path only on this isolated QA project.
+  // A session without an explicit opt-in stays direct-only.
+  await invoke('external',{...rights,edit:true,frames:true,words:true,ids:[first.id,second.id],export:true,directOnly:false,remember:false})
+  assert(must('status').access.delegate)
   deny('plan',{...preview,repairs:3})
   deny('agent',{...preview,range:[1,5400]})
   deny('agent',{...preview,useCloud:true})

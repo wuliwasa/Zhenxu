@@ -24,13 +24,14 @@ export class Inspections{
  }
  async keep(journal:Journal|undefined,p:Project,cmd:string,args:any,out:any){
    if(!journal?.enabled){this.waiting=[];return}
-   if(!['script','media','search','timeline','frame','contact','transcribe','output','report','conform'].includes(cmd))return
+   if(!['script','media','search','timeline','frame','contact','screen','transcribe','output','report','conform'].includes(cmd))return
    let detail=''
    switch(cmd){
      case 'script':detail='读取 '+out.text.length+' 字';break
      case 'media':detail=out.length+' 份';break
      case 'search':detail='按授权范围读取匹配项';break
      case 'timeline':detail='读取 '+(out.clips?.length||0)+' 个片段';break
+     case 'screen':detail=out.shots.length+' 镜 · '+out.samples.length+' 帧';break
      case 'contact':detail=out.samples.length+' 个采样点';break
      case 'frame':detail=args.asset?'原片 '+Number(args.seconds||0).toFixed(3)+' 秒':'时间线 F'+args.frame;break
      case 'output':detail='第 '+((args.index||0)+1)+' 条交付，F'+args.frame;break
@@ -40,10 +41,10 @@ export class Inspections{
    }
    const text=recLabel('v'+p.revision+' · '+activities[cmd]+' · '+detail)
    const row:Activity={time:Date.now(),text}
-   const media=cmd==='contact'?out.preview:cmd==='output'||cmd==='frame'?out:undefined
+   const media=cmd==='contact'||cmd==='screen'?out.preview:cmd==='output'||cmd==='frame'?out:undefined
    if(journal.keepsImages&&media?.mimeType==='image/jpeg'&&media.data?.length<819900&&media.data.startsWith('/9j/'))row.picture='data:image/jpeg;base64,'+media.data
    const id=this.task.get(args.job)||this.last
-   if(id&&['frame','contact','output','report','conform','transcribe'].includes(cmd)){
+   if(id&&['frame','contact','screen','output','report','conform','transcribe'].includes(cmd)){
      try{if(await journal.addObservation(id,this.session,row))return}
      catch(e){log('补记外部取样',e)}
    }

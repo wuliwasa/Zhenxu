@@ -19,7 +19,7 @@ export function layerOptions(raw:string){
  return {
    comic:comic&&!calm,calm,
    insert:!onlyZoom&&!avoid('插镜|反应镜头|反打|空镜|补镜|补画面|切出|其他素材')&&/反应镜头|反打镜头|空镜|插镜|插入镜头|补镜|补画面|B[ -]?ROLL/i.test(prompt),
-   panel:!onlyZoom&&!avoid('分屏|画中画|切屏')&&(/分屏|斜切|漫格/.test(prompt)||comic&&!calm),
+   panel:!onlyZoom&&!avoid('分屏|画中画|切屏')&&/分屏|斜切|漫格/.test(prompt),
    echo:!onlyZoom&&!avoid('留影|残影|拖影|叠影')&&(/留影|残影|拖影|叠影/.test(prompt)||comic&&!calm),
    fx:!onlyZoom&&!avoid('特效|光效|效果|冲击波|震屏')&&!/只做特写|仅做特写|无特效|纯剪辑/.test(text),
    speedLines:/漫画速度线|速度线/.test(prompt)&&!avoid('速度线'),

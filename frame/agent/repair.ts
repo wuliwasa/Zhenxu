@@ -59,7 +59,7 @@ function signature(s:Sequence){
 }
 export function repairLimit(goal:JobSpec,canRepair:boolean){
  const intentional=/保留.*?(闪切|闪白|闪黑|黑场|黑帧|空档)|不(?:要)?修|原样|原片直出|画面不要动/.test(goal.prompt)
- return canRepair&&!intentional?reviewRounds(goal):0
+ return canRepair&&!intentional&&!goal.readingOnly?reviewRounds(goal):0
 }
 /** Delivery is staged beside its destination. A revision is selected only after a second full decode. */
 export async function deliver(repo:Projects,p:Project,s:Sequence,revision:number,goal:JobSpec,dir:string,job:Job,update:Progress,notes:string[],canRepair:boolean,scope?:Set<string>,branch=0){

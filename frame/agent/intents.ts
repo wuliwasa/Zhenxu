@@ -68,7 +68,8 @@ export function parseGoal(job:JobSpec,s:Sequence){
  const text=numeric(cleanPrompt(job.prompt.trim())),positive=instructions(job.prompt.trim()),hasClip=!!lengthOf(s)
  let mode=job.mode
  const make=/导演剪辑|导演模式|导演式剪辑|剪成|剪一|生成一|整理成|混剪|剪出|剪辑成|新剪|做成|集锦|长片切片|分成|根据剧本|按剧本|配画面|旁白配画|配音配图|(?:根据|使用|按|保留)(?:完整)?(?:旁白|录音|配音|解说)(?:$|配|剪|加|选|铺|制|匹|，|。|、|,)/.test(assemblyIntent(positive))
- const fix=/返工|修复|修正|修好|复修|修一遍|自动修|检查并修|修补/.test(positive)&&!/不要修|不修|仅检查|只审/.test(text)
+ const readingOnly=job.readingOnly===true||hasClip&&!make&&/(?:只|仅)(?:需要|要|帮我|用)?(?:修|整理|校对|优化|修复|修正|处理)(?:一下|下)?(?:当前|原有)?字幕(?:[，。！、,\s]|断句|闪空|位置|阅读|安全区|$)/.test(positive)&&!/翻译|换字|改字|改成|改为|样式|字体|字号|高亮|双语/.test(text)
+ const fix=/精剪复审|返工|修复|修正|修好|复修|修一遍|自动修|检查并修|修补/.test(positive)&&!/不要修|不修|仅检查|只审/.test(text)
  const paired=/横竖|竖横|横[版屏]?.{0,6}竖[版屏]|竖[版屏]?.{0,6}横[版屏]|9\s*:\s*16.{0,8}16\s*:\s*9|16\s*:\s*9.{0,8}9\s*:\s*16/.test(positive)
  if(mode==='auto'){
    if(hasClip&&!make&&/仅(?:需|做)?检查|只(?:需|做)?(?:审片|检查)|仅审片|只标记/.test(text)&&/频谱|底噪|电流声|齿音|网格变形|人声分离|分离人声|提取人声|对白降噪|4轨分离|分轨前/.test(text))mode='audit'
@@ -80,7 +81,7 @@ export function parseGoal(job:JobSpec,s:Sequence){
    else if(hasClip&&!make&&faceIntent(positive))mode='edit'
    else if(hasClip&&scenesRequest.test(positive)&&(!make||/场景分成|镜头分成|按切点分成/.test(positive))&&!/成\s*\d+\s*条/.test(positive))mode='edit'
    else if(hasClip&&!make&&(subjectWords.test(positive)||/抠[取出]/.test(positive)))mode='edit'
-   else if(hasClip&&!make&&fix)mode='repair'
+   else if(hasClip&&!make&&(fix||readingOnly))mode='repair'
    else if(/审片|检查成片|找问题|检查时间线|复检|检查一遍|直接导出/.test(text)&&hasClip&&!make)mode='audit'
    else if(hasClip&&!make&&(artHint(positive)||gestureHint(positive)||steadyRequest.test(positive)))mode='edit'
    else if(/(?:识别|转写|生成|添加|做|加上|加|打上)(?:中文|中英|自动|对白|语音|一轨|一条)?字幕/.test(positive)&&hasClip&&!make&&!/剪掉|去停顿|口播精剪/.test(text))mode='subtitles'
@@ -99,7 +100,7 @@ export function parseGoal(job:JobSpec,s:Sequence){
  const ratio=choice==='pair'?'16:9':choice
  const protect=/只(?:把|对)?画面(?:做)?(?:倒放|变速)|只(?:倒放|变速)画面|原声保留原样|原声不(?:要)?动|声音不变(?!调|音)|别动(?:原声|音轨)|不改(?:音轨|声音)|保持原声|原声原样|不处理(?:原声|声音)/.test(text)
  const normalize=protect||/不(?:用|要)?(?:统一|调整)响度/.test(text)?undefined:job.normalize||(/响度|音量统一|统一音量/.test(text)?-(Number(text.match(/-?(14|16|18|23)\s*(?:LUFS|分贝)/i)?.[1])||16):undefined)
- return {...job,mode,normalize,protect,paired:choice==='pair',target:clamp(target,0,7200),count:clamp(Math.round(count),1,12),ratio,
+ return {...job,mode,...(mode==='repair'&&readingOnly?{readingOnly:true,autoFrame:false}:{}),normalize:mode==='repair'&&readingOnly?undefined:normalize,protect,paired:choice==='pair',target:clamp(target,0,7200),count:clamp(Math.round(count),1,12),ratio,
     tighter:/保留(?:全部|自然|原有|完整)?停顿|不剪停顿/.test(text)?false:job.tighter,
     captions:!/不(?:需要|要|用)?(?:添加|加|带|生成)?字幕|无字幕|去掉字幕/.test(text)&&(mode==='subtitles'||job.captions===true||/字幕/.test(text)||job.captions!==false&&['talk','shorts','story'].includes(mode)),
     export:!noMovie.test(text)&&(job.export??/导出|出片|交片|输出成片|交付母版|交付成片/.test(positive))}

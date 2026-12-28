@@ -23,7 +23,9 @@ import {MusicLibrary} from './music'
 import {Job,Jobs} from './jobs'
 import {SeriesQueue} from './series'
 import {render,frame} from './render'
-import {asrTools,recognizeJob} from './speech'
+import {recognizeJob} from './speech'
+import {installedPacks,installModel} from './model-packs'
+import {editSkill} from '../core/edit-skill'
 import {openFrames,takeFrames,importFrames,forgetFrames} from './image-sequence'
 import {handoff} from './handoff'
 import {clearExchange,importOtio,readOtio,exportOtio} from './interchange'
@@ -85,7 +87,8 @@ const began=performance.now()
 const packaged=app.isPackaged
 const testing=process.env.ZX_DESKTOP_TEST==='1'&&!packaged
 const root=packaged?path.dirname(process.execPath):path.resolve(process.env.ZX_WORKSPACE||path.join(__dirname,'../../bench/桌面验收'))
-const engines=packaged?path.join(process.resourcesPath,'engines'):path.resolve(__dirname,'../../deps')
+const engines=packaged?path.join(process.resourcesPath,'engines'):path.resolve(__dirname,
+  testing&&process.env.ZX_TEST_LITE==='1'?'../../release/帧序轻量版/resources/engines':'../../deps')
 init(root,engines)
 const music=new MusicLibrary()
 app.setPath('userData',path.join(cfg.data,'工作台'))
@@ -229,9 +232,14 @@ async function getArchive(){
   }
   return out
 }
+async function modelStatus(){
+  const packs=installedPacks()
+  const lite=packaged||testing?await exists(path.join(cfg.tools,'lite.json')):!Object.values(packs).every(Boolean)
+  return {lite,packs,modelReady:await available(),asrReady:packs.speech}
+}
+let installingPack=false
 async function applyPrefs(){
-  prefs={...normal,...await readJson<Partial<Prefs>>(prefFile,{}),cache:cfg.cache,hasKey:false,modelReady:await available(),asrReady:await exists(asrTools().model),version:app.getVersion(),bridge:path.join(root,'zx-agent.exe')}
-  if(!packaged&&!prefs.modelReady&&prefs.engine==='local')prefs.engine='fast'
+  prefs={...normal,...await readJson<Partial<Prefs>>(prefFile,{}),cache:cfg.cache,hasKey:false,...await modelStatus(),version:app.getVersion(),bridge:path.join(root,'zx-agent.exe')}
   prefs.provider=service(prefs.provider).id
   prefs.profiles=profiles(prefs)
   prefs.hasKey=!!prefs.profiles[prefs.provider]?.hasKey
@@ -265,10 +273,11 @@ function rememberJob(id:string,spec?:JobSpec){
   void saveJob(jobs.all.get(id)!.state).catch(log)
   return id
 }
+let filmView:{ticket:string;reader:AbortController}|undefined
 function startAgent(spec:JobSpec){
   const p=projects.require(),rev=p.revision,epoch=projects.epoch
   assert(Array.isArray(spec.ids)&&spec.ids.every(id=>p.media.some(a=>a.id===id)),'请重新选择本次剪辑的素材')
-  const opt={fast:prefs.engine==='fast'&&!spec.useCloud,client:spec.useCloud?connection():undefined,maxFrames:prefs.maxFrames,language:prefs.language}
+  const opt={fast:(!prefs.modelReady||prefs.engine==='fast')&&!spec.useCloud,client:spec.useCloud?connection():undefined,maxFrames:prefs.maxFrames,language:prefs.language}
   const job=jobs.start('agent',spec.prompt.slice(0,52)||'自主剪辑',async j=>{
     assert(projects.epoch===epoch&&projects.require().revision===rev,'等待期间工程已更新，请重新提交')
     const remote=opt.client
@@ -287,7 +296,7 @@ function startAgent(spec:JobSpec){
       job:j.id,title:spec.prompt||'自主剪辑',brief:spec.prompt,frame:spec.frame,
       model:remote?.model||(spec.useAI===false||opt.fast?'本机规则':'Qwen3.5-4B'),
       scope:remote?['接收方 '+new URL(remote.url).host,'仅限选中 '+spec.ids.length+' 份素材','剪辑要求和片段时长',
-        ...(spec.sendText?['允许所选素材转写文字']:[]),...(spec.sendVision?['允许发送候选缩略图']:[]),spec.requireService?'没有有效选材建议时停止':'无可用建议时继续使用本机选材']
+        ...(spec.reviewSource?['允许复审选段，合成画面留在本机']:[]),...(spec.sendText?['允许所选素材转写文字']:[]),...(spec.sendVision?['允许发送候选缩略图']:[]),spec.requireService?'没有有效选材建议时停止':'无可用建议时继续使用本机选材']
         :['不调用外部模型服务','语音识别与渲染保留在本机']
     })
     const perform=async()=>{
@@ -443,9 +452,9 @@ async function dispatch(name:string,x:any={}):Promise<any>{
     case 'program-close':return closeProgram()
     case 'save-handbook':{
       const {handbookText}=await import('../core/agent-handbook')
-      const body=handbookText(x.scope,x.chapter)
+      const body=x.scope==='skill'?editSkill:handbookText(x.scope,x.chapter)
       const name=x.scope==='guide'?'Agent 剪辑指南':x.scope==='chapter'?'使用手册 第'+x.chapter+'章':'完整使用手册'
-      const pick=await dialog.showSaveDialog(win!,{title:'保存给 Agent 的说明',filters:[{name:'Markdown',extensions:['md']}],defaultPath:path.join(app.getPath('documents'),'帧序 '+name+'.md')})
+      const pick=await dialog.showSaveDialog(win!,{title:'保存给 Agent 的说明',filters:[{name:'Markdown',extensions:['md']}],defaultPath:path.join(app.getPath('documents'),x.scope==='skill'?'SKILL.md':'帧序 '+name+'.md')})
       if(pick.canceled||!pick.filePath)return
       assert(path.extname(pick.filePath).toLowerCase()==='.md','请保存为 .md 文件')
       await atomic(pick.filePath,body)
@@ -877,6 +886,10 @@ async function dispatch(name:string,x:any={}):Promise<any>{
         const conn=connection()
         assert(!x.sendVision||canSendImages(conn.provider,conn.model),'当前模型不接受缩略图，请选择视觉模型或关闭发送画面。')
         const what=['剪辑要求和候选片段的时长',...(x.sendText?['所选素材的转写文字']:[]),...(x.sendVision?['最多 '+prefs.maxFrames+' 张选中素材的缩略图']:[])]
+        if(x.reviewSource===true){
+          assert(x.sendText===true||x.sendVision===true,'请先选择允许复审的内容')
+          what.push('额外复审选段（仅所选原片的相对顺序、时长'+(x.sendText?'、对应转写节选':'')+(x.sendVision?'、累计最多 12 张原片小图':'')+'）')
+        }
         const scope=sendScope(p,epoch,conn,x,prefs.maxFrames),rev=consentRevision
         const prior=covers(consent,scope)
         if(!prior){
@@ -931,7 +944,24 @@ async function dispatch(name:string,x:any={}):Promise<any>{
       const pending=jobs.tasks.find(t=>t.kind==='verify-install'&&['running','queued'].includes(t.state))
       return pending?.id||jobs.start('verify-install','校验程序与模型',j=>verifyPackage(root,j.signal,(q,d)=>j.update(q,d)),'installation')
     }
-    case 'capabilities':return {compute:computeInfo(),gpu:await gpu(),usage:await dirSize(cfg.cache),modelReady:await available(),asrReady:await exists(asrTools().model)}
+    case 'capabilities':return {compute:computeInfo(),gpu:await gpu(),usage:await dirSize(cfg.cache),...await modelStatus()}
+    case 'install-model':{
+      assert(!installingPack,'正在安装模型，请稍候')
+      installingPack=true
+      try{
+        const pick=await dialog.showOpenDialog(win!,{title:'选择帧序离线模型包',properties:['openFile'],filters:[{name:'帧序离线模型包',extensions:['zxmodel']}]})
+        if(pick.canceled||!pick.filePaths.length)return
+        let last=-1
+        const result=await installModel(pick.filePaths[0],(n,total,id)=>{
+          const pct=Math.floor(n/total*100)
+          if(pct!==last){last=pct;send('model-progress',{id,pct})}
+        })
+        const capabilities=await modelStatus()
+        Object.assign(prefs,capabilities)
+        send('model-capabilities',capabilities)
+        return {...result,...capabilities}
+      }finally{installingPack=false}
+    }
     case 'clear-cache':{
       const result=await media.clearUnused()
       const freed=await proof.trim()+await playingCache.trim()
@@ -994,6 +1024,24 @@ async function dispatch(name:string,x:any={}):Promise<any>{
     case 'export':{
       const p=projects.require();const dir=x.folder||path.join(path.dirname(projects.file),'导出')
       return rememberJob(jobs.start('export','导出 '+(x.name||active(p).name),j=>render(p,x,dir,j),'heavy'))
+    }
+    case 'film-screen-stop':{
+      if(filmView&&x.ticket===filmView.ticket)filmView.reader.abort()
+      return true
+    }
+    case 'film-screen':{
+      const p=projects.require(),s=active(p),epoch=projects.epoch
+      assert(p.id===x.project&&s.id===x.sequence&&p.revision===x.revision,'工程已变化，请重新定位')
+      assert(typeof x.ticket==='string'&&x.ticket.length<=80,'需要预览编号')
+      filmView?.reader.abort()
+      const reader=new AbortController()
+      filmView={ticket:x.ticket,reader}
+      try{
+        const screen=await import('./screen')
+        const data=await screen.screen(p,s,{...x,pictures:true,limit:1},reader.signal)
+        assert(projects.epoch===epoch&&projects.p?.revision===x.revision&&active(projects.require()).id===s.id,'时间线已变化')
+        return data
+      }finally{if(filmView?.reader===reader)filmView=undefined}
     }
     case 'audit':{
       const p=structuredClone(projects.require());await checkAssets(p.media);return audit(p)

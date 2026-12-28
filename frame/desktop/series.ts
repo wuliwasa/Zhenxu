@@ -199,7 +199,7 @@ export class SeriesQueue{
            await ordinaryFolder(b.out)
            if(turn)await checkSource(s,b.source,!cfg.music)
            const {file,outputs,note}=await this.cut({...cfg,root:b.source,name:s.name,folder:s.folder,files:s.files.slice(),script:s.script,music:cfg.music?s.music:undefined,
-             out:b.out,fast:prefs.engine==='fast',language:prefs.language,maxFrames:prefs.maxFrames,recordProcess:prefs.recordProcess!==false,saveFrames:prefs.saveFrames!==false},
+             out:b.out,fast:prefs.modelReady===false||prefs.engine==='fast',language:prefs.language,maxFrames:prefs.maxFrames,recordProcess:prefs.recordProcess!==false,saveFrames:prefs.saveFrames!==false},
              child,async file=>{row.file=file;await this.persist(b)})
            row.file=await verifiedOutput(b.out,file,true)
            row.outputs=await Promise.all(outputs.map(out=>verifiedOutput(b.out,out,false)))

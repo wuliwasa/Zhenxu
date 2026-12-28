@@ -2,8 +2,8 @@
 const fs=require('node:fs'),p=require('node:path'),es=require('esbuild'),cp=require('node:child_process')
 const dev=process.argv.includes('--dev')
 const root=p.resolve(__dirname,'..')
-process.chdir(root);if(fs.existsSync('../deps/speech'))for(const f of ['speech.py','office.py','portrait.py','sight.py','interpolate.py','steady.py','scenes.py','subject.py','treatment.py','separate.py','angles.py','rectify.py'])fs.copyFileSync('tools/'+f,'../deps/speech/'+f);fs.mkdirSync('build',{recursive:true})
-const base={bundle:true,charset:'utf8',legalComments:'eof',minify:!dev,logLevel:'warning',sourcemap:dev?'inline':false}
+process.chdir(root);if(fs.existsSync('../deps/speech'))for(const f of ['zx_models.py','speech.py','office.py','portrait.py','sight.py','interpolate.py','steady.py','scenes.py','subject.py','treatment.py','separate.py','angles.py','rectify.py'])fs.copyFileSync('tools/'+f,'../deps/speech/'+f);fs.mkdirSync('build',{recursive:true})
+const base={bundle:true,charset:'utf8',legalComments:'eof',minify:!dev,logLevel:'warning',sourcemap:dev?'inline':false,loader:{'.md':'text'}}
 const html=`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data: blob: zxmedia:; connect-src 'self' blob: zxmedia:; media-src zxmedia:; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self' zxmedia://fonts; object-src 'none'; form-action 'none'; base-uri 'none'"><title>帧序</title><link rel="stylesheet" href="mainUI.css"></head><body style="margin:0;background:#111316"><div id="root"></div><script src="mainUI.js"></script></body></html>`
 fs.writeFileSync('build/index.html',html)
 fs.writeFileSync('build/world.html',`<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; img-src blob:; connect-src blob:; object-src 'none'; form-action 'none'; base-uri 'none'"><title>帧序 · 三维合成</title></head><body><script src="world-render.js"></script></body></html>`)

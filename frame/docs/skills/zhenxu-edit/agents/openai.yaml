@@ -1,0 +1,4 @@
+interface:
+  display_name: "帧序导演精剪"
+  short_description: "在帧序里按原声选镜、校准字幕、定位遮挡并复核修订成片"
+  default_prompt: "使用 $zhenxu-edit 直接审看获准的帧序时间线，按我的要求精剪并复核。"

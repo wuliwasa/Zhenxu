@@ -1,3 +1,4 @@
+import {needPack} from './model-packs'
 import {frameBias} from '../core/pts'
 import os from 'node:os'
 import path from 'node:path'
@@ -29,6 +30,7 @@ export class Sight{
    this.reject?.(this.j.signal.aborted?abortError():Error('本机人脸位置检测已停止'))
  }
  private worker(){
+   needPack('faces')
    if(this.pipe)return this.pipe
    if(this.stopped)throw Error('本机人脸位置检测已停止')
    this.j.check()

@@ -66,6 +66,7 @@ import {PaperDialog} from './paper'
 import {PSDDialog} from './psd'
 import {CaptionSheet} from './sheet'
 import {TranslationDialog} from './translation'
+import {OptionalPack} from './model-packs'
 import {LettersDialog} from './letters'
 import {TypeDialog} from './typography'
 import {OrdersDialog} from './orders'
@@ -76,6 +77,7 @@ import {WarpDialog} from './retime'
 import {RotoDialog} from './roto'
 import {TrackingDialog,PolygonDialog} from './tracking'
 import {ProofDialog} from './proof'
+import {ShotZoom} from './shot-panel'
 import {CompareDialog} from './compare'
 import {ConformDialog} from './conform'
 import {Editor} from './editor'
@@ -152,9 +154,12 @@ function ReturnHome(){
  </div></Modal>
 }
 function Dialogs(){
- const modal=use('modal')
+ const modal=use('modal'),packs=use('prefs').packs
  if(!modal)return null
  const {name,data}=modal
+ if(name==='translate'&&packs?.vision===false)return <OptionalPack id="vision"><small>你也可以导入已翻译好的 SRT 或 VTT 字幕。</small></OptionalPack>
+ if(name==='isolation'&&packs?.audio===false)return <OptionalPack id="audio"/>
+ if((name==='subject'||name==='portrait')&&packs?.cutout===false)return <OptionalPack id="cutout"/>
  if(name==='journal')return <JournalDialog requested={data.id} follow={data.live} job={data.job}/>
  if(name==='returnHome')return <ReturnHome/>
  if(name==='create'||name==='sequence'||name==='newseq')return <Create key={name} kind={name}/>
@@ -212,7 +217,7 @@ function Dialogs(){
  if(name==='signoff')return <SignoffDialog data={data}/>
  if(name==='watch')return <WatchDialog task={data.task} path={data.path}/>
  if(name==='external')return <ConnectionDialog/>
- if(name==='settings'||name==='about')return <SettingsDialog page={name==='about'?'about':data.tab}/>
+ if(name==='settings'||name==='about')return <SettingsDialog page={name==='about'?'about':data.tab} expandModels={!!data?.pack}/>
  if(name==='locate'||name==='verifyPack')return <RelinkDialog verify={name==='verifyPack'}/>
  if(name==='conflict')return <ConflictDialog/>
  if(name==='duplicate')return <DuplicateDialog pack={data.pack}/>
@@ -234,6 +239,7 @@ function Dialogs(){
  if(name==='desk')return <LayoutDialog/>
  if(name==='keyboard')return <KeyboardDialog/>
  if(name==='conform')return <ConformDialog data={data}/>
+ if(name==='filmCheck')return <ShotZoom start={data.start} exit={close} issue={data.issue}/>
  if(name==='compare')return <CompareDialog data={data}/>
  if(name==='confirm')return <Modal title={data.title} footer={<Footer danger onOK={()=>{close();data.yes()}} ok={data.ok}/>}><p>{data.body}</p></Modal>
  return null

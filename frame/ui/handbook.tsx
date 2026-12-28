@@ -1,6 +1,7 @@
 import React,{useState,useLayoutEffect,useMemo,useRef} from 'react'
 import {Search,Download,Send,ArrowRight,ArrowLeft,Copy,Keyboard,BookOpenText,ChevronRight,CornerDownLeft,Settings,Plus,Clapperboard} from 'lucide-react'
 import data from '../assets/handbook.json'
+import {editSkill} from '../core/edit-skill'
 import {handbookText,type HandbookScope} from '../core/agent-handbook'
 import {Modal,Button,Icon,Empty} from './common'
 import {use,popup,close,copyText,state,set,toast} from './store'
@@ -17,10 +18,10 @@ export function Handbook(){
  const entry=pick?.r
  const pos=matches.indexOf(pick)
  const page=useRef<HTMLElement>(null)
- const [scope,share]=useState<HandbookScope>(),[message,say]=useState(''),[busy,wait]=useState(false)
+ const [scope,share]=useState<HandbookScope|'skill'>(),[message,say]=useState(''),[busy,wait]=useState(false)
  const preview=useRef<HTMLTextAreaElement>(null)
  const chapter=pick?pick.i+1:undefined
- const text=useMemo(()=>scope?handbookText(scope,chapter):'',[scope,chapter])
+ const text=useMemo(()=>scope==='skill'?editSkill:scope?handbookText(scope,chapter):'',[scope,chapter])
  useLayoutEffect(()=>{say('');if(preview.current)preview.current.scrollTop=0},[scope])
  const back=()=>share(undefined)
  const deliver=async(save:boolean)=>{
@@ -61,12 +62,12 @@ export function Handbook(){
   {scope&&<section className="book-share">
     <div className="between">
      <div className="seg" role="group" aria-label="选择发送内容">
-       {([['guide','剪辑指南'],['chapter','当前章节'],['all','完整手册']] as const).map(([key,title])=>
+       {([['guide','剪辑指南'],['skill','导演精剪 Skill'],['chapter','当前章节'],['all','完整手册']] as const).map(([key,title])=>
          <button type="button" key={key} disabled={busy||key==='chapter'&&!entry} aria-pressed={scope===key} className={scope===key?'selected':''} onClick={()=>share(key)}>{title}</button>)}
      </div>
      <span className="subtle">{text.length.toLocaleString()} 字符</span>
     </div>
-    <p>{scope==='guide'?'首次使用建议发这份指南。已连接帧序的 Agent 也可以直接用 zx_handbook 查阅。':scope==='chapter'?chapter+' · '+entry?.[1]:'含剪辑指南和全部 '+book.length+' 章。内容较长，建议保存为附件。'}</p>
+    <p>{scope==='skill'?'供外部 Agent 逐镜剪辑、校对字幕和复查成片。可直接复制或保存为 SKILL.md。连接和工程授权需单独开启。':scope==='guide'?'首次使用建议发这份指南。已连接帧序的 Agent 也可以直接用 zx_handbook 查阅。':scope==='chapter'?chapter+' · '+entry?.[1]:'含剪辑指南和全部 '+book.length+' 章。内容较长，建议保存为附件。'}</p>
     <textarea ref={preview} className="scroll" readOnly spellCheck={false} aria-label="发送内容预览" value={text}/>
     <p role="status">{message||'仅包含内置说明。复制或保存后由你发送，工程、素材、剧本和密钥都不会附带。'}</p>
   </section>}

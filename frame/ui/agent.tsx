@@ -125,8 +125,8 @@ function Assistant(){
    const scope=target==='所选画面'?'只处理选中画面，':''
    update({mode:'auto',prompt:method+'，'+scope+style+'。'+(prompt?'\n'+prompt:''),...(existing?{useCloud:false,requireService:false,sendVision:false,sendText:false,target:undefined,ratio:''}:{})})
  }
- const enableService=(on:boolean)=>update({useCloud:on,useAI:true,requireService:on,sendVision:false,sendText:false,ids:on&&!selected.length?p.media.filter(a=>primaryInput(a)&&!a.changed&&!a.offline).map(a=>a.id):spec.ids})
- const service=verify?'本机逐帧验版':remote?prefs.model:prefs.engine==='fast'||spec.useAI===false?'快速剪辑':'本机模型'
+ const enableService=(on:boolean)=>update({useCloud:on,reviewSource:false,useAI:true,requireService:on,sendVision:false,sendText:false,ids:on&&!selected.length?p.media.filter(a=>primaryInput(a)&&!a.changed&&!a.offline).map(a=>a.id):spec.ids})
+ const service=verify?'本机逐帧验版':remote?prefs.model:!prefs.modelReady||prefs.engine==='fast'||spec.useAI===false?'快速剪辑':'本机模型'
  const band=use('recutBand')
  const [ignored,normal]=useState<string>()
  const localCut=!verify&&!!lengthOf(s)&&(mode==='auto'||mode==='edit')&&((recutPrompt(spec.prompt)&&ignored!==spec.prompt)||!!band)
@@ -145,7 +145,7 @@ function Assistant(){
       }finally{W(false)}
       return
    }
-   const job:JobSpec={...spec,prompt:spec.prompt.trim(),ids:selected.map(a=>a.id),frame:clock.frame,selected:sel,language:prefs.language,
+   const job:JobSpec={...spec,captions:prefs.asrReady!==false&&spec.captions,prompt:spec.prompt.trim(),ids:selected.map(a=>a.id),frame:clock.frame,selected:sel,language:prefs.language,
     range:s.in!=null&&s.out!=null?[s.in,s.out]:undefined,export:!!spec.export}
    if(assets.length&&remote&&!job.ids.length){toast('请明确选择这次可发送的素材范围',true);return}
    if(remote&&!job.ids.length){toast('云端分析要求先指定素材');return}
@@ -163,7 +163,7 @@ function Assistant(){
    {connection.on&&<div className="jr-live"><span><Plug size={14}/> {connection.directOnly?'外部直剪':'外部已连接'} · {connection.ids.length} 份素材</span><button className="link" onClick={()=>popup('journal',{live:true})}>跟随进度</button>{activity&&<small className="ellipsis" role="status" title={activity}>{activity}</small>}</div>}
    {last&&<RecentJob t={last}/>}
    <div className="agent-top"><span className="row agent-model">{remote&&!localCut?<Cloud size={14}/>:<Cpu size={14}/>}
-     {localCut?'选区重剪':isAssemble&&!verify?<Select label="剪辑模型" value={remote?'remote':'local'} items={[['local',prefs.engine==='fast'||spec.useAI===false?'快速剪辑':'本机模型'],...(prefs.model&&prefs.url?[[ 'remote',prefs.model] as [string,string]]:[]),['config','配置模型服务…']]} onChange={v=>v==='config'?popup('settings',{tab:'agent'}):enableService(v==='remote')}/>:service}</span>
+     {localCut?'选区重剪':isAssemble&&!verify?<Select label="剪辑模型" value={remote?'remote':'local'} items={[['local',!prefs.modelReady||prefs.engine==='fast'||spec.useAI===false?'快速剪辑':'本机模型'],...(prefs.model&&prefs.url?[[ 'remote',prefs.model] as [string,string]]:[]),['config','配置模型服务…']]} onChange={v=>v==='config'?popup('settings',{tab:'agent'}):enableService(v==='remote')}/>:service}</span>
     <span className="grow"/><button className="muted" title="剪辑回放" onClick={()=>popup('journal')}>剪辑回放</button><button className="muted" title="外部 Agent 连接" onClick={()=>popup('external')}><Plug size={14}/>外部连接</button></div>
    <div className="prompt-box">
     <textarea aria-label="剪辑要求" maxLength={5000} placeholder={localCut?'告诉我这段怎么改，例如“节奏更紧凑”':placeholders[mode]} value={spec.prompt} onChange={e=>{normal(undefined);update({prompt:e.target.value})}} rows={4} onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter'&&!e.nativeEvent.isComposing)void go()}}/>
@@ -214,20 +214,21 @@ function Assistant(){
    {(mode==='talk'||mode==='auto'&&expanded)&&<div className="row tight ag-spoken"><button className="link" title="选中旁白录音与画面素材，按句子时码配画" onClick={()=>update({mode:'talk',captions:true,prompt:'按每句旁白配画面，完整保留配音，关闭画面原声，生成字幕。'})}>旁白配画</button><button className="link" title="使用未在时间线上出现的素材另建静音补镜轨" onClick={()=>update({mode:'auto',useCloud:false,prompt:lengthOf(s)?'给当前口播穿插空镜，每个 2.5 秒，原声不动。':'剪成一条口播，穿插空镜，每个 2.5 秒，加字幕。'})}>口播补镜</button></div>}
    {mode==='edit'&&!byWords&&<div className="row ag-examples"><button className="link" title="在当前播放头插入名字卡示例" onClick={()=>update({prompt:'在播放头加战术识别名字卡“林薇”，身份“前线指挥官”，持续 2.6 秒。'})}>加名字卡</button><button className="link" title="将对白统一为逐词点亮" onClick={()=>update({prompt:'把全片字幕换成金色逐词。'})}>换字幕样式</button><button className="link" title="填入按原话剪辑示例" onClick={()=>update({prompt:'剪掉第一次说的“原话”，压短超过 0.8 秒的停顿，保留 0.2 秒，重排字幕。'})}>按原话剪辑</button></div>}
    <div className="ag-checks">
-    {isAssemble&&<Switch checked={spec.captions} onChange={captions=>update({captions})}>识别字幕</Switch>}
+    {isAssemble&&(prefs.asrReady===false?<button className="link" onClick={()=>popup('settings',{tab:'agent',pack:'speech'})}>字幕识别 · 可选安装</button>:<Switch checked={spec.captions} onChange={captions=>update({captions})}>识别字幕</Switch>)}
     <Switch checked={spec.export} onChange={v=>update({export:v})}>导出成片</Switch>
     <button className="more-settings" aria-label="模型与任务选项" aria-expanded={advanced} onClick={()=>A(!advanced)}><SlidersHorizontal size={13}/>更多设置</button>
    </div>
    {remote&&<div className="service-content">
-    <div className="ag-checks"><Switch checked={spec.sendText} onChange={sendText=>update({sendText})}>附带转写片段</Switch><Switch disabled={!canSendImages(prefs.provider,prefs.model)} checked={spec.sendVision} onChange={sendVision=>update({sendVision})}>附带缩略图</Switch></div>
+    <div className="ag-checks"><Switch checked={spec.sendText} onChange={sendText=>update({sendText,...(!sendText&&!spec.sendVision?{reviewSource:false}:{})})}>附带转写片段</Switch><Switch disabled={!canSendImages(prefs.provider,prefs.model)} checked={spec.sendVision} onChange={sendVision=>update({sendVision,...(!sendVision&&!spec.sendText?{reviewSource:false}:{})})}>附带缩略图</Switch></div>
+    {(spec.sendText||spec.sendVision)&&<Switch checked={!!spec.reviewSource} onChange={reviewSource=>update({reviewSource})} title="仅从选中原片取样，与选材共用请求上限。不会发送合成画面、工程剧本或项目文件。">让模型复审选段</Switch>}
     <small className="ellipsis" title={prefs.url}>{prefs.url} · {selected.length} 份{!canSendImages(prefs.provider,prefs.model)?' · 仅文字':''}</small>
    </div>}
    {advanced&&<div className="extra-options">
     {remote&&<Switch checked={spec.requireService} onChange={requireService=>update({requireService})}>没有有效选材建议时停止</Switch>}
     {isAssemble&&<Switch checked={spec.autoFrame!==false} onChange={autoFrame=>update({autoFrame})}>改画幅时智能构图</Switch>}
-    <Switch title="只在本机估计人脸位置，检查画面裁切与字幕遮挡。检查模式只标记，无需联网。" checked={spec.faceCheck!==false} onChange={faceCheck=>update({faceCheck})}>检查人物构图与挡脸字幕</Switch>
+    {prefs.packs?.faces!==false&&<Switch title="只在本机估计人脸位置，检查画面裁切与字幕遮挡。检查模式只标记，无需联网。" checked={spec.faceCheck!==false} onChange={faceCheck=>update({faceCheck})}>检查人物构图与挡脸字幕</Switch>}
     {mode==='talk'&&<Switch checked={spec.tighter!==false} onChange={tighter=>update({tighter})}>收紧停顿</Switch>}
-    {prefs.engine!=='fast'&&!remote&&<Switch checked={spec.useAI!==false} onChange={useAI=>update({useAI})}>使用本地视觉模型</Switch>}
+    {prefs.modelReady&&prefs.engine!=='fast'&&!remote&&<Switch checked={spec.useAI!==false} onChange={useAI=>update({useAI})}>使用本地视觉模型</Switch>}
     {isAssemble&&<button className="link" onClick={()=>popup('settings',{tab:'agent'})}>管理模型与授权</button>}
     {spec.export&&<details className="agent-delivery"><summary>成片格式与附件</summary>
        <div className="ag-row"><span>主片</span><Select label="主片规格" className="grow" value={spec.movie||''} items={[[ '', '跟随指令'],...Object.entries(movies)]} onChange={v=>update({movie:v as JobSpec['movie']||undefined})}/></div>
@@ -248,10 +249,24 @@ function Assistant(){
   </div>
  </div>
 }
+import {directorTask,readingTask} from '../core/editorial-guides'
+import {ShotPanel} from './shot-panel'
 export function Audit(){
+
  const p=useProject(),s=active(p),report=use('report'),tasks=use('tasks'),[pending,W]=useState(false)
  const record=report?.sequence===s.id?report:tasks.flatMap(t=>t.result?.reports||t.result?.report||[]).find(r=>r?.sequence===s.id) as Report|undefined
  const [filter,F]=useState('all')
+ const busy=pending||tasks.some(t=>t.kind==='agent'&&running(t))
+ const improve=async(wordsOnly:boolean)=>{
+   if(busy||!lengthOf(s))return
+   W(true);clock.stop()
+   try{
+     const prompt=wordsOnly?readingTask:directorTask
+     const id=await run<string>('agent',{prompt,mode:'repair',ids:[],useCloud:false,useAI:!wordsOnly,faceCheck:true,
+       autoFrame:!wordsOnly,repairs:2,budget:6,export:false,readingOnly:wordsOnly})
+     if(id){set({progress:id});popup('tasks',{id})}
+   }finally{W(false)}
+ }
  const completed=record?.delivery?.snapshot?tasks.find(t=>t.result?.snapshot===record.delivery?.snapshot):undefined
  const issues=record?.issues.filter(r=>filter==='all'||r.kind===filter)||[]
  const check=async()=>{W(true);const v=await run<Report>('audit');if(v)set({report:v});W(false)}
@@ -265,6 +280,15 @@ export function Audit(){
  return <div className="panel-stack">
   <div className="mini-tools"><Button className="sub grow" icon={ListChecks} onClick={check} disabled={pending}>工程检查</Button><Button className="grow" icon={ScanSearch} onClick={()=>popup('compare')} disabled={!lengthOf(s)}>同帧对比</Button></div>
   <div className="scroll review">
+   {!!lengthOf(s)&&<>
+    <div className="film-start">
+     <Button icon={ScanEye} className="primary" disabled={busy} onClick={()=>improve(false)}>精剪复审</Button>
+     <Button icon={Captions} disabled={busy||!s.tracks.some(t=>t.type==='text'&&!t.hidden&&t.clips.some(c=>c.caption&&!c.hidden))} onClick={()=>improve(true)}>只修字幕</Button>
+     <small>整条时间线 · 本机处理 · 修订另存，保留原稿</small>
+    </div>
+    <ShotPanel key={s.id}/>
+
+   </>}
    {!record?<Empty icon={FileCheck2} title="检查当前时间线" action={<Button className="smol" onClick={full} disabled={!lengthOf(s)}>导出并复检成片</Button>}>定位空档、短镜头、字幕越界与音量问题。需要逐帧对照时，可以同时查看原片、历史版与当前画面。</Empty>:<>
    <div className="between"><strong>{record.issues.filter(q=>q.kind!=='info').length} 项需复核</strong><small>{version(record.revision)} · {when(record.date)}</small></div>
    {record.revision!==p.revision&&<button className="link" onClick={check}>工程已修改，重新检查</button>}
@@ -276,7 +300,7 @@ export function Audit(){
    {!issues.length&&<Empty icon={CheckCircle2} title="未发现此类问题"/>}
    {issues.slice(0,500).map((x,i)=><div className={'issue '+x.kind} key={i}>
     <button onClick={()=>locate(x)}><span><time>{tc(x.f,s.fps)}</time> {x.name}</span><p>{x.detail}</p></button>
-    <div className="row wrap">{x.panel==='deform'&&x.clip&&record.revision===p.revision&&<button className="link" onClick={()=>{locate(x);popup('deform',{id:x.clip,at:x.f})}}>检查网格</button>}{x.panel==='subject'&&x.clip&&record.revision===p.revision&&<button className="link" onClick={()=>{locate(x);popup('subject',{id:x.clip,at:x.f})}}>检查选区</button>}<button className="link" onClick={()=>{locate(x);popup('compare')}}>对照画面</button>
+    <div className="row wrap">{x.panel==='deform'&&x.clip&&record.revision===p.revision&&<button className="link" onClick={()=>{locate(x);popup('deform',{id:x.clip,at:x.f})}}>检查网格</button>}{x.panel==='subject'&&x.clip&&record.revision===p.revision&&<button className="link" onClick={()=>{locate(x);popup('subject',{id:x.clip,at:x.f})}}>检查选区</button>}{x.f>=0&&x.f<lengthOf(s)&&record.revision===p.revision&&<button className="link" onClick={()=>{clock.stop();locate(x);popup('filmCheck',{start:{which:0,center:x.f},issue:x.name+' · '+x.detail})}}>回看前后帧</button>}<button className="link" onClick={()=>{locate(x);popup('compare')}}>对照画面</button>
     <button className="link" onClick={()=>edit('添加审片标记',{op:'marker',frame:x.f,text:x.name+' · '+x.detail,kind:'warn'})}>添加标记</button></div>
    </div>)}
    </>}

@@ -1,3 +1,4 @@
+import {needPack} from './model-packs'
 import {frameBias} from '../core/pts'
 import path from 'node:path'
 import {soundSeek} from './audio-seek'
@@ -87,6 +88,7 @@ async function searchAgain(dir:string,a:Asset,o:Portrait,j:Work,gap:{ref:number;
  return {frame,key}
 }
 export async function infer(dir:string,a:Asset,o:Portrait,j:Work){
+ needPack('cutout')
  let best=await inferOnce(dir,a,o,j)
  if(!o.subject?.recover||!best.weak?.length)return best
  const rounds=o.subject.recover

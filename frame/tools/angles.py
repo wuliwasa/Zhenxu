@@ -9,7 +9,7 @@ import sys
 import base64
 import numpy as np
 
-ROOT=Path(sys.executable).resolve().parent
+from zx_models import model_file
 
 def send(n, data):
     payload=base64.b64encode(data.tobytes()).decode('ascii')
@@ -21,7 +21,7 @@ def voice():
     cfg.intra_op_num_threads=2
     cfg.inter_op_num_threads=1
     cfg.add_session_config_entry('session.intra_op.allow_spinning','0')
-    model=ROOT/'Lib/site-packages/faster_whisper/assets/silero_vad_v6.onnx'
+    model=model_file('speech','Lib/site-packages/faster_whisper/assets/silero_vad_v6.onnx')
     net=ort.InferenceSession(str(model),sess_options=cfg,providers=['CPUExecutionProvider'])
     h=np.zeros((1,1,128),dtype=np.float32)
     c=h.copy()
@@ -96,8 +96,10 @@ def motion(prev,now,mouth):
 def video(width,height):
     import cv2 as cv
     cv.setNumThreads(2)
-    # Model already included with local framing. No face embedding or identity.
-    net=cv.FaceDetectorYN.create(str(ROOT/'yunet/model.onnx'),'',(width,height),.60,.27,96)
+    # OpenCV's filename API cannot open some non-ASCII Windows directories.
+    # Read the small local model with Python and pass its bytes, never a URL.
+    weights=model_file('faces','yunet/model.onnx').read_bytes()
+    net=cv.FaceDetectorYN.create('onnx',weights,b'',(width,height),.60,.27,96)
     n=0
     cache=[]
     previous=None

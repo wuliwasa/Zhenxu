@@ -33,7 +33,7 @@ export function DirectionDialog(){
  const [which,H]=useState<'assist'|'chosen'|'all'>(spec.ids.length?'assist':assets.length?'chosen':'all')
  const [length,L]=useState(clamp(spec.target||durationOf(seed.prompt)||30,.1,7200))
  const [ratio,R]=useState(spec.ratio||'')
- const [captions,C]=useState(!!spec.captions),[model,M]=useState(spec.useAI!==false&&prefs.engine!=='fast')
+ const [captions,C]=useState(!!spec.captions&&prefs.asrReady!==false),[model,M]=useState(prefs.modelReady!==false&&spec.useAI!==false&&prefs.engine!=='fast')
  const [movie,V]=useState(!!spec.export)
  const [focus,F]=useState(0),[editing,E]=useState(false),[busy,W]=useState(false)
  const [warn,A]=useState(''),[summary,T]=useState<string[]>()
@@ -143,8 +143,8 @@ export function DirectionDialog(){
     </details>
     <label htmlFor="arc-order">选材和剪辑要求</label>
     <textarea id="arc-order" rows={6} value={body} onChange={e=>B(e.target.value)} placeholder="开头先用有动作的镜头，保留同期声。可用 → 加后续修改。"/>
-    <Switch disabled={prefs.engine==='fast'} checked={model} onChange={M}>本地视觉模型</Switch>
-    <Switch checked={captions} onChange={C}>识别字幕</Switch>
+    {prefs.modelReady&&<Switch disabled={prefs.engine==='fast'} checked={model} onChange={M}>本地视觉模型</Switch>}
+    {prefs.asrReady&&<Switch checked={captions} onChange={C}>识别字幕</Switch>}
     <Switch checked={movie} onChange={V}>导出成片</Switch>
     <p>随选材和画幅另建时间线。分镜表、完整拼接或旁白时间优先。可先带到助手核对交付格式。</p>
    </section>

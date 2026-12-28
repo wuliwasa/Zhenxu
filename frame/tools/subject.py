@@ -4,6 +4,7 @@ Stdin/stdout use length-bounded image payloads, or a raw mask stream for a job.
 """
 import os, sys, json, math, tempfile, base64, time
 from pathlib import Path
+from zx_models import model_file
 import numpy as np
 import cv2 as cv
 cv.setNumThreads(max(1,min(4,(os.cpu_count() or 4)//3)))
@@ -17,7 +18,7 @@ def open_model(file):
     args.add_session_config_entry('session.intra_op.allow_spinning','0')
     args.add_session_config_entry('session.inter_op.allow_spinning','0')
     args.log_severity_level=3
-    return ort.InferenceSession(str(Path(__file__).resolve().parent/'segment'/(file+'.onnx')),sess_options=args,providers=['CPUExecutionProvider'])
+    return ort.InferenceSession(str(model_file('cutout','segment/'+file+'.onnx')),sess_options=args,providers=['CPUExecutionProvider'])
 
 MEAN=np.float32([.485,.456,.406])
 STD=np.float32([.229,.224,.225])

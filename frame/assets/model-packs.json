@@ -1,0 +1,112 @@
+{
+  "speech": {
+    "label": "字幕识别",
+    "description": "Whisper small 和语音活动检测，生成逐词字幕、按原话剪辑",
+    "files": [
+      {
+        "name": "speech/model/model.bin",
+        "size": 483546902,
+        "sha256": "3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671"
+      },
+      {
+        "name": "speech/model/config.json",
+        "size": 2370,
+        "sha256": "b55496ac7940a7ae47d2c01eab40edfd8701feec1229d9cce3b40014383fb828"
+      },
+      {
+        "name": "speech/model/vocabulary.txt",
+        "size": 459861,
+        "sha256": "34ce3fe1c5041027b3f8d42912270993f986dbc4bb34cf27f951e34a1e453913"
+      },
+      {
+        "name": "speech/model/tokenizer.json",
+        "size": 2203239,
+        "sha256": "fb7b63191e9bb045082c79fd742a3106a12c99513ab30df4a0d47fa6cb6fd0ab"
+      },
+      {
+        "name": "speech/Lib/site-packages/faster_whisper/assets/silero_vad_v6.onnx",
+        "size": 1245151,
+        "sha256": "4cbf549b8326f60f80f2536d9eefeb450a9abe83365a098031c89719f1be17d2"
+      }
+    ]
+  },
+  "vision": {
+    "label": "视觉与语言",
+    "description": "Qwen3.5 4B，本机选镜、视觉复审、字幕翻译",
+    "files": [
+      {
+        "name": "vision/Qwen3.5-4B-Q4_K_M.gguf",
+        "size": 2740937888,
+        "sha256": "00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4"
+      },
+      {
+        "name": "vision/mmproj-F16.gguf",
+        "size": 672423616,
+        "sha256": "cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864"
+      }
+    ]
+  },
+  "faces": {
+    "label": "人脸位置",
+    "description": "检测挡脸字幕、面部裁切和短时遮挡",
+    "files": [
+      {
+        "name": "speech/yunet/model.onnx",
+        "size": 229738,
+        "sha256": "ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0"
+      }
+    ]
+  },
+  "cutout": {
+    "label": "人像与物体",
+    "description": "人像抠像、物体选区与跟踪",
+    "files": [
+      {
+        "name": "speech/portrait/model.onnx",
+        "size": 25888640,
+        "sha256": "07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9"
+      },
+      {
+        "name": "speech/segment/vision_encoder.onnx",
+        "size": 354238,
+        "sha256": "4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c"
+      },
+      {
+        "name": "speech/segment/vision_encoder.onnx_data",
+        "size": 134084864,
+        "sha256": "e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc"
+      },
+      {
+        "name": "speech/segment/prompt_encoder_mask_decoder.onnx",
+        "size": 213114,
+        "sha256": "874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf"
+      },
+      {
+        "name": "speech/segment/prompt_encoder_mask_decoder.onnx_data",
+        "size": 20958208,
+        "sha256": "e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47"
+      }
+    ]
+  },
+  "audio": {
+    "label": "声音分离",
+    "description": "人声增强、音源分离与降噪",
+    "files": [
+      {
+        "name": "speech/isolation/htdemucs.onnx",
+        "size": 168683222,
+        "sha256": "abaac48bc8fd55fa672268c8f13228b9b00f52f0c4cd10945048982eca4643bc"
+      },
+      {
+        "name": "speech/isolation/dpdfnet2_48khz_hr.onnx",
+        "size": 10493337,
+        "sha256": "7f0575a5cec0ba4ffd8f8bd657e06d007e4ccdd955d76faab922b9d3291dc14b"
+      },
+      {
+        "name": "speech/isolation/dpdfnet8_48khz_hr.onnx",
+        "size": 14857107,
+        "sha256": "7b3afbb260a08fe9af3d16e3bda992971be1e7e951d1dee7c2d235f5c43f5631"
+      }
+    ]
+  }
+}

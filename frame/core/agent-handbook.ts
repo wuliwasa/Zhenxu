@@ -1,4 +1,5 @@
 import book from '../assets/handbook.json'
+import {deskGuide} from './editorial-guides'
 import {version} from '../package.json'
 
 type Entry=[string,string,string,[string,string][],string[]?]
@@ -11,13 +12,19 @@ const guide=`## 开始剪辑前
 - 先确认任务是审片、局部修改还是完整剪辑。核对目标观众、时长、画幅、必留对白与交付项。只审片时不写工程。手册里的界面功能不一定有对应接口，按当前工具提供的参数执行。
 - 通过帧序 MCP 的 zx_handbook 查目录，用 {"query":"冲击波"} 搜章节，再用 {"chapter":18} 读正文。没有连接工程也能查。若工具不可用，先说明缺少的连接，不能仅凭读过手册就宣称已操作软件。
 - 收到带 ticket 的局部重剪邀请时，只用 zx_recut 读取邀请和提交选区方案。先仅传 ticket，核对返回的范围、素材和可用操作。按时间线的整数帧提交一次 ticket 和 changes。每项含 kind、id、from、to，起点计入，终点不计入。等待用户在帧序里对比采用。不要直接写工程、运行整片任务或导出。邀请失效时请用户重新复制。
-- 常规任务开工先读 zx_status，核实 project、sequence、revision、fps、frames、allowed 和 access。只用本次获准的素材和工具。缺权限时说明缺哪项。禁止绕过连接读取本地文件、密钥或擅自向云端发素材。直剪时不要转交 zx_plan 或 zx_agent。
+- 常规任务开工先读 zx_status，核实 project、sequence、revision、fps、frames、allowed 和 access。只用本次获准的素材和工具。models 列出可用的本机模型，与授权分开。models.speech 为 false 时跳过新转写，改查现有的字幕与 words 记录，标注没有原声依据的疑点。不要下载模型或另换云端。缺权限时说明缺哪项。禁止绕过连接读取本地文件、密钥或擅自向云端发素材。直剪时不要转交 zx_plan 或 zx_agent。
 
 ## 看素材，做剪辑判断
 
-1. 用 zx_media、zx_timeline 看完各页，按 next 翻页。获准后用 zx_script 查剧本，用 zx_contact 取样、zx_frame 看关键帧。用 zx_transcribe 转写，zx_job 等待完成，zx_search 的 words 模式查原声时间。按实际原声校准人名、漏词和对白起止。
+1. 用 zx_media、zx_timeline 看完各页，按 next 翻页。获准后用 zx_script 查剧本，用 zx_contact 取样、zx_frame 看关键帧。有字幕识别包且有需要时用 zx_transcribe 转写，zx_job 等待完成，zx_search 的 words 模式查原声时间。按实际原声校准人名、漏词和对白起止。
 2. 按叙事和动作选景别。剧情先理清因果、视线和动作方向，口播保留完整语义和自然呼吸，混剪按段落建立节奏变化。别按文件名等长拼接。缺画面或听不清的地方留作复核。
 3. 先剪主画面和原声，再分轨加反应镜头、细节、字幕、名字卡、配乐和特效。需要叠层时先查 zx_styles 的 accents，用 accent 做局部特写、分屏或留影。让特效对准真实动作帧。保持对白清楚，避免叠层重复出声。查原片硬字幕，防止重叠或重复烧录。
+
+## 导演精剪与复审
+
+${deskGuide}
+
+粗剪后用 zx_audit 检查字幕断句、连续位置、闪空和变速。允许看完整时间线、画面和文字时，用 zx_screen，传本次 project、sequence、revision。按 next 翻页取 shots，对照每镜合成画面、同秒字幕和字卡。pictures=false 可先看文字清单。发现遮挡或动作突变时，传 center 为疑点帧号查看前后各四帧，用 zx_frame 看清细节。多镜并列只为审片，不能替代成片回看。对照原片后再决定是否改剪，无法判断的镜头给出明确帧号。提交后读取新版本再核同一位置，只有已获授权的范围才能继续。
 
 ## 安全提交和交付
 

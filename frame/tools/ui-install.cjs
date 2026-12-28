@@ -13,7 +13,9 @@ module.exports=async({w,app,assert,invoke,click,shot,bundle,size})=>{
     await shot('install')
     assert.equal(check.state,'done')
     assert.equal(check.result.bad,0)
-    assert(check.result.bytes>4e9)
+    const prefs=(await invoke('initial')).prefs
+    assert(prefs.lite?check.result.bytes>5e8&&check.result.bytes<2e9:check.result.bytes>4e9)
+    if(!prefs.lite)assert(prefs.modelReady&&prefs.asrReady)
     done=true;break
    }
    await w.waitForTimeout(130)

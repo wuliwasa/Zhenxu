@@ -89,19 +89,43 @@ export function srt(s:Sequence,lo=0,hi=Infinity){
   if(!captions.length)return ''
   return '\uFEFF'+captions.map((c,i)=>`${i+1}\r\n${stamp((Math.max(c.start,lo)-lo)/s.fps)} --> ${stamp((Math.min(end(c),hi)-lo)/s.fps)}\r\n${c.text?.trim()}\r\n`).join('\r\n')
 }
+import {boundaryCost,closing} from './phrasing'
+/** Keep the word clock intact. Score possible breaks near a full line using
+ * pauses, phrase boundaries and the remaining words before the next stop. */
 export function capLines(words:Word[],maxCells=16,maxDuration=4.5,timed=false):CaptionLine[]{
   const out:CaptionLine[]=[]
-  let parts:Word[]=[]
-  let start=0,prev=0,text=''
-  const finish=()=>{if(text.trim())out.push({s:start,e:Math.max(start+.08,prev),t:text.trim(),...(timed?{parts}:{})});text='';parts=[]}
-  for(const word of words){
-    if(text&&(word.s-prev>.65||word.e-start>maxDuration||cells(text+word.t)>maxCells))finish()
-    if(!text)start=word.s
-    if(timed)parts.push(word)
-    text+=word.t;prev=word.e
-    if(/[。！？!?]$/.test(text)||(/[.，,；]$/.test(text)&&cells(text)>maxCells*.48))finish()
+  for(let i=0;i<words.length;){
+    const start=words[i].s
+    let j=i,text='',weight=0
+    while(j<words.length){
+      const item=words[j],total=weight+cells(item.t)
+      if(j>i&&(item.s-words[j-1].e>.65||item.e-start>maxDuration||total>maxCells||j-i>=96))break
+      text+=item.t;weight=total;j++
+      if(closing.test(text)||/[.]$/.test(text)&&weight>maxCells*.48)break
+    }
+    if(j<words.length&&!closing.test(text)&&words[j].s-words[j-1].e<=.65&&j>i+1&&/[\u3400-\u9fff]/u.test(text)){
+      let after='',best=Infinity,boundary=j
+      for(let z=j;z<words.length&&z<j+8;z++){
+        if(words[z].s-words[z-1].e>.65)break
+        after+=words[z].t
+        if(closing.test(after)||after.length>=10)break
+      }
+      let left=text,right=after
+      for(let k=j;k>i;k--){
+        const extent=cells(left),remain=cells(right)
+        const quality=boundaryCost(left,right,words[k].s-words[k-1].e)
+          +Math.max(0,weight-extent)*.36+(remain<3?6:0)+(extent<3?9:0)
+          +(words[k-1].e-start<.65?3:0)
+        if(quality<best){best=quality;boundary=k}
+        const t=words[k-1].t
+        left=left.slice(0,left.length-t.length);right=t+right
+        if(cells(left)<weight*.32)break
+      }
+      j=boundary;text=words.slice(i,j).map(w=>w.t).join('')
+    }
+    if(text.trim())out.push({s:start,e:Math.max(start+.08,words[j-1].e),t:text.trim(),...(timed?{parts:words.slice(i,j)}:{})})
+    i=j
   }
-  finish()
   for(let i=0;i<out.length;i++){const r=out[i];r.e=Math.min(out[i+1]?.s??Infinity,Math.max(r.s+.65,r.e+.08));if(r.e<=r.s)r.e=r.s+.1}
   return out
 }

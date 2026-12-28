@@ -8,7 +8,7 @@ try{
  prepare()
  atFrame('node_modules/typescript/bin/tsc','--noEmit')
  atFrame('tools/fixtures.cjs','--quick',...(models?['--speech']:[]))
- atFrame('tools/test.cjs','study','lesson','panels','gesture','gestures','marquee','recut-selection','delivery')
+ atFrame('tools/test.cjs','study','lesson','panels','gesture','gestures','marquee','recut-selection','delivery','editorial')
  atFrame('tools/cli-check.cjs',scope)
  if(models)atFrame('tools/test.cjs','agent','recut')
  if(process.argv.includes('--ui')){

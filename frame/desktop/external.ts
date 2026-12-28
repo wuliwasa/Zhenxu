@@ -1,4 +1,5 @@
 
+import {installedPacks} from './model-packs'
 import {openFonts} from '../core/fonts'
 import {createServer,Server} from 'node:net'
 import {randomBytes} from 'node:crypto'
@@ -186,7 +187,7 @@ export class External {
          if(cmd!=='job')this.event(title+' · 完成',{project:project.id,action:cmd,...(cmd==='frame'&&typeof args.asset==='string'&&perm.ids.includes(args.asset)?{asset:args.asset}:{})})
          if(perm.edit)await recorder.keep(this.projects.journal,project,cmd,args,out).catch(e=>log('外部操作留存',e))
       }
-      if(['script','media','search','timeline','frame','contact','output','report','job','audit','simulate','recut'].includes(cmd))assert(perm===this.permission,'授权已撤销')
+      if(['script','media','search','timeline','frame','contact','screen','output','report','job','audit','simulate','recut'].includes(cmd))assert(perm===this.permission,'授权已撤销')
       return out
     }catch(e){
        if(this.permission===perm&&cmd!=='job')this.event(title+' · 未完成')
@@ -232,10 +233,10 @@ export class External {
     const access=()=>{
       const cut=all&&perm.edit&&perm.export&&perm.words?cutSources(p):null
       const copy=!!cut&&!cut.missing.size&&cut.used.every(a=>selected.has(a.id)&&!a.offline&&!a.changed)
-      return {timeline:all,audit:all,simulate:all&&perm.edit,export:all&&perm.export,editable:copy,
+      return {timeline:all,audit:all,screen:all&&perm.words&&perm.frames,simulate:all&&perm.edit,export:all&&perm.export,editable:copy,
          defaultEditable:!!(perm.directOnly&&perm.edit&&perm.words&&perm.export),delegate:!!(!perm.directOnly&&all&&perm.edit&&perm.words)}
     }
-    const summarize=()=>({preferred:'direct',access:access(),recording:!!this.projects.journal?.enabled,project:p.id,revision:p.revision,sequence:s.id,w:s.w,h:s.h,fps:s.fps,frames:lengthOf(s),allowed:perm,tracks:s.tracks.map(t=>({id:t.id,type:t.type,cam:t.cam,locked:t.locked,muted:t.muted,hidden:t.hidden,count:t.clips.filter(visible).length,...(t.clips.every(visible)?{name:perm.words?t.name:undefined,mix:t.mix,db:t.db,automation:!!t.automation}:{} )}))})
+    const summarize=()=>({preferred:'direct',models:installedPacks(),access:access(),recording:!!this.projects.journal?.enabled,project:p.id,revision:p.revision,sequence:s.id,w:s.w,h:s.h,fps:s.fps,frames:lengthOf(s),allowed:perm,tracks:s.tracks.map(t=>({id:t.id,type:t.type,cam:t.cam,locked:t.locked,muted:t.muted,hidden:t.hidden,count:t.clips.filter(visible).length,...(t.clips.every(visible)?{name:perm.words?t.name:undefined,mix:t.mix,db:t.db,automation:!!t.automation}:{} )}))})
     if(this.recuts?.guarded&&['edit','agent','undo','export','note','conform'].includes(cmd))throw Error('正在等待局部重剪验收。请使用 zx_recut，或让用户关闭重剪窗口后继续。')
     switch(cmd){
       case 'recut':{
@@ -301,6 +302,15 @@ export class External {
         return {mimeType:'image/jpeg',data:buf.toString('base64')}
       }
       case 'contact':return readImage(async signal=>(await import('./contact')).contacts(media,args.samples,signal))
+      case 'screen':{
+        assert(perm.words&&perm.frames&&all,'逐镜审片需要授权整条时间线、文字和画面')
+        const revision=p.revision
+        assert(args.project===p.id&&args.sequence===s.id&&args.revision===revision,'请先读取当前工程、时间线和版本')
+        const result=await readImage(async signal=>(await import('./screen')).screen(p,s,args,signal))
+        const now=this.projects.require()
+        assert(now.revision===revision&&active(now).id===s.id,'审片期间时间线变化，请重新读取状态')
+        return result
+      }
       case 'transcribe':{
         assert(perm.words,'请先授权文字与对白')
         assert(Array.isArray(args.ids)&&args.ids.length>=1&&args.ids.length<=32,'请选择 1 至 32 份音视频')

@@ -119,7 +119,7 @@ export function Home(){
       <Icon icon={MoreHorizontal} title="工程操作" onClick={e=>actions(e,recentOps(r))}/>
     </article>)}</div>}
    </div></div>
-   <footer className="home-foot"><ShieldCheck size={14}/> 本地工作区<span className="dotmark"/> <button onClick={()=>run('folder',{type:'base'})} title="打开工程目录">{prefs.directory}</button><span className="grow"/>{recents.length>0&&<><button title="创建《拾光》独立工程副本" onClick={()=>begin()} disabled={study}>{study?'正在准备…':'打开示例'}</button><span className="dotmark"/></>}<button title="使用手册  Shift F1" onClick={()=>popup('handbook')}>使用手册</button><span className="dotmark"/><span>{prefs.modelReady?'视觉模型就绪':'视觉模型未就绪'}</span><span className="dotmark"/><span>{prefs.asrReady?'语音识别就绪':'语音识别未就绪'}</span><span className="ver">v{prefs.version}</span></footer>
+   <footer className="home-foot"><ShieldCheck size={14}/> 本地工作区<span className="dotmark"/> <button onClick={()=>run('folder',{type:'base'})} title="打开工程目录">{prefs.directory}</button><span className="grow"/>{recents.length>0&&<><button title="创建《拾光》独立工程副本" onClick={()=>begin()} disabled={study}>{study?'正在准备…':'打开示例'}</button><span className="dotmark"/></>}<button title="使用手册  Shift F1" onClick={()=>popup('handbook')}>使用手册</button><span className="dotmark"/>{prefs.lite?<button title="管理本机模型" onClick={()=>popup('settings',{tab:'agent',pack:true})}>轻量版 · 可选模型 {Object.values(prefs.packs||{}).filter(Boolean).length}/5</button>:<><span>{prefs.modelReady?'视觉模型就绪':'视觉模型未就绪'}</span><span className="dotmark"/><span>{prefs.asrReady?'语音识别就绪':'语音识别未就绪'}</span></>}<span className="ver">v{prefs.version}</span></footer>
  </main>
 }
 export function Create({kind}:{kind:'create'|'sequence'|'newseq'}){

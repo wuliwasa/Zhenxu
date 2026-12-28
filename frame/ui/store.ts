@@ -18,7 +18,7 @@ export type Workspace='edit'|'fx'|'color'|'mix'
 export type Left='media'|'music'|'impact'|'search'|'captions'|'script'|'markers'
 export type Right='inspector'|'agent'|'review'
 import {joinSnapshot} from '../core/transaction'
-export type Popup='recut'|'journal'|'returnHome'|'register'|'arc'|'beatmap'|'voicecut'|'letters'|'pace'|'isolation'|'world'|'orders'|'deform'|'spectral'|'subject'|'conform'|'trackList'|'spatial'|'desk'|'display'|'templates'|'regions'|'handbook'|'scenes'|'steady'|'sourceDesk'|'graph'|'art'|'precision'|'control'|'keyer'|'sample'|'rack'|'batch'|'signoff'|'roto'|'rig'|'voice'|'automation'|'channels'|'pin'|'commands'|'conflict'|'psd'|'cueSheet'|'translate'|'typography'|'portrait'|'trackMatte'|'align'|'locate'|'verifyPack'|'create'|'project'|'sequence'|'newseq'|'duplicate'|'settings'|'export'|'compare'|'tasks'|'history'|'keyboard'|'external'|'marker'|'confirm'|'watch'|'proof'|'tracking'|'retime'|'attributes'|'imageSequence'|'handoff'|'exchange'|'rhythm'|'figure'|'compound'|'board'|'paper'|'poly'|'transcript'|'go'|'rename'|'speech'|'asset'|'about'
+export type Popup='filmCheck'|'recut'|'journal'|'returnHome'|'register'|'arc'|'beatmap'|'voicecut'|'letters'|'pace'|'isolation'|'world'|'orders'|'deform'|'spectral'|'subject'|'conform'|'trackList'|'spatial'|'desk'|'display'|'templates'|'regions'|'handbook'|'scenes'|'steady'|'sourceDesk'|'graph'|'art'|'precision'|'control'|'keyer'|'sample'|'rack'|'batch'|'signoff'|'roto'|'rig'|'voice'|'automation'|'channels'|'pin'|'commands'|'conflict'|'psd'|'cueSheet'|'translate'|'typography'|'portrait'|'trackMatte'|'align'|'locate'|'verifyPack'|'create'|'project'|'sequence'|'newseq'|'duplicate'|'settings'|'export'|'compare'|'tasks'|'history'|'keyboard'|'external'|'marker'|'confirm'|'watch'|'proof'|'tracking'|'retime'|'attributes'|'imageSequence'|'handoff'|'exchange'|'rhythm'|'figure'|'compound'|'board'|'paper'|'poly'|'transcript'|'go'|'rename'|'speech'|'asset'|'about'
 export type Action={label:string;run:()=>void;keys?:string;disabled?:boolean;danger?:boolean;sep?:boolean}
 const pointerChoice=():import('../core/gestures').StyleMode=>{
   try{const mode=localStorage.getItem('zx:pointer');if(mode==='off'||mode==='one')return mode}catch{}
@@ -239,6 +239,8 @@ export async function start(){
     }else if(e==='max')set({max:v})
     else if(e==='external')set({external:v})
     else if(e==='connection')set({access:v})
+    else if(e==='model-capabilities')set({prefs:{...state.prefs,...v}})
+    else if(e==='model-progress')document.dispatchEvent(new CustomEvent('zx-model-progress',{detail:v}))
     else if(e==='service-trust')set({serviceTrust:!!v})
     else if(e==='warning')toast(v,true)
     else if(e==='task'){

@@ -5,9 +5,12 @@ os.environ["HF_HUB_OFFLINE"]="1"
 os.environ["HF_HUB_DISABLE_TELEMETRY"]="1"
 os.environ["TOKENIZERS_PARALLELISM"]="false"
 os.environ["OMP_NUM_THREADS"]="4"
-from faster_whisper import WhisperModel
+from faster_whisper import WhisperModel, vad
+from zx_models import model_file
 from opencc import OpenCC
-home=pathlib.Path(sys.executable).parent
+home=model_file("speech","model/model.bin").parent
+vad_assets=model_file("speech","Lib/site-packages/faster_whisper/assets/silero_vad_v6.onnx").parent
+vad.get_assets_path=lambda: str(vad_assets)
 HZ=16000
 def send(**kwargs):
     print(json.dumps(kwargs,ensure_ascii=True,separators=(",",":")),flush=True)
@@ -16,7 +19,7 @@ def main():
     lang=sys.argv[2]
     base,first,chunk,overlap=map(int,sys.argv[3:7])
     send(step="正在加载本地语音模型")
-    model=WhisperModel(str(home/"model"),device="cpu",compute_type="int8",cpu_threads=min(8,max(2,(os.cpu_count() or 4)//2)),local_files_only=True)
+    model=WhisperModel(str(home),device="cpu",compute_type="int8",cpu_threads=min(8,max(2,(os.cpu_count() or 4)//2)),local_files_only=True)
     import numpy as np
     samples=os.stat(source).st_size//2
     if not samples:

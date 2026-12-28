@@ -56,6 +56,20 @@ async function run(){
  assert.equal(lengthOf(active(repo.require())),0)
  const save=await go('edit',{...base(),reason:'接上第二个镜头，加入字幕和环境音',ops})
  assert.equal(save.revision,3)
+ const page=await go('screen',{...base(),limit:1,pictures:false})
+ assert.equal(page.next,1);assert.equal(page.shots[0].lines[0].text,'校对台 A');assert(!page.preview)
+ const seam=await go('screen',{...base(),center:42})
+ assert.equal(seam.preview.mimeType,'image/jpeg');assert.deepEqual(seam.samples,[38,39,40,41,42,43,44,45,46])
+ assert.equal(seam.shots.length,2);assert.equal(repo.require().revision,3)
+ await assert.rejects(go('screen',{...base(),revision:1}),/版本/)
+ permission.frames=false
+ await assert.rejects(go('screen',base()),/授权/)
+ permission.frames=true;permission.words=false
+ await assert.rejects(go('screen',base()),/授权/)
+ permission.words=true
+ const previous=permission.ids;permission.ids=[assets[0].id]
+ await assert.rejects(go('screen',base()),/授权/)
+ permission.ids=previous
  const log=await lib.detail(save.record)
  assert.equal(log.steps.length,5);assert.equal(log.card.source,'direct')
  assert.equal(log.card.after,save.revision);assert.equal(log.steps.at(-1)?.revision,save.revision)

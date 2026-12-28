@@ -6,9 +6,11 @@ const bench=path.resolve('../bench'), screen=path.join(bench,'UI'),fixtures=path
 fs.mkdirSync(fixtures,{recursive:true})
 const assets=fs.readdirSync(fixtures).sort().map(f=>path.join(fixtures,f))
 fs.mkdirSync(screen,{recursive:true})
-const bundle=process.env.ZX_PACKED==='1'?path.resolve('../release/帧序'):null
+// Use the installer acceptance directory for distribution checks. Never point
+// the test harness at an existing user's program, projects or preferences.
+const bundle=process.env.ZX_PACKED==='1'?path.join(bench,'帧序安装验收','已安装',process.env.ZX_LIGHT_QA==='1'?'帧序轻量版':'帧序'):null
 const scope=bundle||path.join(bench,mode==='multilayer'&&args.includes('repeat')?'窗口multilayer连续复测':'窗口'+mode+Date.now())
-const env={...process.env,ZX_WORKSPACE:scope,ZX_DESKTOP_TEST:'1'}
+const env={...process.env,ZX_WORKSPACE:scope,ZX_DESKTOP_TEST:'1',ZX_TEST_LITE:mode==='lite'?'1':'0'}
 delete env.ELECTRON_RUN_AS_NODE
 let app,w
 async function size(width,height){

@@ -6,10 +6,11 @@ import {randomBytes} from 'node:crypto'
 import {ChildProcess,spawn} from 'node:child_process'
 import {cfg,Serial,exists,children,sleep,log,abortError,reportError,makeTemp,discardTemp} from '../desktop/system'
 import {type Chat,serviceReply,endpoint} from './services'
+import {modelFile} from '../desktop/model-packs'
 export {type Chat,endpoint}
 export type Timing={call:number;elapsed:number;promptMs:number;predictMs:number;prompt:number;predicted:number;stop:string}
-export type Client = {selections?:number;observed?:(request:import('../core/journal').ModelUse)=>void;timing?:(v:Timing)=>void;remote?:Chat;maxCalls:number;calls:number;signal:AbortSignal;note:(log:string)=>void;usage?:(count:number)=>void}
-export function modelFiles(){return {exe:path.join(cfg.infer,'llama-server.exe'),model:path.join(cfg.vision,'Qwen3.5-4B-Q4_K_M.gguf'),mm:path.join(cfg.vision,'mmproj-F16.gguf')}}
+export type Client = {reviewUsed?:number;selections?:number;observed?:(request:import('../core/journal').ModelUse)=>void;timing?:(v:Timing)=>void;remote?:Chat;maxCalls:number;calls:number;signal:AbortSignal;note:(log:string)=>void;usage?:(count:number)=>void}
+export function modelFiles(){return {exe:path.join(cfg.infer,'llama-server.exe'),model:modelFile('vision',0),mm:modelFile('vision',1)}}
 export async function available(){
   const {exe,model,mm}=modelFiles()
   const size=async(file:string)=>(await f.stat(file).catch(()=>({size:0}))).size

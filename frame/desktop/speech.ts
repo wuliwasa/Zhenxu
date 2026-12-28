@@ -9,8 +9,9 @@ import {cfg,ff,run,atomic,mediaDir,Serial,readJson,makeTemp,discardTemp,progress
 import {mediaFile,Media,inputArgs} from './media'
 import {Projects,checkAssets} from './projects'
 import {Job} from './jobs'
+import {modelFile,needPack} from './model-packs'
 const recognition = new Serial()
-export const asrTools=()=>({python:path.join(cfg.speech,'python.exe'),script:path.join(cfg.speech,'speech.py'),model:path.join(cfg.speech,'model','model.bin')})
+export const asrTools=()=>({python:path.join(cfg.speech,'python.exe'),script:path.join(cfg.speech,'speech.py'),model:modelFile('speech')})
 type Progress=(pct:number,step:string)=>void
 export async function transcript(a:Asset,language:string,signal:AbortSignal,on:Progress,force=false){
   if(!a.audio)throw Error('素材不含音频')
@@ -26,8 +27,8 @@ export async function transcript(a:Asset,language:string,signal:AbortSignal,on:P
     await check()
     const old=await readJson<Transcript|null>(file,null)
     if(!force&&old&&old.words&&(old.language===language||language==='auto'))return old
-    const {python,script,model}=asrTools()
-    if(!await f.access(model).then(()=>true,()=>false))throw Error('未安装本机语音模型。源码版请在仓库根目录运行 npm run setup -- --python，完成后重新启动。安装版请核验安装文件。')
+    needPack('speech')
+    const {python,script}=asrTools()
     const temp=await makeTemp()
     const chunk=180,overlap=2
     const checkpoint=path.join(mediaDir(a.hash),'识别进度-'+language+'.json')

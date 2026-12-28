@@ -6,6 +6,8 @@ import {Sight} from '../desktop/sight'
 import {type Job} from '../desktop/jobs'
 import {log} from '../desktop/system'
 import {type Goal} from './intents'
+import {hasPack} from '../desktop/model-packs'
+import {faceBreaks} from './roll-review'
 
 type Adjusted=Map<Clip,Attention[]>
 const newCuts=new Set(['talk','story','shorts','mix'])
@@ -17,9 +19,13 @@ export async function inspectSight(p:Project,list:Sequence[],goal:Goal,job:Job,n
  const media=new Map(p.media.map(a=>[a.id,a]))
  const noMoveText=fixedText(goal.prompt)
  const noReframe=/不(?:要)?(?:重构图|移动|改动画面|改画面|动画面|处理画面|跟随)|原样|保持构图|居中裁切|中心裁切|不裁切/.test(goal.prompt)
+ if(!hasPack('faces')){
+    notes.push('未安装人脸位置包，未检查挡脸与面部裁切。字幕边界与时间线仍在本机检查。')
+    return
+ }
  const writable=reviewRounds(goal)>0
  const changeText=writable&&!noMoveText&&(auto||['repair','subtitles'].includes(mode))
- const changesAllowed=goal.autoFrame!==false&&!noReframe
+ const changesAllowed=!goal.readingOnly&&goal.autoFrame!==false&&!noReframe
  const eye=new Sight(job)
  try{
  for(const [i,s] of list.entries()){
@@ -31,7 +37,7 @@ export async function inspectSight(p:Project,list:Sequence[],goal:Goal,job:Job,n
      const a=media.get(c.asset||'')
      if(!simpleVisual(c)||!a||a.offline||a.changed||a.figure||a.layer||a.kind==='audio')return []
      const reframe=adjusted.has(c),covered=c.fit==='cover'&&frameBox(s,c,a).window<.9
-     if(!reframe&&!hasCaps&&!covered)return []
+     if(!reframe&&!hasCaps&&!covered&&mode!=='repair'&&mode!=='audit')return []
      if(mode==='edit'&&!reframe)return []
      return [{c,t,a,reframe,covered}]
    })).sort((a,b)=>a.c.start-b.c.start)
@@ -46,13 +52,14 @@ export async function inspectSight(p:Project,list:Sequence[],goal:Goal,job:Job,n
      const {c,t,a,reframe,covered}=items[index]
      job.update(.671+.033*(i+r/count)/list.length,`本机检查裁切与字幕位置 · ${r+1} / ${count}`)
      const cap=Math.max(3,Math.min(180,Math.floor(1460/count)))
-     const points=await eye.inspect(s,c,a,cap,reframe||covered?4:2).catch(e=>{job.check();log('人脸位置',e);return []})
+     const points=await eye.inspect(s,c,a,cap,reframe||covered||mode==='repair'||mode==='audit'||c.len>=s.fps*3?6:3).catch(e=>{job.check();log('人脸位置',e);return []})
      if(!points.length){skipped++;continue}
      worked++
      frames+=points.length
      matching+=points.filter(v=>v.boxes.some(b=>b[4]>=.72)).length
      if(!points.some(v=>v.boxes.length))continue
      const overlap=pictures.some(tr=>tr!==t&&tr.clips.some(x=>!x.adjustment&&!x.hidden&&x.start<end(c)&&end(x)>c.start))
+     if(!overlap&&a.kind==='video')issues.push(...faceBreaks(c,s.fps,points))
      if(covered||reframe){
        const possible=writable&&(!restrict||restrict.has(c.id))&&changesAllowed&&!t.locked&&!c.locked&&!c.group&&!overlap&&!s.marks.some(m=>m.frame>=c.start&&m.frame<end(c))&&(reframe||mode==='repair'&&canReframe(c))
        const result=protectFaces(s,c,a,points,/固定取景|固定构图/.test(goal.prompt),adjusted.get(c))

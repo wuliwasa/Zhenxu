@@ -10,10 +10,10 @@
 
 ## 第一次打开
 
-使用 **Windows 10/11 x64** 和 **[Node.js 24 x64](https://nodejs.org/)**。这里提供的是帧序 1.24.0 源码，包含可编辑示例和启动脚本。电脑不需要预装帧序。
+使用 **Windows 10/11 x64** 和 **[Node.js 24 x64](https://nodejs.org/)**。这里提供的是帧序 1.25.0 源码，包含可编辑示例和启动脚本。电脑不需要预装帧序。
 
 1. 在 GitHub 点 **Code → Download ZIP**，解压到可写的短路径，例如 `D:\Code\Zhenxu`。也可用 GitHub Desktop 克隆本仓库。
-2. 双击 **一键启动.cmd**，等依赖下载和编译结束。首次需要联网获取 npm 依赖、Electron、FFmpeg、内置 Python 媒体运行库和轻量人脸检测文件。请保留终端窗口直到退出程序。
+2. 双击 **一键启动.cmd**，等依赖下载和编译结束。首次需要联网获取 npm 依赖、Electron、FFmpeg、内置 Python 媒体运行库。请保留终端窗口直到退出程序。
 3. 首页点 **打开示例**。试着在《拾光》的时间线上拖动播放头，点选一个镜头，再按空格键预览。工程内关窗会回到首页。
 
 开发者可以在终端启动。
@@ -23,6 +23,12 @@ git clone https://github.com/wuliwasa/Zhenxu.git
 cd Zhenxu
 npm.cmd start
 ~~~
+
+### 1.25.0 精剪复审和轻量版
+
+- 审片里可以逐镜查看合成帧和同秒字幕，回看剪口、修正断句或另存精剪稿。按 Shift F1，在「发给 Agent」里可以复制[导演精剪 Skill](frame/docs/skills/zhenxu-edit/SKILL.md)。
+- 轻量安装包不包含模型权重，不会自动下载。外部直剪、手动剪辑、快速剪辑和导出均可用。有需要时在「偏好设置 → 模型与授权」选择单个 .zxmodel。识别字幕只需字幕包。
+- 用 npm.cmd run package:lite -- --installer 构建轻量安装包。用 npm.cmd run package:win -- --installer 构建完整版。安装程序与对应的 .bin 要放在一起。
 
 ### 按需安装本机模型
 

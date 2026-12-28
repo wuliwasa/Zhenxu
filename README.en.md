@@ -16,7 +16,11 @@ cd Zhenxu
 npm.cmd start
 ~~~
 
-You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, an embedded Python media runtime and the small YuNet detector. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
+You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, and an embedded Python media runtime. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
+
+## Version 1.25.0
+
+Use the review panel to inspect cuts and captions, or open the handbook to share the director skill. The Lite installer includes no model weights. Manual editing, external agent editing and export work without additional model downloads. Use Settings to add individual local .zxmodel packs.
 
 ## Optional components
 
@@ -28,6 +32,8 @@ Run one command from the root, then restart the editor.
 - `npm.cmd run setup:full` for all of the above, about 5 GiB of downloads plus extraction space. Append `-- --cuda` for an additional CUDA backend. Your machine must provide compatible GPU libraries and drivers.
 
 The development workspace lives in `bench\开发工作区`. Back up your projects and media before cleaning build folders. To configure an MCP client, open **外部连接** and choose the project permissions. Use the absolute path to `bench\开发工作区\zx-agent.exe` with argument `--mcp`. Ask the client to call `zx_handbook` first. Connected agents and remote services may process the project data you authorize.
+
+Build the Lite installer with `npm.cmd run package:lite -- --installer`.
 
 ## Development
 

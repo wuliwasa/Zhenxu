@@ -1,3 +1,4 @@
+import {needPack} from './model-packs'
 import path from 'node:path'
 import {spawn,type ChildProcessWithoutNullStreams} from 'node:child_process'
 import {type Project,assert,findClip,active,mediaBy} from '../core/model'
@@ -79,6 +80,7 @@ class Session{
    this.recent++
  }
  async source(p:Project,x:SubjectRequest){
+   needPack('cutout')
    const {hit,source,options,at,quality}=inspectInput(p,x)
    const key=shortHash([p.id,p.revision,hit.c.asset,source.id,source.hash,at,quality].join('-'))
    const {w,h}=subjectSize(source,quality)

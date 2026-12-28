@@ -1,6 +1,6 @@
 {
   "name": "zhenxu",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "private": true,
   "description": "帧序 · Windows 本地多轨视频剪辑与 Agent 工作台",
   "license": "GPL-3.0-only",
@@ -22,6 +22,7 @@
     "test:ui": "node scripts/check.cjs --ui",
     "test:models": "node scripts/check.cjs --models",
     "package:win": "node scripts/package.cjs",
-    "audit:source": "node scripts/audit.cjs"
+    "audit:source": "node scripts/audit.cjs",
+    "package:lite": "node scripts/package.cjs --lite"
   }
 }

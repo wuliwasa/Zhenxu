@@ -26,7 +26,8 @@ function Thumb({a,hit}:{a:Asset;hit:CatalogHit}){
 export function Catalog(){
  const p=useProject(),sel=use('assets'),info=use('info'),tasks=use('tasks'),src=use('source'),ranges=use('sourceRange')
  const [q,Q]=useState(''),[mode,M]=useState('all'),[sort,S]=useState('time'),[page,P]=useState(0),[result,R]=useState<CatalogPage>(),[show,O]=useState(false)
- const [voice,V]=useState(true),[vision,G]=useState(false),[only,F]=useState<string[]>(),[chosen,C]=useState<CatalogHit[]>([])
+ const prefs=use('prefs')
+ const [voice,V]=useState(prefs.asrReady!==false),[vision,G]=useState(false),[only,F]=useState<string[]>(),[chosen,C]=useState<CatalogHit[]>([])
  const ref=useRef<HTMLDivElement>(null),active=tasks.find(x=>x.kind==='index'&&running(x)),limit=36
  const media=useMemo(()=>new Map(p.media.map(a=>[a.id,a])),[p.media])
  const list=useMemo(()=>p.media.filter(a=>!a.offline&&!a.changed&&(!only||only.includes(a.id))),[p.media,only])
@@ -76,7 +77,9 @@ export function Catalog(){
    {(show||(!active&&result&&!result.ready&&!result.words))&&<div className="idx-setup">
      <strong>本机索引 · {list.length} 份</strong>
      <small>分析镜头和黑白场，已完成的结果会复用。</small>
-     <div className="row wrap"><Switch checked={voice} onChange={V}>转写对白</Switch><Switch checked={vision} onChange={G} title="本地视觉模型分析每份素材至多 96 个候选画面">画面关键词</Switch></div>
+     <div className="row wrap">{prefs.asrReady&&<Switch checked={voice} onChange={V}>转写对白</Switch>}{prefs.modelReady&&<Switch checked={vision} onChange={G} title="本地视觉模型分析每份素材至多 96 个候选画面">画面关键词</Switch>}
+       {(!prefs.asrReady||!prefs.modelReady)&&<button className="link" onClick={()=>popup('settings',{tab:'agent',pack:true})}>添加可选模型</button>}
+     </div>
      <Button className="sub smol" icon={DatabaseZap} onClick={index} disabled={!list.length||!!active}>建立索引</Button>
    </div>}
    {active&&<button className="import-progress" onClick={()=>popup('tasks',{id:active.id})}><div style={{width:active.progress*100+'%'}}/><span className="ellipsis">{Math.round(active.progress*100)}% · {active.detail}</span></button>}

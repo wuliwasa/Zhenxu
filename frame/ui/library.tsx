@@ -8,6 +8,7 @@ import {useResize,Select,Tabs,Switch,Icon,actions,Button,Footer,Modal,Field,Empt
 import {parseBoard} from '../core/board'
 import {openSource} from './source-desk'
 import {Catalog} from './catalog'
+import {OptionalPack} from './model-packs'
 import {MusicPanel} from './music'
 import {ImpactPanel} from './impact'
 import {TitleBrowser} from './title-browser'
@@ -192,22 +193,27 @@ function Markers(){
 
 export const languages:[string,string][]=[['auto','自动检测'],['zh','中文'],['en','英语'],['ja','日语'],['ko','韩语'],['de','德语'],['fr','法语'],['es','西班牙语'],['ru','俄语'],['it','意大利语'],['pt','葡萄牙语']]
 export function SpeechDialog({data}:{data:any}){
- const p=useProject(),s=active(p),prefs=use('prefs'),sel=use('focus')
+ const p=useProject(),s=active(p),prefs=use('prefs'),sel=use('focus'),info=use('info')
  const [lang,L]=useState(prefs.language),[force,F]=useState(false)
  const shots=s.tracks.filter(t=>!t.muted&&t.type!=='text').flatMap(t=>t.clips.filter(c=>!c.muted&&mediaBy(p,c.asset)?.audio))
  const [scope,S]=useState(data.source?'selected-media':sel.some(id=>shots.some(c=>c.id===id))?'selected':'all')
  const clips=shots.filter(c=>scope==='all'||sel.includes(c.id)).map(c=>c.id)
  const ids=scope==='selected-media'?data.ids.filter((id:string)=>mediaBy(p,id)?.audio):[...new Set(shots.filter(x=>clips.includes(x.id)).map(c=>c.asset))]
+ const cached=prefs.asrReady===false
+ if(cached&&ids.length&&ids.some((id:string)=>!info[mediaBy(p,id)?.hash||'']?.words))return <OptionalPack id="speech">
+   <small>已有字幕文件可以直接导入。之后可在审片中选择「只修字幕」。</small>
+   {!data.source&&<Button onClick={()=>{close();void run('captions')}}>导入 SRT / VTT 字幕</Button>}
+ </OptionalPack>
  const start=async()=>{
-  const id=await run('speech',{language:lang,force,clips,ids,add:scope!=='selected-media'})
+  const id=await run('speech',{language:cached?'auto':lang,force:!cached&&force,clips,ids,add:scope!=='selected-media'})
   if(id){close();toast('已加入本地语音识别队列',false,()=>popup('tasks',{id}),'查看')}
  }
  return <Modal title={data.source?'离线转写':'生成字幕'} footer={<Footer ok={data.source?'开始转写':'生成字幕'} onOK={start} disabled={!ids.length}/>}>
   <div className="form">
    {!data.source&&<Field label="识别范围"><Select value={scope} items={[[ 'all','当前时间线'],['selected','选中片段']]} onChange={S}/></Field>}
-   <Field label="语音语言"><Select value={lang} items={languages} onChange={L}/></Field>
-   <Switch checked={force} onChange={F}>忽略已有转写，重新识别</Switch>
-   {ids.length>0?<p className="subtle">{ids.length} 份音视频将在本机识别。{data.source?'完成后可从素材的右键菜单查看转写。':'识别结果放在独立字幕轨中，保留已有文字。'}</p>:<p className="warn-note">未找到可识别的音频。请先添加音视频片段，并确认轨道和片段未静音。</p>}
+   {!cached&&<><Field label="语音语言"><Select value={lang} items={languages} onChange={L}/></Field>
+   <Switch checked={force} onChange={F}>忽略已有转写，重新识别</Switch></>}
+   {ids.length>0?<p className="subtle">{cached?'使用已缓存的转写，不重新识别。':ids.length+' 份音视频将在本机识别。'}{data.source?'完成后可从素材的右键菜单查看转写。':'识别结果放在独立字幕轨中，保留已有文字。'}</p>:<p className="warn-note">未找到可识别的音频。请先添加音视频片段，并确认轨道和片段未静音。</p>}
   </div>
  </Modal>
 }

@@ -1,11 +1,12 @@
 
 /** Prepare portable x64 runtime from pinned, pre-verified dependencies. */
 const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto')
-const root=path.resolve(__dirname,'..'),source=path.resolve(root,'../deps'),folder=path.resolve(root,'../release/帧序')
+const lite=process.argv.includes('--lite')
+const root=path.resolve(__dirname,'..'),source=path.resolve(root,'../deps'),folder=path.resolve(root,lite?'../release/帧序轻量版':'../release/帧序')
 const to=(...a)=>path.join(folder,...a),from=(...a)=>path.join(source,...a)
 const main=to('帧序.exe')
 const pkg=require('../package.json')
-const action=process.argv[2]||'all'
+const action=process.argv.slice(2).find(x=>!x.startsWith('--'))||'all'
 function cp(a,b,filter){
  if(!fs.existsSync(a))throw Error('缺少文件 '+a)
  fs.mkdirSync(path.dirname(b),{recursive:true})
@@ -31,23 +32,26 @@ async function digest(file){
  for await(const part of fs.createReadStream(file))hash.update(part)
  return hash.digest('hex')
 }
-const fingerprints={
- 'speech/isolation/dpdfnet2_48khz_hr.onnx':'7f0575a5cec0ba4ffd8f8bd657e06d007e4ccdd955d76faab922b9d3291dc14b',
- 'speech/isolation/dpdfnet8_48khz_hr.onnx':'7b3afbb260a08fe9af3d16e3bda992971be1e7e951d1dee7c2d235f5c43f5631',
- 'speech/isolation/htdemucs.onnx':'abaac48bc8fd55fa672268c8f13228b9b00f52f0c4cd10945048982eca4643bc',
- 'speech/segment/vision_encoder.onnx':'4f30aacd3aaefbca81a0b7fe4c1fc96345570ea0a6f80ced599493d1b3be2e8c',
- 'speech/segment/vision_encoder.onnx_data':'e83df9866a5afe68ea7f0f721f18f65137fc3acbf0da1c74e946d363e09c69cc',
- 'speech/segment/prompt_encoder_mask_decoder.onnx':'874414704c5d686db7d206a35f6e15d26563d50c8c4468fccc6739bd7e491dcf',
- 'speech/segment/prompt_encoder_mask_decoder.onnx_data':'e9874d900dd4134ed60eab1e97910327c2419e0b2954485d8fd6e7f1a1470f47',
- 'speech/yunet/model.onnx':'ebafce4e3c118d6554634be5c27ab333b4c047a9a8c3faf1d7cf93101c22f0f0',
- 'speech/portrait/model.onnx':'07c308cf0fc7e6e8b2065a12ed7fc07e1de8febb7dc7839d7b7f15dd66584df9',
- 'speech/model/model.bin':'3e305921506d8872816023e4c273e75d2419fb89b24da97b4fe7bce14170d671',
- 'vision/Qwen3.5-4B-Q4_K_M.gguf':'00fe7986ff5f6b463e62455821146049db6f9313603938a70800d1fb69ef11a4',
- 'vision/mmproj-F16.gguf':'cd88edcf8d031894960bb0c9c5b9b7e1fea6ebee02b9f7ce925a00d12891f864'
+const {packFiles}=require('./model-packs.cjs')
+const blocked=new Set(packFiles.map(x=>x.name))
+function liteAllowed(name){
+ const normal=name.replaceAll('\\','/')
+ return !blocked.has(normal)&&!/\.(?:gguf|bin|onnx|onnx_data|safetensors|ckpt|tflite|caffemodel|pth|pt|pkl)$/i.test(normal)&&
+   !/^(?:vision|infer12)\/|\/cv2\/data\/.*\.xml$|\/onnxruntime\/datasets\/|\/(?:numpy|av)\/(?:[^/]+\/)*tests\//i.test(normal)
 }
 async function verifyModels(base){
- for(const [name,expected] of Object.entries(fingerprints))if(expected!==await digest(path.join(base,name)))throw Error('模型校验未通过 '+name)
- console.log(Object.keys(fingerprints).length+' 个模型文件已通过 SHA256 校验')
+ if(lite){
+   if(base!==source){
+     if(!fs.existsSync(path.join(base,'lite.json')))throw Error('请先生成轻量版运行库')
+     const extra=listFiles(base,false).map(f=>path.relative(base,f)).filter(n=>!liteAllowed(n))
+     if(extra.length)throw Error('轻量版混入了额外的模型文件 '+extra[0])
+     console.log('轻量版已核对，未携带模型权重')
+   }
+   return
+ }
+ if(fs.existsSync(path.join(base,'lite.json')))throw Error('请使用仅含完整版的构建目录')
+ for(const {name,sha256} of packFiles)if(sha256!==await digest(path.join(base,name)))throw Error('模型校验未通过 '+name)
+ console.log(packFiles.length+' 个模型文件已通过 SHA256 校验')
 }
 async function runtime(){
  await verifyModels(source)
@@ -65,13 +69,13 @@ async function runtime(){
  for(const name of ['LICENSE','README.txt'])cp(path.join(media,name),to('许可','FFmpeg',name))
  for(const name of ['react','react-dom','scheduler','lucide-react'])cp(path.join(root,'node_modules',name,'LICENSE'),to('许可',name+'.txt'))
  console.log('语音引擎')
- cp(from('speech'),path.join(engines,'speech'),file=>!['__pycache__','bin','.git','pythonw.exe'].includes(path.basename(file))&&!file.endsWith('.pyc'))
- for(const type of fs.existsSync(from('infer12'))?['infer','infer12']:['infer'])for(const file of fs.readdirSync(from(type))){
+ cp(from('speech'),path.join(engines,'speech'),file=>!['__pycache__','bin','.git','pythonw.exe'].includes(path.basename(file))&&!file.endsWith('.pyc')&&(!lite||liteAllowed(path.relative(source,file))))
+ for(const type of lite||!fs.existsSync(from('infer12'))?['infer']:['infer','infer12'])for(const file of fs.readdirSync(from(type))){
    if(file==='ggml-rpc.dll')continue
    if(file.startsWith('LICENSE')||file.startsWith('ggml')&&file.endsWith('.dll')||['libomp.dll','llama.dll','llama-common.dll','llama-server-impl.dll','llama-server.exe','mtmd.dll'].includes(file))cp(from(type,file),path.join(engines,type,file))
  }
- console.log('视觉模型')
- cp(from('vision'),path.join(engines,'vision'))
+ if(lite)write('resources/engines/lite.json',JSON.stringify({lite:true,version:pkg.version}))
+ else cp(from('vision'),path.join(engines,'vision'))
  console.log('运行库准备完成')
 }
 async function appFiles(){
@@ -92,7 +96,7 @@ async function appFiles(){
    cp(source,to('resources','node_modules',name),file=>!['src','install'].includes(path.basename(file)))
    if(license)cp(path.join(source,license),to('许可',name.replaceAll('/','-')+'.txt'))
  }
- cp(from('speech','isolation'),to('resources','engines','speech','isolation'))
+ if(!lite)cp(from('speech','isolation'),to('resources','engines','speech','isolation'))
  for(const n of ['DPDFNet','demucs','demucs-onnx'])cp(from('speech','isolation',n+'-LICENSE.txt'),to('许可',n+'.txt'))
  cp(path.join(root,'assets','earcut-LICENSE.txt'),to('许可','earcut.txt'))
  for(const name of ['ag-psd','pako','base64-js','three']){
@@ -119,7 +123,7 @@ async function appFiles(){
  cp(path.join(root,'build','surface.exe'),to('resources','surface.exe'))
  cp(path.join(root,'build','bridge.cjs'),to('resources','bridge.cjs'))
  cp(path.join(root,'build','zx-agent.exe'),to('zx-agent.exe'))
- if(fs.existsSync(to('resources','engines')))for(const file of ['speech.py','office.py','portrait.py','sight.py','interpolate.py','steady.py','scenes.py','subject.py','treatment.py','separate.py','angles.py','rectify.py'])cp(path.join(root,'tools',file),to('resources','engines','speech',file))
+ if(fs.existsSync(to('resources','engines')))for(const file of ['zx_models.py','speech.py','office.py','portrait.py','sight.py','interpolate.py','steady.py','scenes.py','subject.py','treatment.py','separate.py','angles.py','rectify.py'])cp(path.join(root,'tools',file),to('resources','engines','speech',file))
  console.log('已写入程序文件')
 }
 function addSource(){

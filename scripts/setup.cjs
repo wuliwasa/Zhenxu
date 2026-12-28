@@ -36,8 +36,9 @@ async function main(){
     fs.writeFileSync(tag,resolved)
  }
  await desktop()
- if(arg('fonts')||arg('full'))await fonts()
+ if(arg('fonts')||arg('full')||arg('lite'))await fonts()
  const models=arg('models')||arg('full')
- await require('./models.cjs')({speech:arg('python')||models,vision:arg('vision')||models,cuda:arg('cuda')})
+ if(arg('lite')&&(models||arg('python')||arg('vision')||arg('cuda')))throw Error('单独使用 --lite 即可构建轻量版')
+ await require('./models.cjs')({speech:arg('python')||models,vision:arg('vision')||models,cuda:arg('cuda'),lite:arg('lite')})
 }
 main().catch(e=>{console.error(e.message);process.exitCode=1})

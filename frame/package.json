@@ -1,6 +1,6 @@
 {
   "name": "zhenxu-studio",
-  "version": "1.24.0",
+  "version": "1.25.0",
   "private": true,
   "description": "帧序 · 本地多轨剪辑",
   "main": "main.js",

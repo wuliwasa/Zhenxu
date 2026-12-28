@@ -51,7 +51,9 @@ import {reviewOptics} from './optic-check'
 import {acceptance} from './acceptance'
 import {handoff} from '../desktop/signoff'
 import {safeFolder} from '../desktop/guard'
-import {frame,render} from '../desktop/render'
+import {render} from '../desktop/render'
+import {reviewShots,boardLine} from '../core/shot-review'
+import {desks,editorialBrief} from '../core/editorial-guides'
 import {transcript,createCaptions} from '../desktop/speech'
 import {exists,cfg,reportError,log,atomic,uniquePath} from '../desktop/system'
 import {Chat,Client,ImageInput,think,objectSchema,nums,str,available} from './brain'
@@ -92,7 +94,7 @@ import {analyseDialogue} from '../desktop/dialogue'
 import {speaking,speakRanges,mixOf,type Activity} from '../core/sound'
 async function permittedBrain(opts:AgentOptions,goal:Goal,job:Job):Promise<Client|undefined>{
   if(goal.useCloud&&['audit','edit','subtitles','repair'].includes(goal.mode))throw Error('时间线修改和审片仅在本机运行，请取消本次云端分析选项')
-  if(opts.fast||goal.useAI===false)return
+  if(opts.fast||goal.useAI===false||goal.readingOnly)return
   if(goal.useCloud&&!opts.client)throw Error('请在设置中配置所选模型服务')
   if(!goal.useCloud&&!await available()){job.say('本地视觉模型未就绪，使用本机剪辑规则');return}
   return {observed:req=>job.recording?.detail.requests.push({...req,model:recLabel(req.model,120)}),remote:goal.useCloud?opts.client:undefined,signal:job.signal,calls:0,maxCalls:clamp(goal.budget??4,1,12),note:v=>job.say(v),usage:count=>job.say((goal.useCloud?'授权服务':'本机模型')+' · 第 '+count+' 次分析')}
@@ -111,51 +113,42 @@ function buildList(p:Project,goal:Goal){
   }
   return inputs
 }
-export async function reviewFrames(p:Project,s:Sequence,client:Client,goal:Goal,job:Job,report:Report){
-  if(client.remote&&!goal.sendVision)return
-  if(client.remote){
-    // Rendered preview may contain other sources, filenames or captions; never transmit it automatically.
-    report.checks.push('成片只在本机复核，未向授权服务发送合成画面');return
-  }
-  const visual=s.tracks.filter(t=>t.type==='video'&&!t.hidden).flatMap(t=>t.clips.filter(c=>!c.hidden))
-  if(!visual.length||client.calls>=client.maxCalls)return
-  const moments=new Set<number>()
-  const len=lengthOf(s)
-  const add=(f:number)=>{if(f>=0&&f<len)moments.add(f)}
-  for(const c of visual.slice(1,4)){add(c.start-1);add(c.start+1)}
-  for(const x of [.12,.5,.82])add(Math.floor(len*x))
-  const input:ImageInput[]=[],points=[...moments].sort((a,b)=>a-b).slice(0,8)
-  for(const [i,f] of points.entries()){
-    await job.checkpoint()
-    const image=await frame(p,f,240,job.signal,s)
-    input.push({id:'画面 '+(i+1),data:image})
-    job.preview?.({phase:'review',name:'复核合成画面',frame:f,fps:s.fps,image:'data:image/jpeg;base64,'+image.toString('base64')})
-  }
-  if(!input.length)return
-  const result=await think(client,`以下是同一成片按时间顺序抽取的画面。用户要求：${short(goal.prompt,500)}。仅看可见问题：主体或文字被裁切、字幕遮挡主体、画面内容明显与要求不符。避免从抽帧推测连续动作和声音。返回 {"comment":"不超过70字，概括实际看到的内容","issues":[{"n":问题画面的序号,"detail":"问题和证据"}]}。无问题返回空数组。`,input,objectSchema({comment:{...str,maxLength:86},issues:{type:'array',maxItems:3,items:objectSchema({n:{type:'integer'},detail:{...str,maxLength:54}})}}),460)
-  if(genuine(result.comment))report.notes?.push('本机画面复审 · '+genuine(result.comment))
-  report.checks.push('本机视觉模型抽检 '+points.length+' 帧，结论供人工复核')
-  if(Array.isArray(result.issues))for(const i of result.issues.slice(0,5)){
-    const f=points[Number(i.n)-1]
-    if(f!==undefined&&genuine(i.detail))report.issues.push({kind:'warn',name:'视觉复审建议',f,detail:genuine(i.detail)})
-  }
-}
+import {assessFilm} from './film-check'
+import {hasPack} from '../desktop/model-packs'
+import {withoutPack} from '../core/model-packs'
+import {selectionProof} from './selection-proof'
+import {mosaic,type Proof} from '../desktop/screen'
+export {assessFilm as reviewFrames} from './film-check'
 async function rankShots(pool:Shot[],assets:Asset[],goal:Goal,client:Client,job:Job,limit:number,notes:string[],brief:string,votes?:Map<Shot,StageVote>){
   if(!pool.length)return []
   const visual=(!client.remote||goal.sendVision)&&(goal.mode!=='talk'||cueRequest(goal.prompt))
   const words=!client.remote||goal.sendText
   const entries:ImageInput[]=[]
+  const proof=selectionProof(pool,assets,visual?limit:0,!!client.remote)
+  let triples=0
   for(const [i,x] of pool.entries()){
     await job.checkpoint()
     const a=assets.find(a=>a.id===x.a)
-    if(!visual||!a||a.kind==='audio'||entries.length>=limit)continue
+    const points=proof.get(x)
+    if(!visual||!a||a.kind==='audio'||!points)continue
     try{
-      const src=mediaFile(a,'proxy')
-      const data=await extractJPEG(a,x.point,384,280,client.signal,await exists(src)?src:a.path)
-      entries.push({id:`镜头 ${i+1}`,data})
-      job.preview?.({phase:'candidate',name:a.name,asset:a.id,frame:Math.round(x.point*(a.fps||30)),fps:a.fps||30,sourceTime:x.point,image:'data:image/jpeg;base64,'+data.toString('base64')})
+      const src=mediaFile(a,'proxy'),file=await exists(src)?src:a.path,fps=a.fps||30
+      const rows:Proof[]=[]
+      for(const at of points){
+        await job.checkpoint()
+        try{
+          const frame=Math.round(at*fps),data=await extractJPEG(a,at,384,280,client.signal,file)
+          rows.push({frame,data})
+          job.preview?.({phase:'candidate',name:a.name,asset:a.id,frame,fps,sourceTime:at,image:'data:image/jpeg;base64,'+data.toString('base64')})
+        }catch(e){job.check();log(e)}
+      }
+      if(!rows.length)continue
+      const data=rows.length>1?await mosaic(rows,{w:a.w,h:a.h,fps},rows.length,true):rows[0].data
+      if(rows.length>1)triples++
+      entries.push({id:'镜头 '+(i+1)+(rows.length>1?'，同一镜头按时间排列的 '+rows.length+' 格':''),data})
     }catch(e){job.check();log(e)}
   }
+  if(triples)notes.push('选镜取样 · '+triples+' 个候选已按时间排列多帧，用于核对动作落点和遮挡。')
   const tags=new Map<string,Record<string,string>>()
   if(!client.remote)for(const a of assets.filter(a=>pool.some(x=>x.a===a.id))){
     tags.set(a.id,await readJson(mediaFile(a,'tags'),{}))
@@ -169,6 +162,7 @@ async function rankShots(pool:Shot[],assets:Asset[],goal:Goal,client:Client,job:
   const form=grouping?objectSchema({...basic,beats:{type:'array',maxItems:Math.min(pool.length,16),items:objectSchema({id:{type:'integer'},stage:{type:'integer'},detail:{...str,maxLength:20}})}}):objectSchema(basic)
   const result=await think(client,`用户剪辑要求：${short(goal.prompt,1500)}。${brief&&words?'本地剧本资料：'+short(brief,2400):''}
 按${labels[goal.mode]}选择候选素材，${goal.target?'目标 '+goal.target+' 秒。':''}${story}
+${editorialBrief(goal.prompt,goal.mode)}${desks[1][1]}${desks[2][1]}${triples?'同一编号下的多格图表示同一段视频的过程，检查进入与离开时是否切断动作或遮脸。仅凭单图不得推测整段表现。':''}
 候选清单（序号 id，时长单位秒，source 为来源编号）：${JSON.stringify(context)}。
 按最适合的播放顺序给出所选 id，序号不得重复，不要虚构镜头，尽量覆盖时长。仅返回 {"summary":"用实际可见的证据概括选择理由，不超过80字","order":[1,3,2]${grouping?',"beats":[]':''}}。${prompt}`,entries,form,grouping?1110:560)
   if(votes&&grouping&&Array.isArray(result.beats)){
@@ -310,12 +304,16 @@ export function checkNew(p:Project,s:Sequence,notes:string[],job:Job,goal:JobSpe
   const keepTime=/保留时码|保持(?:原始)?时间|不(?:要)?(?:修改|调整|动|改)(?:字幕)?时间/.test(goal.prompt)
   let report=audit(p,s)
   for(let i=0;i<rounds&&report.issues.some(x=>x.fix);i++){
-    const copy={...s,tracks:s.tracks.map(t=>t.type==='text'?structuredClone(t):t)},count=repairCaptions(p,copy,report,{ids,range,keepTime})
+    const specific=goal.mode==='subtitles'&&!!captionRequest(goal.prompt)
+    const keepBreaks=specific||/原分句|逐句不变|不(?:要)?(?:合并|合句|重分|改.{0,2}断句)|保持断句|双语/.test(goal.prompt)
+    const copy={...s,tracks:s.tracks.map(t=>t.type==='text'?structuredClone(t):t)},count=repairCaptions(p,copy,report,{ids,range,keepTime:keepTime||specific,keepBreaks,keepPosition:specific})
     if(!count)break
     const test=audit(p,copy)
     if(test.issues.length>=report.issues.length)break
     const old=new Set(report.issues.map(x=>[x.clip,x.name,x.f].join('|')))
     if(test.issues.some(x=>x.kind!=='info'&&!old.has([x.clip,x.name,x.f].join('|'))))break
+    const gone=report.issues.filter(x=>x.fix&&!test.issues.some(y=>x.clip===y.clip&&x.name===y.name&&x.f===y.f))
+    if(gone.length)notes.push('字幕复检 · '+gone.slice(0,10).map(x=>tc(x.f,s.fps)+' '+x.name).join('、')+(gone.length>10?' 等 '+gone.length+' 项':''))
     s.tracks=copy.tracks;report=test
     notes.push(`第 ${i+1} 轮自动返工 · 修订 ${count} 处字幕，剩余 ${report.issues.length} 项提示`)
     job.say(notes.at(-1)!)
@@ -503,7 +501,7 @@ function prepareOrder(p:Project,spec:JobSpec){
  if(fin)goal.normalize=goal.protect?undefined:fin.normalize
  goal.export=goal.export&&raw.export
  if(goal.export)Object.assign(goal,deliveryPlan({...goal,prompt:spec.prompt}))
- if(goal.useCloud)notes.push('授权服务只参与第一步选材，后续修改和合成画面留在本机。')
+ if(goal.useCloud)notes.push(goal.reviewSource?'模型可在本次预算内复审获准选段。合成画面与工程留在本机。':'授权服务只参与第一步选材，后续修改和合成画面留在本机。')
  if(order.after.length){
     notes.push('先完成「'+order.head.slice(0,100)+'」，后续按上一步的镜头编号和时间执行。每条候选都要通过全部步骤，再一次性提交。')
     for(const [i,v] of order.after.entries()){
@@ -629,7 +627,16 @@ async function draftPass(repo:Projects,media:Media,opts:AgentOptions,job:Job,wor
   if(!template&&needSpeech&&!existing&&(needLayerCaptions||anchor||!['edit','audit','repair'].includes(goal.mode))){
     for(const [i,a] of spoken.entries()){
       await job.checkpoint()
-      const result=await transcript(a,goal.language||opts.language,job.signal,(v,d)=>job.update(.025+.29*(i+v)/spoken.length,d+'  '+(i+1)+' / '+spoken.length))
+      const result=await transcript(a,goal.language||opts.language,job.signal,(v,d)=>job.update(.025+.29*(i+v)/spoken.length,d+'  '+(i+1)+' / '+spoken.length)).catch(e=>{
+        job.check()
+        if(hasPack('speech')||e?.message!==withoutPack('speech'))throw e
+        if(anchor||goal.mode==='subtitles'||/按(?:原话|对白|台词)|去(?:掉)?(?:口误|停顿)|删(?:掉)?口误|(?:识别|添加|生成|提取|配上|加上|带)(?:中英|中文|对白|对话|原声)?字幕|逐字字幕/.test(instructions(prompt)))
+          throw Error(withoutPack('speech')+' 也可先导入已有字幕再编辑。')
+        const hint='未安装字幕识别，本次只用已有转写和剧本信息，未识别的语音请试听核对。'
+        if(!notes.includes(hint)){notes.push(hint);job.say(hint)}
+        return undefined
+      })
+      if(!result)continue
       media.update(a,{words:true});tr.set(a.id,result)
     }
   }
@@ -685,11 +692,11 @@ async function draftPass(repo:Projects,media:Media,opts:AgentOptions,job:Job,wor
     seqs=[src]
   }else if(goal.mode==='repair'){
     if(!lengthOf(src))throw Error('请先把片段放到时间线上')
-    seqs=[seqClone(src,'审片修订 v'+(p.revision+1))]
-    notes.push('在新时间线上检查字幕、技术闪帧和空档。锁定片段和标记保留。')
+    seqs=[seqClone(src,(goal.readingOnly?'字幕复修 v':'审片修订 v')+(p.revision+1))]
+    notes.push(goal.readingOnly?'只修已有字幕。保持画面、音轨和原话不变。':'在新时间线上检查字幕、技术闪帧和空档。锁定片段和标记保留。')
     if(!reviewRounds(goal))notes.push('本次仅标记异常。')
     if(goal.selected?.length||goal.range)notes.push('只在'+(goal.selected?.length?'选中的 '+goal.selected.length+' 段':'时间线')+(goal.range?'完全位于入出点内的部分':'')+'尝试复修。')
-    if(!goal.export&&reviewRounds(goal))notes.push('本次只检查工程和修订字幕，启用导出成片可追加逐帧检测与复修。')
+    if(!goal.export&&reviewRounds(goal))notes.push('修订不覆盖原稿。可在审片中对照原镜，导出时再核对全片。')
   }else if(goal.mode==='subtitles'&&existing){
     const s=seqClone(src,'字幕修订 '+(p.revision+1))
     await styleCaptions(s,chosenCaptions(src,s,goal),prompt,client,job,notes)
@@ -826,7 +833,7 @@ async function draftPass(repo:Projects,media:Media,opts:AgentOptions,job:Job,wor
     validate(audition(p,s))
   }
   if(titleSets.size)point('复核并修整文字','repair')
-  return {seqs,adjusted,picked,templateOps,existing,titleSets}
+  return {seqs,adjusted,picked,templateOps,existing,titleSets,tr}
 }
 function followUp(p:Project,prev:Preparation,part:PostCut,chosen:Set<string>|undefined,work:TimeStaging){
  const goal=prev.goal,s=active(p)
@@ -848,6 +855,10 @@ async function produce(repo:Projects,media:Media,spec:JobSpec,opts:AgentOptions,
   const startTime=Date.now()
   const {one,order}=prepareOrder(p,spec)
   const {src,goal,assets,notes}=one
+  if(['story','mix','talk','shorts','repair','audit'].includes(goal.mode)){
+    const brief='导演 · '+editorialBrief(goal.prompt,goal.mode)
+    notes.push(brief);job.say(brief)
+  }
   if(goal.export){const plan=deliveryPlan({...goal,prompt:order?spec.prompt:one.prompt});Object.assign(goal,plan);notes.push('交付安排 · '+deliveryLabels(plan).join(' · '))}
   job.say(`${labels[goal.mode]} · 工程 v${p.revision}，${assets.length} 份素材${order?.after.length?'，连续 '+(1+order.after.length)+' 步':''}`)
   const client=await permittedBrain(opts,goal,job)
@@ -930,18 +941,23 @@ async function produce(repo:Projects,media:Media,spec:JobSpec,opts:AgentOptions,
   if(goal.pace)for(const seq of seqs)auditPace(p,seq,goal)
   const reviewStart=notes.length
   const reports=seqs.map(s=>checkNew(p,s,notes,job,goal,restriction))
+  if(notes.some(v=>v.startsWith('未安装字幕识别'))&&goal.captions)for(const report of reports){
+    report.issues.push({name:'字幕识别未执行',kind:'warn',f:0,detail:'部分素材没有转写。可导入已有字幕或在模型与授权中添加字幕识别包。'})
+  }
   await inspectSight(p,seqs,goal,job,notes,reports,adjusted,restriction)
   for(const [i,s] of seqs.entries()){
     await job.checkpoint()
     if(!auditOnly)recording?.take(p,s,{kind:'repair',title:'修正剪点和构图',branch:i,onlyChanged:true,notes:notes.slice(reviewStart)})
-    await reviewOptics(p,src,s,goal,job,reports[i],notes,restriction)
-    reports[i].issues.push(...await reviewLetters(s,goal,job,n||!first.titleSets.has(s)?notes:[],goal.mode==='repair'?restriction||new Set(s.tracks.flatMap(t=>t.clips.map(c=>c.id))):undefined))
+    if(!goal.readingOnly)await reviewOptics(p,src,s,goal,job,reports[i],notes,restriction)
+    if(!goal.readingOnly)reports[i].issues.push(...await reviewLetters(s,goal,job,n||!first.titleSets.has(s)?notes:[],goal.mode==='repair'?restriction||new Set(s.tracks.flatMap(t=>t.clips.map(c=>c.id))):undefined))
     validate(audition(p,s))
     if(!auditOnly)recording?.take(p,s,{kind:'repair',title:'校正光效与文字',branch:i,onlyChanged:true,notes:notes.slice(reviewStart)})
-    if(client&&client.calls<client.maxCalls&&goal.mode!=='subtitles'){
-      job.update(.71+.08*i/seqs.length,'本机回看切点前后画面')
-      try{await reviewFrames(p,s,client,goal,job,reports[i])}catch(e){
-        job.check();notes.push('视觉复审未完成 · '+short(reportError(e)));job.say(notes.at(-1)!)
+    if(client&&client.calls<client.maxCalls&&goal.mode!=='subtitles'&&(!client.remote||goal.reviewSource&&!!(goal.sendText||goal.sendVision))){
+      job.update(.71+.08*i/seqs.length,client.remote?'核对授权选段':'本机回看切点前后画面')
+      const allowance=client.calls+Math.ceil((client.maxCalls-client.calls)/(seqs.length-i))
+      try{await assessFilm(p,s,client,goal,job,reports[i],first.tr,restriction,allowance)}catch(e){
+        job.check();notes.push('模型复审未完成 · '+short(reportError(e)));job.say(notes.at(-1)!)
+        reports[i].issues.push({kind:'warn',f:0,name:'模型复审未完成',detail:'未核实的镜头请使用逐镜对照复查。'})
       }
     }
     if(recording){
@@ -995,8 +1011,8 @@ async function produce(repo:Projects,media:Media,spec:JobSpec,opts:AgentOptions,
         seqs[i]=out.sequence;committed=out.revision
         const prior=reports[i],revised=audit(p,out.sequence)
         revised.revision=committed;revised.notes=notes
-        revised.checks.push(...prior.checks.filter(x=>x.includes('视觉模型')||x.includes('人物构图')||x.includes('光效同帧')).map(x=>'修复前 · '+x))
-        revised.issues.push(...prior.issues.filter(x=>x.name==='视觉复审建议'||x.name.includes('面部')||x.name.startsWith('光效')||x.name.startsWith('逐字动效')))
+        revised.checks.push(...prior.checks.filter(x=>x.includes('视觉模型')||x.includes('人物构图')||x.includes('光效同帧')||x.includes('授权原片')||x.includes('授权转写')||x.includes('剪点回看')).map(x=>'修复前 · '+x))
+        revised.issues.push(...prior.issues.filter(x=>x.name==='视觉复审建议'||x.name==='模型复审未完成'||x.name.includes('面部')||x.name.startsWith('光效')||x.name.startsWith('逐字动效')).map(x=>({...x,clip:undefined})))
         reports[i]=revised
       }
       const report=reports[i]
@@ -1031,6 +1047,8 @@ async function produce(repo:Projects,media:Media,spec:JobSpec,opts:AgentOptions,
     const record=reports[i].delivery!
     lines.splice(-1,1,...record.checks.map(q=>(q.status==='check'?'复核   ':'记录   ')+q.name+'   '+q.actual),...(record.videoSha?['成片 SHA-256  '+record.videoSha,'交付工程  '+path.basename(snapshot),'工程 SHA-256  '+record.snapshotSha]:[]),'','剪辑清单')
     for(const item of reports[i].attachments||[])lines.splice(-2,0,item.label+'  '+path.basename(item.file)+'  SHA-256  '+item.sha)
+    const board=reviewShots(s,reports[i].issues)
+    if(board.length)lines.push('','逐镜对照 · 字幕来自时间线，标记用于定位','',...board.map(x=>boardLine(x,s.fps)),'','轨道明细')
     for(const t of s.tracks)for(const c of t.clips)lines.push(`${t.name}  ${tc(c.start,s.fps)} — ${tc(end(c),s.fps)}   ${c.text||c.name}  ${c.asset?'原片入点 '+stepSec(c.offset)+' 秒':''}`)
   }
   const reportDir=path.join(path.dirname(file),'审片')

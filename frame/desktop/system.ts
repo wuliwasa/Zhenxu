@@ -12,6 +12,7 @@ export function init(root:string,tools:string){
   Object.assign(cfg,{root,tools,media,ff:path.join(media,'ffmpeg.exe'),probe:path.join(media,'ffprobe.exe'),speech:path.join(tools,'speech'),
     infer:path.join(tools,'infer'),vision:path.join(tools,'vision'),data:path.join(root,'数据'),cache:path.join(root,'缓存'),projects:path.join(root,'工程'),tmp:path.join(root,'缓存','临时')})
   for (const dir of [cfg.data,cfg.cache,cfg.projects,cfg.tmp])fs.mkdirSync(dir,{recursive:true})
+  process.env.ZX_MODEL_HOME=path.join(cfg.data,'模型')
 }
 export const shortHash=(s:string)=>createHash('sha256').update(s).digest('hex').slice(0,24)
 export const mediaDir=(key:string)=>{if(!/^[a-f0-9]{12,64}$/.test(key))throw Error('无效素材标识');return path.join(cfg.cache,'媒体',key)}

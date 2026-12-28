@@ -1,3 +1,4 @@
+import {needPack} from './model-packs'
 import path from 'node:path'
 import {promises as fs} from 'node:fs'
 import {type Project,type Asset,type Track,assert,clamp,uid,sizeLabel} from '../core/model'
@@ -17,6 +18,7 @@ async function online(src:Asset){
 }
 async function processSplit(dir:string,a:Asset,span:Span,channels:number,method:SeparateMode,work:Progress,preview:boolean,levels?:number[]){
  const {signal}=work
+ needPack('audio')
  const frames=span.b-span.a,source=path.join(dir,'source.f32le')
  const mode=splitModes[method]
  await online(a)
