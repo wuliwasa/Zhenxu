@@ -23,6 +23,9 @@ export type EpisodeRow={
  video?:string
 }
 export type SeriesState={
+ client?:string
+ phase?:'preparing'|'waiting'|'active'
+
  id:string
  name:string
  source:string
@@ -35,7 +38,7 @@ export type SeriesState={
  error?:string
 }
 export type SeriesTick={id:string;index:number;progress:number;detail:string;image?:string}
-export type SeriesCard=Pick<SeriesState,'id'|'name'|'updated'|'status'>&{total:number;done:number}
+export type SeriesCard=Pick<SeriesState,'client'|'id'|'name'|'updated'|'status'>&{total:number;done:number}
 export function seriesOptions(data:Partial<SeriesOptions>|undefined):SeriesOptions{
  const v={...standardSeries,...data}
  return {prompt:String(v.prompt||'').trim().slice(0,1800),style:['action','cinema','detail'].includes(v.style)?v.style:'action',

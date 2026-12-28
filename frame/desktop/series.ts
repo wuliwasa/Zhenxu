@@ -2,14 +2,16 @@ import path from 'node:path'
 import {promises as fs} from 'node:fs'
 import {type Prefs,assert,uid} from '../core/model'
 import {type SeriesState,type SeriesOptions,type SeriesCard,type SeriesStep,type SeriesTick,seriesOptions,seriesCounts} from '../core/series'
+import {agentBrief,isClient,type SeriesTarget} from '../core/agent-transfer'
+import {directEpisode} from './agent-episode'
 import {cutEpisode} from './episode'
 import {type EpisodeSource,scanSeries,checkSource} from './series-scan'
 import {Jobs,Job} from './jobs'
 import {atomic,cfg,isWithin,localPath,reportError,log,shortHash,Serial} from './system'
 
 type Item={source:EpisodeSource;status:SeriesStep;attempts:number;detail:string;file?:string;outputs?:string[]}
-type Batch={id:string;name:string;source:string;out:string;updated:number;status:SeriesState['status'];options:SeriesOptions;items:Item[];error?:string}
-type Hosts={prefs:()=>Prefs;send:(name:string,value:any)=>void;canRun:()=>void}
+type Batch={client?:string;id:string;name:string;source:string;out:string;updated:number;status:SeriesState['status'];options:SeriesOptions;items:Item[];error?:string}
+type Hosts={copy?:(task:string)=>void;prefs:()=>Prefs;send:(name:string,value:any)=>void;canRun:()=>void}
 const key=/^\d{13}-[a-f0-9]{16}$/
 const fileAt=(id:string)=>{assert(key.test(id),'无效的分集编号');return path.join(cfg.data,'分集剪辑',id+'.json')}
 function stamp(){const d=new Date(),two=(v:number)=>('0'+v).slice(-2);return d.getFullYear()+two(d.getMonth()+1)+two(d.getDate())+'-'+two(d.getHours())+two(d.getMinutes())+two(d.getSeconds())}
@@ -37,8 +39,10 @@ export class SeriesQueue{
  private tick?:SeriesTick
  private serial=new Serial()
  private busy=false
+ private handoff?:{target:SeriesTarget;text:string}
+ private phase?:SeriesState['phase']
  constructor(private jobs:Jobs,private host:Hosts,private cut:typeof cutEpisode=cutEpisode){}
- get current(){return this.batch&&visible(this.batch,this.pause)}
+ get current(){return this.batch&&{...visible(this.batch,this.pause),phase:this.phase}}
  get running(){return this.busy}
  private publish(){this.host.send('series-state',this.current)}
  private async persist(b:Batch){
@@ -51,6 +55,7 @@ export class SeriesQueue{
     assert(st.isFile()&&!st.isSymbolicLink()&&st.size<64*1024*1024,'分集记录过大或不是普通文件')
     const b:Batch=JSON.parse(await fs.readFile(file,'utf8'))
     assert(b.id===id&&Array.isArray(b.items)&&b.items.length>0&&b.items.length<=300&&path.basename(localPath(b.out)).startsWith('分集剪辑-'),'分集记录已损坏')
+    assert(b.client===undefined||b.client==='local'||isClient(b.client),'批次中的剪辑方式不可用')
     localPath(b.source)
     b.options=seriesOptions(b.options)
     for(const row of b.items){
@@ -71,7 +76,7 @@ export class SeriesQueue{
       try{
         const b=this.batch?.id===id?this.batch:await this.read(id)
         const {total,done}=seriesCounts(visible(b,false).rows)
-        items.push({id,name:b.name,status:b.status,total,done,updated:b.updated})
+        items.push({id,client:b.client,name:b.name,status:b.status,total,done,updated:b.updated})
       }catch(e){log('跳过无法读取的分集记录',id,e)}
     }
     return items.sort((a,b)=>b.updated-a.updated)
@@ -102,6 +107,11 @@ export class SeriesQueue{
        }
        return {batch:this.current,tick:this.tick}
      }
+     if(op==='copy'){
+       assert(this.host.copy&&this.busy&&this.handoff&&this.batch?.status==='running'&&this.batch.id===x.id,'当前没有可复制的外部任务')
+       this.host.copy(this.handoff.text)
+       return this.current
+     }
      if(op==='pause'||op==='stop'){
        assert(this.busy&&this.live&&this.batch&&this.batch.id===x.id,'当前没有正在剪辑的批次')
        if(op==='pause')this.pause=!this.pause
@@ -125,9 +135,13 @@ export class SeriesQueue{
           items:list.map(s=>({source:s,status:s.issue?'blocked':'waiting',detail:s.issue||'',attempts:0})),options:seriesOptions(x.options)}
        return this.current
      }
-     const b=this.batch
+     // Prepare a draft privately. A refused clipboard write must not change selection or retry state.
+     const b=this.batch&&structuredClone(this.batch)
      assert(b&&b.id===x.id,'队列已变化，请重新选择')
      const start=b.status==='draft'
+     const client=x.client
+     assert(client==='local'||isClient(client),'请选择剪辑方式')
+     if(!start)assert((x.prior??'local')===(b.client||'local'),'剪辑方式已变化，请重新选择批次')
      let only:Set<Item>|undefined
      if(op==='start'&&start){
        const chosen=new Set<number>(Array.isArray(x.indices)?x.indices:[])
@@ -135,8 +149,7 @@ export class SeriesQueue{
        b.options=seriesOptions(x.options)
        const dir=localPath(this.host.prefs().directory||cfg.projects)
        await fs.mkdir(dir,{recursive:true});await ordinaryFolder(dir)
-       const out=path.join(dir,'分集剪辑-'+stamp()+'-'+b.id.slice(-5))
-       await fs.mkdir(out)
+       const out=path.join(dir,'分集剪辑-'+stamp()+'-'+uid().slice(-5))
        b.out=out
        b.items.forEach((row,index)=>{if(!row.source.issue)row.status=chosen.has(index)?'waiting':'skipped'})
      }else if(op==='retry'&&!start){
@@ -147,34 +160,57 @@ export class SeriesQueue{
        for(const row of targets){
           const found=latest.find(v=>v.folder===row.source.folder&&v.name===row.source.name)
           if(!found||found.issue){row.status='blocked';row.detail=found?.issue||'原集目录已移动';continue}
+          if(isClient(client)&&(b.options.music?found.fingerprint!==row.source.fingerprint:(found.withoutMusic||found.fingerprint)!==(row.source.withoutMusic||row.source.fingerprint))){
+            row.status='blocked';row.detail='本集素材已变动，请重新扫描并核对选集';continue
+          }
           row.source=found;row.status='waiting';row.detail=''
        }
-       if(!targets.some(r=>r.status==='waiting')){await this.persist(b);return this.current}
+       if(!targets.some(r=>r.status==='waiting')){this.batch=b;await this.persist(b);return this.current}
      }else assert(op==='resume'&&!start&&b.items.some(r=>r.status==='waiting'),'没有待继续的任务')
-     await ordinaryFolder(b.out)
+     await ordinaryFolder(start?path.dirname(b.out):b.out)
      this.host.canRun()
-     b.status='running';b.error=undefined
+     b.client=client
+     if(isClient(client)){
+       const prefs=this.host.prefs(),o=b.options
+       const rows=b.items.filter(r=>r.status==='waiting'&&(!only||only.has(r)))
+       const target={batch:b.id,session:uid(),count:rows.length}
+       const prompt=[o.prompt||'逐集剪成完整短片，保留关键对白和原声，删去重复镜头。',o.ratio?'画幅 '+o.ratio+'。':'跟随本集原片画幅。',
+         o.music&&rows.some(r=>r.source.music)?'有指定配乐时使用本集提供的配乐。':'不另加配乐。'].join('\n')
+       const text=agentBrief({client,bridge:prefs.bridge||'',series:target,access:{on:true,ids:[],directOnly:true,
+         frames:true,words:true,edit:true,export:true,script:rows.some(r=>!!r.source.script)},
+         movie:true,captions:o.captions,record:prefs.recordProcess!==false,speech:prefs.asrReady!==false,prompt})
+       assert(this.host.copy,'当前无法写入剪贴板')
+       this.host.copy(text)
+       this.handoff={target,text}
+       this.phase='preparing'
+     }
      this.busy=true;this.pause=false
      try{
+       if(start)await fs.mkdir(b.out)
+       this.batch=b
+       b.status='running';b.error=undefined
        await this.persist(b)
        const id=this.jobs.start('series','分集剪辑 · '+b.name,job=>this.run(b,job,only),'heavy')
        this.live=this.jobs.all.get(id)
-     }catch(e){this.busy=false;b.status='paused';b.error=reportError(e);this.publish();throw e}
+     }catch(e){this.handoff=undefined;this.phase=undefined;this.busy=false;b.status='paused';b.error=reportError(e);this.publish();throw e}
      return this.current
    })
  }
  private async run(b:Batch,job:Job,only?:Set<Item>){
    const prefs={...this.host.prefs()},cfg=b.options,total=b.items.filter(r=>r.status!=='skipped').length
    let finished=b.items.filter(r=>!['skipped','waiting'].includes(r.status)).length
+   const direct=this.handoff?.target
+   let number=0
    const current=()=>b.items.find(r=>r.status==='running')
    try{
      for(const [index,row] of b.items.entries()){
        if(row.status!=='waiting'||(only&&!only.has(row)))continue
        if(this.pause||job.signal.aborted)break
+       if(direct)this.phase='preparing'
        const s=row.source
        try{await checkSource(s,b.source,!cfg.music)}
        catch(e){row.status='blocked';row.detail=reportError(e);finished++;await this.persist(b);continue}
-       for(let turn=0;turn<=(cfg.retry?1:0);turn++){
+       for(let turn=0;turn<=(!direct&&cfg.retry?1:0);turn++){
          if(job.signal.aborted)break
          row.status='running';row.attempts++;row.detail=turn?'自动重试':'准备素材'
          this.tick={id:b.id,index,progress:0,detail:row.detail}
@@ -198,7 +234,10 @@ export class SeriesQueue{
            job.check()
            await ordinaryFolder(b.out)
            if(turn)await checkSource(s,b.source,!cfg.music)
-           const {file,outputs,note}=await this.cut({...cfg,root:b.source,name:s.name,folder:s.folder,files:s.files.slice(),script:s.script,music:cfg.music?s.music:undefined,
+           const cut:typeof cutEpisode=direct?(input,work,store)=>directEpisode(input,work,store,
+              {...direct,number:++number},()=>!this.pause&&!job.signal.aborted&&b.items.some((it,i)=>i>index&&it.status==='waiting'&&(!only||only.has(it))),
+              phase=>{this.phase=phase;this.publish()}):this.cut
+           const {file,outputs,note}=await cut({...cfg,root:b.source,name:s.name,folder:s.folder,files:s.files.slice(),script:s.script,music:cfg.music?s.music:undefined,
              out:b.out,fast:prefs.modelReady===false||prefs.engine==='fast',language:prefs.language,maxFrames:prefs.maxFrames,recordProcess:prefs.recordProcess!==false,saveFrames:prefs.saveFrames!==false},
              child,async file=>{row.file=file;await this.persist(b)})
            row.file=await verifiedOutput(b.out,file,true)
@@ -224,7 +263,7 @@ export class SeriesQueue{
      const item=current()
      if(item)item.status='waiting'
      b.status=b.items.some(r=>r.status==='waiting')?'paused':'ended'
-     this.tick=undefined;this.pause=false
+     this.tick=undefined;this.pause=false;this.phase=undefined;this.handoff=undefined
      try{await this.persist(b)}
      catch(e){b.error='未能保存队列。'+reportError(e);this.publish();throw e}
      finally{this.busy=false;this.live=undefined}

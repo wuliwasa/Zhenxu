@@ -37,6 +37,9 @@ for(const cmd of ["help","status","--mcp",...(process.argv.includes("--verify")?
   if(cmd==='help')assert.ok(data.tools.length>=9&&data.tools.some(t=>t.name==='zx_handbook'))
   if(cmd==='--mcp'){
     assert.ok(data.result.tools.length>=20)
+    const finish=data.result.tools.find(t=>t.name==='zx_finish')
+    assert(finish&&!finish.annotations.readOnlyHint)
+    assert.deepEqual(finish.inputSchema.required.slice().sort(),['job','project','requestId','revision','session'])
     const recut=data.result.tools.find(x=>x.name==='zx_recut')
     assert.ok(recut?.inputSchema?.properties?.ticket&&recut.inputSchema.properties.changes)
     for(const name of ['zx_transcribe','zx_contact','zx_note','zx_script','zx_styles','zx_screen'])assert.ok(data.result.tools.some(t=>t.name===name))

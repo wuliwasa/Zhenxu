@@ -18,7 +18,11 @@ npm.cmd start
 
 You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, and an embedded Python media runtime. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
 
-## Version 1.25.0
+## Version 1.26.0
+
+Choose a client in **交给谁剪** (Codex by default), select your footage, describe the edit and click **授权并复制给 Codex**. Paste the task into the client's chat and send it yourself. Keep the editor open. The client must have access to the local MCP bridge or command line. The selection neither sends a message nor authenticates a specific vendor. Fresh grants are temporary and cover the selected sources. Existing grants stay unchanged.
+
+For multiple episodes, choose **批量剪辑**, select the episodes and send one task. After rendering and inspecting each result the client calls `zx_finish` to move on. For a range edit, use **AI 重剪**, send the invitation and compare the returned preview before accepting.
 
 Use the review panel to inspect cuts and captions, or open the handbook to share the director skill. The Lite installer includes no model weights. Manual editing, external agent editing and export work without additional model downloads. Use Settings to add individual local .zxmodel packs.
 

@@ -16,7 +16,13 @@ export function rememberDelivery(t:Task){
  return results(t).map(r=>{
    const file=r.output
    if(!file||!files.has(file)||!['.mp4','.mov','.webm'].includes(path.extname(file).toLowerCase()))return
-   try{return {file,id:signature(file)}}catch{return}
+   try{
+     const id=signature(file),snapshot=r.delivery?.snapshot
+     if(snapshot&&snapshot===t.result?.snapshot&&r.delivery?.snapshotSha&&/\.zxproj$/i.test(snapshot)){
+       try{return {file,id,snapshot,projectId:signature(snapshot)}}catch{/* The movie can still be reviewed. */}
+     }
+     return {file,id}
+   }catch{return}
  })
 }
 export type Delivery=ReturnType<typeof rememberDelivery>
@@ -31,6 +37,14 @@ export function receipt(t:Task,record:Delivery|undefined,words:boolean,index=0,o
  return {...describe(t,record,words)[index],criteria:r.delivery?.checks.map(x=>({name:safe(x.name),actual:safe(x.actual),status:x.status,f:x.f})),checks:words?r.checks.map(safe):undefined,notes:words?r.notes?.slice(0,64).map(safe):undefined,
     issues:r.issues.slice(from,from+100).map(x=>({kind:x.kind,f:x.f,end:x.end,name:x.name,detail:words?safe(x.detail):undefined,clip:x.clip})),
     next:from+100<r.issues.length?from+100:null}
+}
+export function verifiedFilm(record:Delivery|undefined){
+ const item=record?.[0]
+ assert(item&&signature(item.file)===item.id,'导出的成片已移动或变化，请重新导出')
+ let intact=false
+ try{intact=!!item.snapshot&&signature(item.snapshot)===item.projectId}catch{}
+ assert(intact,'可编辑工程副本已移动或变化，请重新导出')
+ return item.file
 }
 /** Reopen only the local movie registered at job completion. A path is never accepted from the client. */
 export async function sampleDelivery(record:Delivery|undefined,index:number,frame:number,signal:AbortSignal){

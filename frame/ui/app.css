@@ -26,22 +26,21 @@
 .hero{position:relative;isolation:isolate;height:clamp(206px,30vh,330px);display:flex;align-items:center;background:#102525;border-radius:16px;overflow:hidden;outline:1px solid #ffffff10;outline-offset:-1px}
 .home-art{position:absolute;z-index:-1;width:84%;height:100%;right:0;top:0;object-fit:cover;object-position:60% 55%}
 .hero:after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(90deg,#102322 0%,#102322 16%,#102322df 25%,#10232234 48%,transparent 62%)}
-.hero-content{margin-left:5.2%;padding-top:2px}
-.hero-word{display:flex;align-items:center;gap:14px;color:#f4fffd;font-size:clamp(28px,3.9vh,41px);line-height:1.2;font-weight:700;letter-spacing:.1em}
-.hero-word .logo{color:var(--mint)}
-.hero-caption{color:#bdd0cc;font-size:clamp(13px,1.55vh,16px);line-height:1.6;letter-spacing:.24em;margin-top:12px}
-.hero .row{gap:12px;margin-top:clamp(22px,3.65vh,37px)}
+.hero-content{margin-inline:5.2%;padding-block:20px;max-width:90%}
+.hero-content h1{font-size:clamp(26px,3.45vh,36px);color:#f1fffb;font-weight:650;letter-spacing:.015em;line-height:1.3;margin:0;text-wrap:balance}
+.hero-content p{font-size:14px;line-height:1.65;color:#bfd4d0;margin:10px 0 clamp(19px,3vh,32px);text-wrap:pretty}
+.hero-choices,.home-actions{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+.hero-choices .agent-picker{color:#cae4de;gap:9px}
+.hero-choices .agent-select select{background:#122d2c;border-color:#4e756d;min-height:clamp(36px,4.7vh,44px);color:#e0fff7;font-size:14px}
+.home-actions{margin-block:17px 0;color:var(--sub);padding-bottom:15px;border-bottom:1px solid #2b3135;gap:10px}
+.home-actions>span:first-child{margin:0 9px 0 1px;font-size:13px}
+.home-actions .btn{min-height:34px;border-radius:6px;padding:6px 14px;color:#e3e9ed}
+.home .home-title{margin-top:22px}
+.home .hero{height:auto;min-height:clamp(211px,28vh,295px)}
+.home .hero:after{background:linear-gradient(90deg,#102322 0%,#102322 20%,#102322db 34%,#10232218 59%,transparent 70%)}
 .hero .btn{font-size:14px;min-height:clamp(36px,4.7vh,44px);padding:7px 21px;gap:9px;border-radius:8px}
 .hero .btn.open{background:#d4f9f510;border-color:#e5f9ff30}
 .hero .btn.open:hover{background:#e5f9ff26}
-.hero-guide{pointer-events:none;position:absolute;inset:10% 3.3% 10% 45%;color:#edfff992;--g:1.5px}
-.hero-guide i{position:absolute;width:18px;height:18px}
-.hero-guide i:nth-of-type(1){top:0;left:0;border-top:var(--g) solid;border-left:var(--g) solid}
-.hero-guide i:nth-of-type(2){top:0;right:0;border-top:var(--g) solid;border-right:var(--g) solid}
-.hero-guide i:nth-of-type(3){bottom:0;left:0;border-bottom:var(--g) solid;border-left:var(--g) solid}
-.hero-guide i:nth-of-type(4){bottom:0;right:0;border-bottom:var(--g) solid;border-right:var(--g) solid}
-.hero-guide b{position:absolute;bottom:8px;font:11px var(--mono);color:inherit;letter-spacing:1px}
-.hero-guide b:nth-of-type(1){left:25px}.hero-guide b:nth-of-type(2){right:25px}
 .home-title{display:flex;align-items:center;gap:12px;margin:clamp(28px,4.5vh,48px) 0 18px}
 .home-title h2{font-size:18px;font-weight:600;letter-spacing:.04em}
 .home-title>.count{color:var(--sub);font-size:13px;padding:1px 6px;background:#23292e;border-radius:5px}

@@ -16,6 +16,24 @@ import {useOutput} from './program-output'
 import {ScanEye,MonitorPlay,ScreenShare} from 'lucide-react'
 import {Icon,Button,Select,Tabs,drag,useResize,actions} from './common'
 import './monitor.css'
+import {enterFocus} from './ai-mode'
+import {running} from './store'
+function EmptyTimeline(){
+ const p=useProject(),selection=use('assets'),busy=use('tasks').some(t=>running(t)&&t.kind==='import')
+ const available=p.media.filter(a=>!a.offline&&!a.changed)
+ const chosen=available.filter(a=>selection.includes(a.id))
+ const ids=(chosen.length?chosen:available).map(a=>a.id)
+ const has=!!ids.length,client=use('agentClient')
+ return <div className="monitor-empty" onDoubleClick={e=>e.stopPropagation()}>
+   <MonitorIcon size={27} strokeWidth={1.3} aria-hidden="true"/>
+   <strong>{busy?'正在导入素材…':has?'素材已就绪':'从一段视频开始'}</strong>
+   {!busy&&<div className="row">
+    <Button icon={has?Film:ArrowDownToLine} onClick={()=>has?addAssets(ids):run('import')}>{has?(chosen.length?'选中素材':'全部素材')+'加入时间线':'导入素材'}</Button>
+    <Button className="soft" onClick={enterFocus}>{client==='local'?'AI 剪辑':'交给 Agent'}</Button>
+   </div>}
+   {!busy&&<span>{has?'也可以从左侧把素材拖到下方轨道':'也可以拖入视频、图片或音频'}</span>}
+ </div>
+}
 
 function FrameTime(){
  const ref=useRef<HTMLButtonElement>(null)
@@ -182,7 +200,7 @@ export function Monitor(){
      {proof&&!v&&!empty&&<Still/>}
      <canvas className="guides-canvas" ref={guides} width={Math.min(6000,Math.round(width*devicePixelRatio))} height={Math.min(6000,Math.round(height*devicePixelRatio))} onPointerDown={slide} onPointerMove={e=>{if(engine.current)pointerLook(e,engine.current)}} onContextMenu={e=>{if(engine.current)boardMenu(e,engine.current,board.show)}}/>
      {!v&&!proof&&<OpticHandles width={width} height={height}/>}
-     {empty&&<div className="monitor-empty"><MonitorIcon size={29} strokeWidth={1.15}/><span>时间线为空</span></div>}
+     {empty&&<EmptyTimeline/>}
     </div>
     {notice&&!empty&&<div className="monitor-notice">{notice==='仅音频'&&<AudioLines size={15}/>}{notice}</div>}
    </div>

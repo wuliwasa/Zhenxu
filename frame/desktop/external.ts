@@ -8,7 +8,7 @@ import path from 'node:path'
 import {Projects} from './projects'
 import {Jobs} from './jobs'
 import {apply} from '../core/edit'
-import {rememberDelivery,describe,receipt,sampleDelivery,type Delivery} from './receipt'
+import {rememberDelivery,describe,receipt,sampleDelivery,verifiedFilm,type Delivery} from './receipt'
 import {activities,recLabel} from '../core/journal'
 import {Inspections} from './inspections'
 import type {Task} from '../core/model'
@@ -32,6 +32,15 @@ import {forget,forgetAll,remember,recalled} from './trust'
 import {Serial} from './system'
 const exposed=new Set('add text captionStyle font move trim split slip speed delete set key extract audioCut transition unjoin track copy group replace newTrack newSequence duplicateSequence activate marker mark unmark'.split(' '))
 export class External {
+  series?:{
+    target:import('../core/agent-transfer').SeriesTarget & {number:number}
+    finish:(file:string)=>boolean
+    preview:(img:string)=>void
+  }
+  private seenReports=new Set<string>()
+  private seenFilms=new Set<string>()
+  private finished=false
+  recutOnly=false
   recuts?:import('./recut').Recuts
   permission=off()
   private session=uid()
@@ -69,6 +78,7 @@ export class External {
   get path(){return path.join(cfg.data,'外部连接.json')}
   private disconnect(){
     this.token++
+    this.seenReports.clear();this.seenFilms.clear();this.finished=false;this.recutOnly=false
     for(const id of this.jobs)if(this.queue.all.has(id))this.queue.control(id,'cancel')
     this.cancelRead.abort();this.cancelRead=new AbortController()
     this.sources.clear();this.deliveries.clear()
@@ -104,8 +114,8 @@ export class External {
     })
   }
   restore(){return this.switchTo()}
-  enable(input:Perm){return this.switchTo(input)}
-  private switchTo(input?:Perm){
+  enable(input:Perm,recutOnly=false){return this.switchTo(input,recutOnly)}
+  private switchTo(input?:Perm,recutOnly=false){
     const {file,epoch,p}=this.projects
     this.disconnect()
     const token=this.token
@@ -123,6 +133,7 @@ export class External {
         if(input)await remember(file,p,access)
         if(!valid())return this.permission
         for(const a of p.media)if(access.ids.includes(a.id))this.sources.set(a.id,a)
+        this.recutOnly=recutOnly
         this.permission=access
         assert(!this.hasChanged(this.projects.require()),'授权素材发生变更，请重新选择')
         await this.listen(valid)
@@ -164,7 +175,7 @@ export class External {
             return saved.reply
           }
           const task=this.execute(req.cmd,req.args||{},this.permission)
-          if(req.requestId&&['edit','undo','export','agent','conform','note','transcribe','simulate','recut'].includes(req.cmd)){
+          if(req.requestId&&['edit','undo','export','agent','conform','note','transcribe','simulate','recut','finish'].includes(req.cmd)){
             this.replay.set(k,{key,reply:task})
             if(this.replay.size>200)this.replay.delete(this.replay.keys().next().value!)
           }
@@ -178,12 +189,19 @@ export class External {
   }
   async execute(cmd:string,args:any,perm:Perm){
     assert(perm.on&&perm===this.permission,'本次连接已关闭')
+    assert(!this.recutOnly||cmd==='recut','本次只允许用 zx_recut 预览选区改动')
+    assert(!this.finished,'本集已完成，请等待下一集')
     const project=this.projects.require(),recorder=this.eyes
     const title=Object.hasOwn(activities,cmd)?activities[cmd]:'其他请求'
     if(cmd!=='job')this.event('正在'+title)
     try{
       const out=await this.perform(cmd,args,perm)
       if(this.permission===perm&&project.id===this.projects.p?.id){
+         if(this.series){
+           if(cmd==='report'&&!(args.index||args.offset))this.seenReports.add(args.job)
+           if(cmd==='output'&&!args.index)this.seenFilms.add(args.job)
+           if((cmd==='frame'||cmd==='output')&&out&&'mimeType' in out&&out.mimeType==='image/jpeg'&&typeof out.data==='string')this.series.preview('data:image/jpeg;base64,'+out.data)
+         }
          if(cmd!=='job')this.event(title+' · 完成',{project:project.id,action:cmd,...(cmd==='frame'&&typeof args.asset==='string'&&perm.ids.includes(args.asset)?{asset:args.asset}:{})})
          if(perm.edit)await recorder.keep(this.projects.journal,project,cmd,args,out).catch(e=>log('外部操作留存',e))
       }
@@ -236,7 +254,7 @@ export class External {
       return {timeline:all,audit:all,screen:all&&perm.words&&perm.frames,simulate:all&&perm.edit,export:all&&perm.export,editable:copy,
          defaultEditable:!!(perm.directOnly&&perm.edit&&perm.words&&perm.export),delegate:!!(!perm.directOnly&&all&&perm.edit&&perm.words)}
     }
-    const summarize=()=>({preferred:'direct',models:installedPacks(),access:access(),recording:!!this.projects.journal?.enabled,project:p.id,revision:p.revision,sequence:s.id,w:s.w,h:s.h,fps:s.fps,frames:lengthOf(s),allowed:perm,tracks:s.tracks.map(t=>({id:t.id,type:t.type,cam:t.cam,locked:t.locked,muted:t.muted,hidden:t.hidden,count:t.clips.filter(visible).length,...(t.clips.every(visible)?{name:perm.words?t.name:undefined,mix:t.mix,db:t.db,automation:!!t.automation}:{} )}))})
+    const summarize=()=>({...(this.series?{series:this.series.target}:{}),preferred:'direct',models:installedPacks(),access:access(),recording:!!this.projects.journal?.enabled,project:p.id,revision:p.revision,sequence:s.id,w:s.w,h:s.h,fps:s.fps,frames:lengthOf(s),allowed:perm,tracks:s.tracks.map(t=>({id:t.id,type:t.type,cam:t.cam,locked:t.locked,muted:t.muted,hidden:t.hidden,count:t.clips.filter(visible).length,...(t.clips.every(visible)?{name:perm.words?t.name:undefined,mix:t.mix,db:t.db,automation:!!t.automation}:{} )}))})
     if(this.recuts?.guarded&&['edit','agent','undo','export','note','conform'].includes(cmd))throw Error('正在等待局部重剪验收。请使用 zx_recut，或让用户关闭重剪窗口后继续。')
     switch(cmd){
       case 'recut':{
@@ -244,6 +262,19 @@ export class External {
         return this.recuts.propose(args)
       }
       case 'status':return summarize()
+      case 'finish':{
+        const batch=this.series
+        assert(batch&&perm.directOnly&&perm.export&&perm.edit&&perm.words&&perm.frames&&args.session===batch.target.session,'只允许完成本次外部批量任务')
+        assert(args.project===p.id&&args.revision===p.revision&&typeof args.requestId==='string'&&args.requestId.trim(),'请核对本集工程编号、版本和请求编号')
+        const t=this.queue.all.get(args.job)?.state
+        assert(t&&t.state==='done'&&t.kind==='export'&&this.jobs.has(t.id)&&!this.queue.busy,'请等待本集导出完成')
+        const record=this.deliveries.get(t.id),item=describe(t,record,true)[0]
+        assert(item?.rendered&&item.editable&&!item.blocked&&item.sequence===s.id&&item.revision===p.revision,'请交付本集最新版本的成片和可编辑副本，并解决阻断项')
+        assert(this.seenReports.has(t.id)&&this.seenFilms.has(t.id),'请先用 zx_report、zx_output 复查本集成片')
+        const file=verifiedFilm(record)
+        this.finished=true
+        return {completed:p.id,next:batch.finish(file)}
+      }
       case 'styles':return {accents:Object.entries(accents).map(([kind,name])=>({kind,name})),fonts:openFonts.map(({family,label,kind,files})=>({font:family,name:label,group:kind,weights:files.map(f=>f.weight)})),titles:titleCards.map(({id,name,family,anchor,seconds})=>({kind:id,name,family,anchor,seconds})),positions:anchors,subtitles:captionLooks.map(({id,name})=>({kind:id,name})),effects:impactPresets.map(({id,name,group,seconds})=>({kind:id,name,group,seconds}))}
       case 'script':{
         assert(perm.script&&perm.words,'请在外部连接中开启工程剧本与文字权限')

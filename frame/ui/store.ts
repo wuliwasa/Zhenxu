@@ -24,7 +24,13 @@ const pointerChoice=():import('../core/gestures').StyleMode=>{
   try{const mode=localStorage.getItem('zx:pointer');if(mode==='off'||mode==='one')return mode}catch{}
   return 'multi'
 }
+import {isClient} from '../core/agent-transfer'
+const savedClient=()=>{
+ try{const key=localStorage.getItem('zx:client');if(isClient(key))return key}catch{}
+ return 'toml'
+}
 type State={
+ agentClient:string;handoff?:{client:string;project:string;prompt:string;sequence:string;replaced?:boolean};visited?:boolean
  recutBand?:import('../core/recut-scope').Band
  aiMode?:'series'|'focus';focusOnOpen?:boolean
  pointer:import('../core/gestures').StyleMode;unfold?:{sequence:string;revision:number}
@@ -35,8 +41,8 @@ type State={
  cachedPlayback:boolean;foldAudio:boolean;conflict:boolean;save:number;report?:Report;issueList?:QC[];agent:JobSpec;progress?:string;layout:number;sourceRange:Record<string,{start:number;end:number}>
 }
 const newSpec=():JobSpec=>({mode:'auto',prompt:'',ids:[],captions:true,export:true,ratio:'',useAI:true})
-const defaults=()=>({recutBand:undefined,unfold:undefined,audition:undefined,cachedPlayback:true,foldAudio:true,conflict:false,effectPage:'effects',transitionTarget:undefined,inspectTab:'main',workspace:'edit' as Workspace,channel:undefined,solo:[] as string[],console:true,left:'media' as Left,right:'agent' as Right,focus:[] as string[],assets:[] as string[],source:undefined,sourcePos:0,sourceRange:{},layers:undefined,draft:undefined,report:undefined,issueList:undefined,zoom:0,progress:undefined,fit:true,agent:newSpec(),external:'',tasks:[] as Task[],info:{}})
-export let state:State={...defaults(),pointer:pointerChoice(),prefs:{} as Prefs,recents:[],max:false,ready:false,access:{on:false,ids:[],frames:false,words:false,edit:false,export:false},magnet:true,scrub:false,mute:false,volume:1,autoFollow:true,quality:-1,safe:false,loop:false,save:0,layout:0}
+const defaults=()=>({handoff:undefined,visited:false,recutBand:undefined,unfold:undefined,audition:undefined,cachedPlayback:true,foldAudio:true,conflict:false,effectPage:'effects',transitionTarget:undefined,inspectTab:'main',workspace:'edit' as Workspace,channel:undefined,solo:[] as string[],console:true,left:'media' as Left,right:'agent' as Right,focus:[] as string[],assets:[] as string[],source:undefined,sourcePos:0,sourceRange:{},layers:undefined,draft:undefined,report:undefined,issueList:undefined,zoom:0,progress:undefined,fit:true,agent:newSpec(),external:'',tasks:[] as Task[],info:{}})
+export let state:State={...defaults(),agentClient:savedClient(),pointer:pointerChoice(),prefs:{} as Prefs,recents:[],max:false,ready:false,access:{on:false,ids:[],frames:false,words:false,edit:false,export:false},magnet:true,scrub:false,mute:false,volume:1,autoFollow:true,quality:-1,safe:false,loop:false,save:0,layout:0}
 const listeners=new Set<()=>void>()
 export function watch(fn:()=>void){listeners.add(fn);return ()=>{listeners.delete(fn)}}
 const fields=new Map<keyof State,Set<()=>void>>()
@@ -237,8 +243,8 @@ export async function start(){
       set({info:{...state.info,...v}})
       if(changed)clock.paint()
     }else if(e==='max')set({max:v})
-    else if(e==='external')set({external:v})
-    else if(e==='connection')set({access:v})
+    else if(e==='external')set({external:v,visited:true})
+    else if(e==='connection')set({access:v,...(!v.on||!state.access.on||JSON.stringify(state.access)!==JSON.stringify(v)?{external:'',visited:false,handoff:undefined}:{})})
     else if(e==='model-capabilities')set({prefs:{...state.prefs,...v}})
     else if(e==='model-progress')document.dispatchEvent(new CustomEvent('zx-model-progress',{detail:v}))
     else if(e==='service-trust')set({serviceTrust:!!v})
@@ -329,7 +335,12 @@ export function setPoint(what:'in'|'out'|'reset'){
 }
 export async function dropFiles(f:File[],place=false){
   const paths=window.zx.paths(f)
-  if(paths.length)return run('drop',{paths,place})
+  if(paths.length){
+    const focus=!state.snap&&!paths.some(p=>/\.zxproj$/i.test(p))
+    if(focus)set({focusOnOpen:true})
+    try{return await run('drop',{paths,place})}
+    finally{if(focus&&!state.snap)set({focusOnOpen:false})}
+  }
 }
 export const assetName=(a:Asset)=>a.name.replace(/\.[^.]+$/,'')
 export const clipName=(c:Clip)=>c.type==='text'?c.text||c.name:c.name

@@ -61,6 +61,8 @@ import {Proofing} from './proof'
 import {External} from './external'
 import {sendScope,covers,type SendScope} from './trust'
 import {fullEdit,type Permission} from '../core/access'
+import {checkRequest} from '../core/recut-scope'
+import {agentBrief,clientUse,isClient} from '../core/agent-transfer'
 import {Journal} from './journal'
 import {Recuts} from './recut'
 import {available,Chat,unload,computeInfo,releaseIdle} from '../agent/brain'
@@ -140,7 +142,7 @@ const jobs=new Jobs(t=>{
 const monitor=new DeliveryMonitor()
 const thumbs=new Thumbnails(),proof=new Proofing(),playingCache=new PlayCache(()=>send('playcache',true))
 const projects=new Projects((snap,ids,opened,prior)=>{
-  recuts.invalidate()
+  invalidateRecuts()
   if(opened){
     projects.journal?.reset()
     playing=false
@@ -172,7 +174,11 @@ const projects=new Projects((snap,ids,opened,prior)=>{
   else send('state',{snap,ids,opened})
 })
 const recuts=new Recuts(projects,jobs,(key,id)=>send('recut-ready',{key,id}))
-const series=new SeriesQueue(jobs,{prefs:()=>prefs,send,canRun:()=>{
+function copyTask(text:string){
+  clipboard.writeText(text)
+  if(clipboard.readText().replace(/\r\n/g,'\n')!==text.replace(/\r\n/g,'\n'))throw Error('剪贴板写入失败，请重试')
+}
+const series=new SeriesQueue(jobs,{prefs:()=>prefs,send,copy:copyTask,canRun:()=>{
   assert(!projects.p&&!startingStudy,'请在首页进入分集剪辑')
   guardSwitch()
 }})
@@ -188,6 +194,13 @@ const journal=projects.journal=new Journal(projects,{
 })
 const external=new External(projects,jobs,spec=>startAgent(spec),(label,cue)=>{send('external',label);if(cue)send('gesture',cue)},id=>rememberJob(id))
 external.recuts=recuts
+function closeRecutBridge(){
+  if(external.recutOnly&&!recuts.guarded)void external.stop().catch(log)
+}
+function invalidateRecuts(){
+  recuts.invalidate()
+  closeRecutBridge()
+}
 let consent:SendScope|undefined,consentRevision=0
 function forgetSession(){
   consent=undefined;consentRevision++
@@ -501,6 +514,16 @@ async function dispatch(name:string,x:any={}):Promise<any>{
         return trace?{pick:studyPick,project:projects.require().id}:true
       }finally{startingStudy=false}
     }
+    case 'begin-cut':{
+      guardSwitch()
+      assert(!projects.p,'请先返回首页')
+      const files=await choose('files')
+      if(!files.length)return false
+      guardSwitch()
+      assert(!projects.p,'已打开其他工程')
+      await projects.create({name:path.parse(files[0]).name.slice(0,64)||'AI 剪辑',w:1920,h:1080,fps:30,dir:prefs.directory})
+      return startImport(files)
+    }
     case 'create':{
       guardSwitch()
       await projects.create({...x,dir:x.dir||prefs.directory})
@@ -582,6 +605,7 @@ async function dispatch(name:string,x:any={}):Promise<any>{
     }
     case 'media-info':return media.info
     case 'drop':{
+      if(!projects.p)guardSwitch()
       if(!Array.isArray(x.paths))throw Error('请选择本地文件')
       const file=x.paths.find((a:string)=>ext(a)==='zxproj')
       if(file){await openProject(file);return}
@@ -865,16 +889,33 @@ async function dispatch(name:string,x:any={}):Promise<any>{
     }
     case 'speech':return rememberJob(jobs.start('speech','离线识别字幕',j=>recognizeJob(projects,media,j,x.ids,x.clips||[],x.language||prefs.language,!!x.add,!!x.force),'heavy'))
     case 'recut-share':{
-      const perm=external.permission
-      const invitation=recuts.offer(x,perm,()=>external.permission===perm&&perm.on)
-      try{clipboard.writeText(invitation.text)}catch(e){recuts.withdraw(invitation.key);throw e}
-      return invitation.key
+      const {client,...q}=x
+      const project=projects.require(),items=checkRequest(project,q)
+      assert(!series.running&&isClient(client),'请先选择外部 Agent')
+      const ids=[...new Set([...items.flatMap(item=>item.clip.asset?[item.clip.asset]:[]),...(q.source?[q.source]:[])])]
+      // A temporary invitation has no general reading/editing capability. Only
+      // the recut command bearing this exact ticket may return a proposal.
+      const perm=external.permission.on?external.permission:await external.enable({
+        on:true,ids,words:true,frames:false,edit:true,script:false,export:false,directOnly:true,remember:false,imports:false
+      },true)
+      let key=''
+      try{
+        assert(projects.p===project&&perm.on&&external.permission===perm,'授权发生变化，请重试')
+        const invitation=recuts.offer(q,perm,()=>external.permission===perm&&perm.on)
+        key=invitation.key
+        copyTask([clientUse(client,prefs.bridge||''),invitation.text].join('\n'))
+        return key
+      }catch(e){
+        if(key)recuts.withdraw(key)
+        closeRecutBridge()
+        throw e
+      }
     }
-    case 'recut-withdraw':return recuts.withdraw(x.key)
+    case 'recut-withdraw':recuts.withdraw(x.key);closeRecutBridge();return
     case 'recut-plan':return recuts.start(x,prefs)
     case 'recut-preview':return recuts.preview(x.id)
-    case 'recut-discard':return recuts.discard(x.id)
-    case 'recut-adopt':return recuts.adopt(x.id)
+    case 'recut-discard':recuts.discard(x.id);closeRecutBridge();return
+    case 'recut-adopt':return recuts.adopt(x.id).finally(closeRecutBridge)
     case 'agent-plan':return orderPreview(projects.require(),x)
     case 'agent':{
       if(x.useCloud){
@@ -905,6 +946,35 @@ async function dispatch(name:string,x:any={}):Promise<any>{
       }
       return startAgent(x)
     }
+    case 'agent-copy':{
+      const p=projects.require(),epoch=projects.epoch
+      const valid=()=>projects.epoch===epoch&&p.id===x.project&&projects.p?.revision===x.revision&&projects.p?.active===x.sequence
+      assert(valid()&&isClient(x.client),'工程或 Agent 已切换，请重新复制')
+      assert(!series.running&&!recuts.guarded&&!external.recutOnly,'请先结束当前批次或局部重剪')
+      const existing=external.permission
+      assert(JSON.stringify(existing)===JSON.stringify(x.access),'授权范围已变化，请核对后重新复制')
+      const fresh=!existing.on
+      const ids=new Set<string>(Array.isArray(x.ids)?x.ids:[])
+      const selection=fullEdit(p).ids.filter(id=>ids.has(id))
+      assert(selection.length===ids.size&&(selection.length||lengthOf(active(p))),'请先导入可用素材，或重连离线的原片')
+      // A single click grants only the named, current sources for this opening.
+      // Reusing a narrower permission never expands it or starts a local editor.
+      const access=fresh?await external.enable({...fullEdit(p),ids:selection,remember:false,imports:false,script:!!p.brief?.trim(),export:x.movie===true}):existing
+      try{
+        assert(valid()&&access.on&&access===external.permission,'工程或授权已变化，请再试一次')
+        const text=agentBrief({project:p.id,sequence:p.active,client:x.client,bridge:prefs.bridge||'',access,
+          prompt:String(x.prompt||'').slice(0,8000),movie:x.movie===true,captions:x.captions===true,speech:prefs.asrReady!==false,record:prefs.recordProcess!==false})
+        copyTask(text)
+      }catch(e){
+        if(fresh&&external.permission===access){await external.stop();send('connection',external.permission)}
+        throw e
+      }
+      if(fresh){
+        send('connection',access)
+        await recordPermission('复制外部直剪任务 · 仅本次',access).catch(log)
+      }
+      return true
+    }
     case 'external':{
       const p=projects.require()
       if(x.project!=null)assert(x.project===p.id&&(!x.on||x.revision===p.revision),'工程已经变化，请重新确认授权范围')
@@ -914,6 +984,7 @@ async function dispatch(name:string,x:any={}):Promise<any>{
       return perm
     }
     case 'external-clear':{
+      assert(!series.running,'请先停止当前批量剪辑，再清除授权')
       forgetSession()
       const perm=await external.clearAll()
       send('connection',perm)
@@ -1289,8 +1360,8 @@ function openWindow(){
   const page=path.join(__dirname,'index.html')
   wnd.webContents.on('will-navigate',e=>e.preventDefault())
   // The audition and any outstanding invitation belong to this renderer.
-  wnd.webContents.on('did-start-navigation',(_e,_url,inPlace,main)=>{if(main&&!inPlace)recuts.invalidate()})
-  wnd.webContents.on('render-process-gone',()=>recuts.invalidate())
+  wnd.webContents.on('did-start-navigation',(_e,_url,inPlace,main)=>{if(main&&!inPlace)invalidateRecuts()})
+  wnd.webContents.on('render-process-gone',()=>invalidateRecuts())
   wnd.webContents.on('will-attach-webview',e=>e.preventDefault())
   mountProgramWindow(wnd,testing,send)
   wnd.webContents.on('render-process-gone',(_,d)=>{playing=false;resetMic();if(voice.active)void voice.finish(undefined,true).catch(log);if(!canQuit&&d.reason!=='clean-exit'){log('恢复界面',d.reason);setTimeout(()=>{if(!wnd.isDestroyed())void wnd.loadFile(page)},500)}})

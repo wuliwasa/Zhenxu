@@ -14,6 +14,11 @@ const guide=`## 开始剪辑前
 - 收到带 ticket 的局部重剪邀请时，只用 zx_recut 读取邀请和提交选区方案。先仅传 ticket，核对返回的范围、素材和可用操作。按时间线的整数帧提交一次 ticket 和 changes。每项含 kind、id、from、to，起点计入，终点不计入。等待用户在帧序里对比采用。不要直接写工程、运行整片任务或导出。邀请失效时请用户重新复制。
 - 常规任务开工先读 zx_status，核实 project、sequence、revision、fps、frames、allowed 和 access。只用本次获准的素材和工具。models 列出可用的本机模型，与授权分开。models.speech 为 false 时跳过新转写，改查现有的字幕与 words 记录，标注没有原声依据的疑点。不要下载模型或另换云端。缺权限时说明缺哪项。禁止绕过连接读取本地文件、密钥或擅自向云端发素材。直剪时不要转交 zx_plan 或 zx_agent。
 
+## 外部批量剪辑
+
+仅在任务注明批次且 zx_status 返回 series 时使用。逐集核对 series.batch 和 series.session。每集重新读取 project、sequence、revision 和获准素材。普通单集工程不用 zx_finish。
+每集用 zx_export 设置 editable=true，等待 zx_job 成功，阅读 zx_report 并用 zx_output 回看成片，存在问题先修订和复检。提交 zx_finish 时带 session、project、revision、job 和唯一 requestId。只有 next=true 时才等待换集，短暂断开后重新查询 zx_status，核实批次与会话未变、工程编号已变，再开始下一集。暂停、断开或会话不匹配时停止，不要沿用上一集的任务号。
+
 ## 看素材，做剪辑判断
 
 1. 用 zx_media、zx_timeline 看完各页，按 next 翻页。获准后用 zx_script 查剧本，用 zx_contact 取样、zx_frame 看关键帧。有字幕识别包且有需要时用 zx_transcribe 转写，zx_job 等待完成，zx_search 的 words 模式查原声时间。按实际原声校准人名、漏词和对白起止。

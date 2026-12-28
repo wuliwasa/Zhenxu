@@ -8,13 +8,15 @@ try{
  prepare()
  atFrame('node_modules/typescript/bin/tsc','--noEmit')
  atFrame('tools/fixtures.cjs','--quick',...(models?['--speech']:[]))
- atFrame('tools/test.cjs','study','lesson','panels','gesture','gestures','marquee','recut-selection','delivery','editorial')
+ atFrame('tools/test.cjs','study','lesson','panels','gesture','gestures','marquee','recut-selection','delivery','editorial','series','agent-transfer')
  atFrame('tools/cli-check.cjs',scope)
  if(models)atFrame('tools/test.cjs','agent','recut')
  if(process.argv.includes('--ui')){
    // Never run these tests against a live build or personal project.
    delete process.env.ZX_PACKED
    delete process.env.ZX_PLAYWRIGHT
+   atFrame('tools/ui-test.cjs','first-run')
+   atFrame('tools/ui-test.cjs','recutdirect')
    atFrame('tools/ui-test.cjs','recut')
    atFrame('tools/ui-test.cjs','focus')
  }

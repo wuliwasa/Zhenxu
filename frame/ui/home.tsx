@@ -1,6 +1,9 @@
 
 import React,{useRef,useState,useEffect,memo} from 'react'
 import {enterSeries} from './ai-mode'
+import {AgentPicker} from './agent-choice'
+import {agentName} from '../core/agent-transfer'
+import {running} from './store'
 import {WandSparkles,ArrowUpRight,History,Plus,Settings2,Film,FilmIcon,FolderOpen,Folder,Search,ArrowDownWideNarrow,List,LayoutGrid,Monitor,FileVideo,ShieldCheck,MoreHorizontal,ChevronDown,FilePlus2,Layers,Keyboard,Clock3,Clapperboard,PackageOpen,Combine,PenLine} from 'lucide-react'
 import {fpsText,clockTime,active,type Recent,type Sequence,ratioSizes,fpsOptions,clamp} from '../core/model'
 import {use,set,run,watch,state,toast,fail,call,close,menu,popup,dropFiles,when,edit,getP,getS,version} from './store'
@@ -69,7 +72,15 @@ function recentOps(r:Recent){
 export function Home(){
  const recents=use('recents'),prefs=use('prefs')
  const [q,setQ]=useState(''),[list,setList]=useState(false),[sort,setSort]=useState('time')
- const [study,D]=useState(false)
+ const [study,D]=useState(false),[selecting,S]=useState(false)
+ const client=use('agentClient'),series=use('tasks').find(t=>t.kind==='series'&&running(t))
+ const beginCut=async()=>{
+   if(selecting||series)return
+   S(true);set({focusOnOpen:true})
+   try{if(!await call('begin-cut'))set({focusOnOpen:false})}
+   catch(e){set({focusOnOpen:false});fail(e)}
+   finally{S(false)}
+ }
  const begin=async(trace=false)=>{
    if(study)return
    D(true)
@@ -91,28 +102,37 @@ export function Home(){
   <div className="home-scroll"><div className="home-wrap">
     <div className="hero">
       <Landscape/>
-      <div className="hero-guide" aria-hidden="true"><i/><i/><i/><i/><b>01&nbsp;&nbsp;/&nbsp;&nbsp;01</b><b>00:00:00:00</b></div>
       <div className="hero-content">
-        <div className="hero-word"><Logo size={37}/> 帧序</div>
-        <div className="hero-caption">本地剪辑工作台</div>
-        <div className="row"><Button className="primary" icon={WandSparkles} size={18} onClick={enterSeries}>AI 剪辑</Button><Button className="open" icon={Plus} size={19} onClick={()=>popup('create')}>新建工程</Button><Button className="open" icon={FolderOpen} size={17} onClick={()=>run('open')}>打开工程</Button></div>
+        <h1>{series?'批量剪辑任务':client==='local'?'在本机剪视频':'让 Agent 剪视频'}</h1>
+        <p>{series?'回到任务查看进度、复制要求或停止。':client==='local'?'选好素材，写下要求，由帧序在这台电脑上处理。':'选好素材，写下要求，再复制到 '+agentName(client)+' 聊天里发送。'}</p>
+        {series?<Button className="primary" icon={History} onClick={enterSeries}>回到批量任务</Button>:<div className="hero-choices">
+         <AgentPicker disabled={selecting}/>
+         <Button className="primary" disabled={selecting} icon={Plus} size={18} onClick={beginCut}>选择素材</Button>
+         <Button className="open" disabled={selecting} icon={Layers} size={16} onClick={enterSeries}>批量剪辑</Button>
+        </div>}
       </div>
     </div>
+    <div className="home-actions">
+      <span>手动剪辑</span>
+      <Button disabled={!!series||selecting} icon={Plus} onClick={()=>popup('create')}>新建工程</Button>
+      <Button disabled={!!series||selecting} icon={FolderOpen} onClick={()=>run('open')}>打开工程</Button>
+      <span className="grow"/>
+      <button className="home-logbook" type="button" title="打开示例的独立副本，跟着实际操作看一遍" onClick={()=>begin(true)} disabled={study||!!series||selecting}><History size={15}/>看 Agent 怎么剪</button>
+    </div>
     <div className="home-title"><h2>最近工程</h2>{!!recents.length&&<span className="count">{recents.length}</span>}<span className="grow"/>
-      <button className="home-logbook" type="button" title="打开《拾光手记》副本，回放外部 Agent 的 6 批操作，支持逐步恢复" aria-label="直剪回放实录" onClick={()=>begin(true)} disabled={study}><History size={15}/>直剪回放实录</button>
       {!!recents.length&&<><div className="search"><Search size={15}/><input aria-label="搜索工程" placeholder="搜索工程" value={q} onChange={e=>setQ(e.target.value)}/></div>
       <Select value={sort} onChange={setSort} label="排序" items={[['time','最近打开'],['name','工程名称']]}/><div className="row tight"><Icon title="网格视图" icon={LayoutGrid} active={!list} onClick={()=>setList(false)}/><Icon title="列表视图" icon={List} active={list} onClick={()=>setList(true)}/></div></>}
       <Icon title="打开工程目录" icon={FolderOpen} onClick={()=>run('folder',{type:'base'})}/>
     </div>
     {!items.length?recents.length?<Empty icon={Search} title="未找到匹配的工程" action={<Button onClick={()=>setQ('')}>清除筛选</Button>}/>:<div className="first-drop">
       <div className="drop-emblem"><div/><div/><Clapperboard size={25} strokeWidth={1.5}/></div>
-      <div><strong>拖入素材，直接开始剪辑</strong><p>支持视频、图片、音频和文件夹，也可以拖入已有的 .zxproj 工程。</p></div>
-      <button type="button" aria-label="打开示例" className="home-study" onClick={()=>begin()} disabled={study} title="创建《拾光》独立副本，含初剪与精剪两条时间线">
+      <div><strong>也可以把素材拖到这里</strong><p>支持视频、图片、音频和文件夹，也可以拖入已有的 .zxproj 工程。</p></div>
+      <button type="button" aria-label="打开示例" className="home-study" onClick={()=>begin()} disabled={study||!!series||selecting} title="创建《拾光》独立副本，含初剪与精剪两条时间线">
         <img src="study.jpg" alt="" width="104" height="59" decoding="async"/>
         <span><strong>{study?'正在准备…':'打开示例'} <ArrowUpRight size={14}/></strong><small>拾光 · 15 秒</small></span>
       </button>
     </div>:<div className={list?'recents list':'recents grid'}>{items.map(r=><article key={r.path} title={r.path} onContextMenu={e=>menu(e,recentOps(r))}>
-      <button className="recent-main" onClick={()=>run('open',{path:r.path})}>
+      <button disabled={!!series||selecting} className="recent-main" onClick={()=>run('open',{path:r.path})}>
        <div className="cover"><Film size={24}/>{r.key&&<img loading="lazy" alt="" src={'zxmedia://recent/'+r.key+'/thumb'} onError={e=>e.currentTarget.hidden=true}/>}<span>{clockTime(r.len/r.fps)}</span></div>
        <div className="recent-text"><h3>{r.title}</h3><span>{r.w} × {r.h}　{fpsText(r.fps)} fps</span></div><div className="recent-date">{when(r.time)}</div>
       </button>
@@ -140,7 +160,7 @@ export function Create({kind}:{kind:'create'|'sequence'|'newseq'}){
    else if(await edit(isNew?'新建时间线':'设置时间线',isNew?{op:'newSequence',...spec}:{op:'sequence',patch:{...spec,bg}}))close()
   }catch(e){fail(e)}finally{S(false)}
  }
- return <Modal title={kind==='create'?'新建工程':isNew?'新建时间线':'时间线设置'} wide="medium" footer={<Footer busy={busy} left={!s&&<Button className="soft direct-create" disabled={!name.trim()||busy} icon={ShieldCheck} onClick={()=>submit(true)}>创建并授权 Agent</Button>} onOK={()=>submit()} disabled={!name.trim()} ok={isNew?'创建':'保存'}/>}>
+ return <Modal title={kind==='create'?'新建工程':isNew?'新建时间线':'时间线设置'} wide="medium" footer={<Footer busy={busy} onOK={()=>submit()} disabled={!name.trim()} ok={isNew?'创建':'保存'}/>}>
   <div className="form" onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&(e.target as HTMLElement).matches('input[type=text]'))void submit()}}>
    <Field label={s?'时间线名称':'工程名称'}><input type="text" data-autofocus maxLength={90} value={name} onChange={e=>N(e.target.value)}/></Field>
    <div className="field"><span>画面比例</span>
@@ -161,7 +181,10 @@ export function Create({kind}:{kind:'create'|'sequence'|'newseq'}){
     </div>
    </details>
    {!s&&<Field label="保存位置" tip="自动在此目录新建独立文件夹。所有剪辑都保留原始素材。"><FolderPick value={dir} onChange={D}/></Field>}
-   {!s&&<small className="create-scope">「创建」仅在本机使用。另选「创建并授权 Agent」后，本机同用户的外部 Agent 可持续读取剧本和新增素材、剪辑并导出，可能发送给其模型。可在「外部连接」撤销。</small>}
+   {!s&&<details className="settings-fold"><summary>外部 Agent 长期授权（可选）</summary>
+    <div className="form"><small className="create-scope">本机同一账户的连接程序可持续读取剧本和新增素材、编辑和导出，可能发往云端。可在连接设置撤销。</small>
+    <Button className="soft direct-create" disabled={!name.trim()||busy} icon={ShieldCheck} onClick={()=>submit(true)}>创建并授权 Agent</Button></div>
+   </details>}
    {s&&!isNew&&fps!==s.fps&&<p className="warn-note">更改帧率时，片段、标记和关键帧将按时间换算到新帧率。</p>}
   </div>
  </Modal>

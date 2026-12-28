@@ -34,6 +34,7 @@ const tools:Record<string,[string,string,Record<string,string>]> = {
  plan:['预读本次任务','核对委托的任务类型、画幅、时长、原声、字幕、导出和返工上限。只解析，不提交或调用模型。与 zx_agent 使用相同授权和参数。',orderFields],
  agent:['委托本机助手','仅当用户要求委托且 allowed.directOnly 为 false 时，将中文任务交给本机 Agent，生成新时间线。mode 可选 auto、story、talk、mix、shorts、edit、subtitles、audit、repair。先用 zx_plan 核对，有成片需求时明确 export=true。仅使用本地推理。',{...orderFields,requestId:'string'}],
  export:['导出当前成片','将当前版本从原片导出至工程目录，默认 MP4，支持 HEVC、ProRes、WebM。需要导出权限。直剪且获得文字与修改授权时默认另交一份可编辑工程，editable=false 可只导出视频。',{revision:'integer!',requestId:'string',editable:'boolean',...Object.fromEntries(Object.entries(exportFields).map(([k,f])=>[k,f.type]))}],
+ finish:['完成本集并切换','仅适用于 zx_status 含 series 的外部批量任务。要求本集最新版本已导出可编辑工程和视频，且已用 zx_report 与 zx_output 复核。传当前 series.session、project、revision、导出 job 和唯一 requestId。next 为真时等待下一集准备好，重查 zx_status 并核对会话和新工程。普通工程无需调用。',{session:'string!',project:'string!',revision:'integer!',job:'string!',requestId:'string!'}],
  job:['查看任务','按任务号取进度。',{job:'string!'}],cancel:['停止任务','按任务号停止本连接提交的任务。',{job:'string!'}]
 }
 function readHandbook(args:any){
@@ -49,7 +50,7 @@ function readHandbook(args:any){
 }
 function call(cmd:string,args:any={}){
   return new Promise<any>((resolve,reject)=>{
-    const unavailable=()=>reject(Error('尚未连接。请打开帧序工程，在「剪辑助手 → 外部连接」中开启直剪。'))
+    const unavailable=()=>reject(Error('未连接。请在帧序选择 Agent 并授权复制任务。批量任务正在换集时，请稍后重试。'))
     if(!Object.hasOwn(tools,cmd))throw Error('未知命令')
     // This public reference is bundled in bridge.cjs and never touches the connection file.
     if(cmd==='handbook')return resolve(readHandbook(args))

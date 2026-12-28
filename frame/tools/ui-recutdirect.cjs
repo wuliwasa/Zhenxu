@@ -15,7 +15,7 @@ module.exports=async ctx=>{
  const seq=p=>p.sequences.find(s=>s.id===p.active)
  const dlg=w.locator('.rc-dialog')
  const errors=[];w.on('pageerror',e=>errors.push(e.message))
- await app.evaluate(({clipboard})=>{clipboard.writeText=s=>{global.__zxRecutText=s}})
+ await app.evaluate(({clipboard})=>{clipboard.writeText=s=>{global.__zxRecutText=s};clipboard.readText=()=>global.__zxRecutText})
  await size(1450,920)
  await importFixtures([assets[0],assets[3]])
  const p=await snapshot(),s=seq(p),[subs,,video,,music]=s.tracks
@@ -27,6 +27,8 @@ module.exports=async ctx=>{
  await invoke('external',perm)
  const show=async()=>{
    await click('AI 重剪');await dlg.waitFor()
+   // A packaged profile can remember a different external client from an earlier batch.
+   await dlg.getByLabel('交给谁剪',{exact:true}).selectOption('toml')
    for(const [k,value] of [['重剪起点','0.5'],['重剪终点','4.5']]){
      const f=dlg.getByLabel(k,{exact:true})
      await f.fill(value);await f.press('Enter');await pause()
@@ -34,7 +36,7 @@ module.exports=async ctx=>{
    await dlg.getByLabel('重剪要求').fill('收紧节奏，压低配乐，把「字木」改成「字幕」')
  }
  const invite=async()=>{
-   await click('复制给 Agent')
+   await dlg.getByRole('button',{name:/复制给 Codex/}).click()
    await dlg.getByText(/邀请已复制/).waitFor()
    const text=await app.evaluate(()=>global.__zxRecutText)
    assert(!text.includes(v.path))
@@ -84,6 +86,23 @@ module.exports=async ctx=>{
  deny('recut',{ticket:revoke})
  await click('取消')
  await invoke('external',{on:false})
+ // No existing grant. Enter creates a scoped ticket, never a local edit.
+ await show()
+ await dlg.getByLabel('重剪要求').press('Enter')
+ await dlg.getByText(/邀请已复制/).waitFor()
+ const scoped=(await app.evaluate(()=>global.__zxRecutText)).match(/"ticket":"([a-f0-9]+)"/)[1]
+ deny('media');deny('status');deny('export',{revision:(await snapshot()).revision})
+ assert.equal(mcp({ticket:scoped}).targets.length,3)
+ await click('取消邀请');await pause()
+ deny('recut',{ticket:scoped})
+ assert(!(await init()).permission.on)
+ const last=await invite()
+ assert(mcp({ticket:last,changes}).preview)
+ await dlg.locator('.rc-result').waitFor()
+ await click('采用重剪版');await dlg.waitFor({state:'hidden'})
+ await pause()
+ assert(!(await init()).permission.on)
+ deny('recut',{ticket:last})
  assert.deepEqual(errors,[])
  console.log('PASS MCP zx_recut · 3 轨真实预览、手动采用、撤销、越界和授权校验')
 }

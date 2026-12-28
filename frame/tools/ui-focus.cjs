@@ -33,7 +33,7 @@ module.exports=async({app,scope,w,assert,size,shot,click,btn,init,invoke,args})=
  await enter()
  await button('导入素材').waitFor()
  await button('导入剧本').waitFor()
- assert(await button('开始剪辑').isDisabled())
+ assert(await button('选择素材').isVisible())
  await shot('focus-empty')
  await leave()
  await click('偏好设置')

@@ -6,14 +6,14 @@ module.exports=async ctx=>{
  const {w,app,size,assert,btn,click,shot,bench,init,invoke,args}=ctx
  const root=w.locator('dialog.jr-modal')
  const enter=async()=>{
-   await click('直剪回放实录')
+   await click('看 Agent 怎么剪')
    await btn('回放全过程').waitFor({timeout:22000})
    await root.locator('.jr-monitor canvas:visible').waitFor()
    await w.waitForFunction(()=>document.querySelector('.jr-count')?.textContent==='4 / 4')
  }
  const back=async()=>{
    await click('关闭工程，返回工程选择')
-   await btn('直剪回放实录').waitFor()
+   await btn('看 Agent 怎么剪').waitFor()
    assert.equal((await init()).snapshot,null)
  }
  await size(1440,900)

@@ -2,7 +2,7 @@ const path=require('node:path'),fs=require('node:fs')
 module.exports=async({w,size,invoke,shot,click,btn,init,assert})=>{
  await size(1440,900)
  await click('关闭工程，返回工程选择')
- await click('直剪回放实录')
+ await click('看 Agent 怎么剪')
  await btn('回放全过程').waitFor({timeout:20000})
  await w.keyboard.press('Escape')
  await w.locator('dialog.jr-modal').waitFor({state:'hidden'})
@@ -77,6 +77,6 @@ module.exports=async({w,size,invoke,shot,click,btn,init,assert})=>{
     console.log(include?'携带记录':'仅工程原片',cur.items.length,cur.stills,snapshot.project.media.length)
  }
  await w.keyboard.press('Control+w')
- await btn('直剪回放实录').waitFor()
+ await btn('看 Agent 怎么剪').waitFor()
  assert.equal((await init()).snapshot,null)
 }

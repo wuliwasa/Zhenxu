@@ -46,7 +46,7 @@ async function readScript(file:string){
  assert(text.length<=100000,'剧本超过十万字，请分集导入')
  return text
 }
-async function episodeSources(input:EpisodeInput,job:Job){
+export async function episodeSources(input:EpisodeInput,job:Job){
  const folder=localPath(input.folder),root=localPath(input.root||folder)
  assert(!path.relative(root,folder)||isWithin(root,folder),'本集目录不在所选范围内')
  assert(input.files.length&&input.files.length<=10000,'请为每集选择 1 到 10000 个媒体文件')
@@ -86,7 +86,7 @@ async function episodeSources(input:EpisodeInput,job:Job){
  assert(picture,'未发现可用视频或图片')
  return {assets,picture,music,brief}
 }
-async function previewSource(a:Asset,job:Job){
+export async function previewSource(a:Asset,job:Job){
  if(!job.preview)return
  const at=Math.min(1,a.duration*.2),fps=a.fps||30
  try{
@@ -96,7 +96,7 @@ async function previewSource(a:Asset,job:Job){
      image:'data:image/jpeg;base64,'+image.toString('base64')})
  }catch{job.check()} // A preview failure cannot invalidate an otherwise readable input.
 }
-function canvas(first:Asset,ratio:EpisodeInput['ratio']){
+export function canvas(first:Asset,ratio:EpisodeInput['ratio']){
  const rate=first.fps
  const fps=rate>=1&&rate<=120?fpsOptions.find(r=>Math.abs(r-rate)<.002)??rate:30
  // Automatic format preserves framing, including square or cinema footage.

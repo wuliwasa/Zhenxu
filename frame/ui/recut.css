@@ -66,6 +66,11 @@
  .rc-duration{display:none}
  .rc-dialog .modal-body{padding:12px}
 }
+
+.rc-client{display:flex;gap:14px;align-items:center;line-height:1.5}
+.rc-client .agent-picker{flex:none}
+.rc-client .rc-hint{flex:1;text-wrap:pretty}
+.rc-working svg:not(.spin){animation:none}
 @media(max-height:680px){
  .rc-dialog .modal-body{padding-block:10px;gap:7px}
  .rc-dialog .modal-head{min-height:42px;padding-block:7px}

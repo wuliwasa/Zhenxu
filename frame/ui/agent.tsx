@@ -15,6 +15,7 @@ import {LayersLink} from './ai-pointer'
 import {templateCommand} from '../core/template-command'
 import {Inspector} from './inspector'
 import './agent.css'
+import {AgentComposer,AgentPicker,chooseClient} from './agent-choice'
 import {movies,captionsOut,edges} from '../core/delivery'
 const modes:[JobSpec['mode'],string][]=[['auto','自动判断'],['story','剧情与分镜'],['talk','口播与访谈'],['mix','智能混剪'],['shorts','长视频切片'],['edit','局部修改'],['subtitles','生成字幕'],['audit','检查时间线'],['repair','审片与复修']]
 const placeholders:Record<JobSpec['mode'],string>={
@@ -88,6 +89,10 @@ function OrderCard({spec,selection,revision}:{spec:JobSpec;selection:string[];re
 }
 import {canSendImages} from '../core/connections'
 function Assistant(){
+ const client=use('agentClient')
+ return client==='local'?<LocalAssistant/>:<AgentComposer/>
+}
+function LocalAssistant(){
  const p=useProject(),s=active(p),prefs=use('prefs'),spec=use('agent'),tasks=use('tasks'),sel=use('focus'),assets=use('assets')
  const [advanced,A]=useState(false),[working,W]=useState(false),[format,F]=useState(false)
  const connection=use('access'),activity=use('external'),serviceTrust=use('serviceTrust')
@@ -131,7 +136,7 @@ function Assistant(){
  const [ignored,normal]=useState<string>()
  const localCut=!verify&&!!lengthOf(s)&&(mode==='auto'||mode==='edit')&&((recutPrompt(spec.prompt)&&ignored!==spec.prompt)||!!band)
  const go=async()=>{
-   if(busy)return
+   if(busy||state.agentClient!=='local')return
    if(localCut)return popup('recut',{seed:spec.prompt.slice(0,500)})
    if(verify){
       if(!check){toast(problem||'请先选择基准',true);return}
@@ -159,6 +164,7 @@ function Assistant(){
  }
  const setMode=(v:string)=>update({mode:v as JobSpec['mode'],...(v==='audit'?{export:false}:v==='repair'?{export:true}:{}),...(['edit','audit','subtitles','repair'].includes(v)?{useCloud:false}:{})})
  return <div className="assistant">
+  <div className="local-picker"><AgentPicker disabled={!!busy} service={remote?prefs.model:undefined} onChange={v=>v==='local'?enableService(false):chooseClient(v)}/><button className="link" onClick={()=>popup('settings',{tab:'agent'})}>模型服务</button></div>
   <div className="scroll agent-body" ref={body}>
    {connection.on&&<div className="jr-live"><span><Plug size={14}/> {connection.directOnly?'外部直剪':'外部已连接'} · {connection.ids.length} 份素材</span><button className="link" onClick={()=>popup('journal',{live:true})}>跟随进度</button>{activity&&<small className="ellipsis" role="status" title={activity}>{activity}</small>}</div>}
    {last&&<RecentJob t={last}/>}
@@ -244,7 +250,7 @@ function Assistant(){
    </>}
   </div>
   <div className="ag-footer">
-   <Button disabled={busy||verify&&!check} className="primary big full" icon={busy?LoaderCircle:verify||mode==='audit'?ScanEye:WandSparkles} title="运行剪辑任务  Ctrl Enter" onClick={go}>{busy?'正在执行任务':localCut?'预览局部重剪':verify?'开始逐帧验版':mode==='audit'?'开始审片':mode==='repair'?'审片与复修':mode==='subtitles'?'生成字幕版':mode==='edit'?'生成修订版':'开始剪辑'}</Button>
+   <Button disabled={!!busy||verify&&!check||!p.media.length&&!lengthOf(s)&&!spec.prompt.trim()} className="primary big full" icon={busy?LoaderCircle:verify||mode==='audit'?ScanEye:WandSparkles} title="运行剪辑任务  Ctrl Enter" onClick={go}>{busy?'正在执行任务':localCut?'预览局部重剪':verify?'开始逐帧验版':mode==='audit'?'开始审片':mode==='repair'?'审片与复修':mode==='subtitles'?'生成字幕版':mode==='edit'?'生成修订版':!p.media.length&&!lengthOf(s)&&!spec.prompt.trim()?'请先导入素材':'开始剪辑'}</Button>
    <div className="center"><ShieldCheck size={12}/>{localCut?'仅改选区，预览后再采用':remote?serviceTrust?'复用本次范围，超出后重新确认':'提交前确认发送范围':verify||mode==='audit'?'本地审片，保留原工程':'自动复查，保留原时间线'}</div>
   </div>
  </div>

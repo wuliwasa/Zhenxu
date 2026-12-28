@@ -3,14 +3,14 @@ module.exports=async({w,size,invoke,app,shot,click,btn,init,assert,bench})=>{
  await size(1440,900)
  const home=async()=>{
     await click('关闭工程，返回工程选择')
-    await btn('直剪回放实录').waitFor()
+    await btn('看 Agent 怎么剪').waitFor()
     await btn('退出帧序').waitFor()
     assert.equal((await init()).snapshot,null)
  }
  const root=w.locator('dialog.jr-modal')
  const enter=async()=>{
     const begin=performance.now()
-    await click('直剪回放实录')
+    await click('看 Agent 怎么剪')
     await btn('回放全过程').waitFor({timeout:20000})
     await root.locator('.jr-monitor canvas:visible').waitFor()
     await w.waitForFunction(()=>document.querySelector('.jr-count')?.textContent==='4 / 4')
@@ -97,7 +97,7 @@ module.exports=async({w,size,invoke,app,shot,click,btn,init,assert,bench})=>{
  await w.keyboard.press('Escape')
  await root.waitFor({state:'hidden'})
  await w.keyboard.press('Control+w')
- await btn('直剪回放实录').waitFor()
+ await btn('看 Agent 怎么剪').waitFor()
  assert.equal((await init()).snapshot,null)
  console.log('两次创建副本互不干扰，19 个步骤、9 张取样、9 轨、恢复后关闭重开通过')
 }

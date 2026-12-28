@@ -21,16 +21,16 @@ function latch(){
  const wait=new Promise<void>(done=>release=done)
  return {wait,release}
 }
-function harness(cut:Runner){
+function harness(cut:Runner,copy?:(value:string)=>void){
  const jobs=new Jobs(()=>{})
  const ticks:SeriesTick[]=[]
- const queue=new SeriesQueue(jobs,{
+ const queue=new SeriesQueue(jobs,{copy,
    prefs:()=>({engine:'fast',language:'zh',directory:cfg.projects,maxFrames:8,recordProcess:false,saveFrames:false}) as Prefs,
    canRun:()=>{assert(!jobs.busy,'上一批仍在运行')},
    send:(event,data)=>{if(event==='series-tick')ticks.push({...data})}
  },cut)
  const state=()=>{assert(queue.current);return queue.current}
- const command=(op:string,data:object={})=>queue.command(op,{id:queue.current?.id,...data})
+ const command=(op:string,data:object={})=>queue.command(op,{id:queue.current?.id,client:'local',...data})
  const done=async()=>{await until(()=>!queue.running&&!jobs.busy);return state()}
  return {queue,state,command,done,ticks}
 }
@@ -77,6 +77,8 @@ async function selection(root:string){
  assert.deepEqual(states(h.state()),['waiting','waiting','waiting','waiting','blocked'])
  const {id}=h.state()
  await assert.rejects(h.command('start',{indices:[]}))
+ await assert.rejects(h.command('start',{indices:[0],client:undefined}),/选择剪辑方式/)
+ await assert.rejects(h.command('start',{indices:[0],client:'fake'}),/选择剪辑方式/)
  await assert.rejects(h.command('start',{id:'旧批次',indices:[0]}))
  await h.command('start',{indices:[3,0,1,1]})
  const b=await h.done()
@@ -201,12 +203,23 @@ async function outputs(root:string){
  assert(isWithin(b.out,await h.queue.locate(b.id,2,'project')))
  await assert.rejects(h.queue.locate(b.id,2,'video'))
 }
+async function clipboardFailure(root:string){
+ const source=await fixture(root,2)
+ const h=harness(deliver,()=>{throw Error('剪贴板忙')})
+ await h.command('scan',{source})
+ const prior=h.state()
+ await assert.rejects(h.command('start',{indices:[1],client:'toml'}),/剪贴板忙/)
+ assert.deepEqual(h.state(),prior)
+ assert(!h.queue.running)
+ await h.command('start',{indices:[0]})
+ assert.deepEqual(states(await h.done()),['done','skipped'])
+}
 async function run(){
  const base=path.resolve(__dirname,'../../bench')
  const root=await makeTemp(base)
  try{
    init(root,path.resolve(__dirname,'../../deps'))
-   await selection(root);await controls(root);await changes(root);await outputs(root)
+   await clipboardFailure(root);await selection(root);await controls(root);await changes(root);await outputs(root)
    console.log('分集队列的选集、跳过、失败隔离、重试、暂停、停止、重启、文件变化和交付范围通过')
  }finally{
    assert(isWithin(base,root)&&path.dirname(root)===base)

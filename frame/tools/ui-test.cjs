@@ -61,6 +61,10 @@ async function run(){
  await click('创建')
  await w.locator('.editor').waitFor({state:'attached'})
  console.log('project',(await init()).snapshot.file)
+ // These scenarios explicitly exercise the optional on-device controls.
+ if(['agent','brief','canvas','conform','delivery','direction','director','focus','letterblank','lite','orders','pointer','recut','recutflow','recutwalk','scopes','sight','signoff','provider'].includes(mode)||mode.endsWith('agent')){
+   await w.getByLabel('交给谁剪',{exact:true}).selectOption('local')
+ }
  if(mode==='home'){
   await importFixtures(assets.slice(0,3),true)
   await w.waitForTimeout(1800)

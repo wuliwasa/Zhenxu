@@ -77,3 +77,14 @@
 @media(max-height:710px){.sr-body{padding:12px 0 18px;gap:10px}.sr-row>button,.draft .sr-row{min-height:41px;height:41px}.sr-launch{padding-bottom:4vh}}
 @media(max-width:1100px){.sr-body{width:96%}.sr-bottom,.sr-bar{gap:6px}.sr-row>button{padding:0 12px}.sr-quick{gap:15px}.sr-bottom .primary{padding:9px 13px}.sr-body:has(.draft){width:95%}}
 @media(max-width:940px){.sr-meta{display:none}.sr-list{width:225px}.sr-columns,.draft .sr-row{grid-template-columns:minmax(145px,1fr) 58px 27% 28%}.sr-bar button{padding:6px}.sr-quick button{font-size:13px}}
+
+.sr-destination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:18px}
+.sr-destination h2{font-size:20px;margin:0;font-weight:600}
+.sr-client{color:var(--mint);font-weight:500}
+.sr-permission{margin:0 6px 12px;color:var(--sub);line-height:1.6;font-size:12px}
+.sr-summary .sr-wait{line-height:1.5;overflow-wrap:anywhere;font-size:13px}
+.sr-bar h2{min-width:50px;flex-shrink:1}
+.sr-bar>:not(h2){flex-shrink:0}
+.sr-entry{container-type:inline-size}
+@container(max-width:900px){.sr-bottom .sr-meta{display:none}}
+@media(max-width:1160px){.sr-foot .btn,.sr-bottom .primary{padding-inline:12px}.sr-summary .sr-wait{grid-column:1/-1}.sr-bar,.sr-foot{gap:8px}.sr-bar button{padding-inline:6px}}

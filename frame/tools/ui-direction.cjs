@@ -79,7 +79,9 @@ module.exports=async({w,bench,assets,assert,init,invoke,click,btn,size,shot,impo
  assert(fs.existsSync(task.result.files[0]))
  const after=await get()
  const seq=after.sequences.find(v=>v.id===after.active)
- const cuts=seq.tracks.find(t=>t.type==='video'&&t.clips.length).clips
+ // A repair overlay may precede the main picture. Validate the same
+ // primary track the editor uses, including the full length and six cuts.
+ const cuts=seq.tracks.filter(t=>t.type==='video'&&!t.locked).at(-1).clips
  console.log('导演镜长',cuts.map(c=>[c.start,c.len,c.offset,c.note]),seq.marks)
  assert.equal(cuts.length,6)
  assert.equal(cuts.at(-1).len+cuts.at(-1).start,270)
