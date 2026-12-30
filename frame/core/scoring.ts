@@ -1,4 +1,5 @@
-import {active,assert,clamp,end,makeClip,newKey,type Asset,type Project} from './model'
+import {spokenCues} from './story-pass'
+import {active,assert,clamp,end,makeClip,newKey,type Asset,type Project,type Word} from './model'
 import {mixOf,speakRanges,type Interval} from './sound'
 import {isSong,pictureEnd,usableSong} from './direct-review'
 import {planMusic,type Song} from './music'
@@ -36,7 +37,7 @@ export function checkScore(x:Score){
  assert(x.offset===undefined||Number.isFinite(x.offset)&&x.offset>=0,'配乐源偏移请使用非负秒数')
  assert(x.db===undefined||Number.isFinite(x.db)&&x.db>=-48&&x.db<=0,'请将配乐音量设为 -48 到 0 dB')
 }
-export function scorePlan(p:Project,a:Asset,x:Score){
+export function scorePlan(p:Project,a:Asset,x:Score,words?:ReadonlyMap<string,readonly Word[]>){
  checkScore(x)
  const s=active(p),limit=pictureEnd(s),start=x.start??0,stop=x.end??limit,offset=x.offset??0,db=x.db??-18
  assert(usableSong(a),'请选择可用的配乐音频')
@@ -57,9 +58,24 @@ export function scorePlan(p:Project,a:Asset,x:Score){
  const fadeOut=Math.min(Math.floor(len/3),Math.round(s.fps*.9))
  const c=makeClip(a,start,s.fps,{len,offset,db})
  // Merge nearby speech to avoid pumping. A pre-existing track sidechain already ducks voice tracks.
- const ranges:Interval[]=lane&&mixOf(lane).duck?[]:speakRanges(p,s)
- if(!(lane&&mixOf(lane).duck))for(const t of s.tracks)if(t.type==='text'&&!t.hidden)
-    for(const cap of t.clips)if(cap.caption&&!cap.hidden)ranges.push([cap.start,end(cap)])
+ const bus=speakRanges(p,s)
+ const auto=!!(lane&&mixOf(lane).duck)
+ const ranges:Interval[]=auto?[]:bus.slice()
+ // A voice sidechain cannot hear dialogue embedded in the picture track.
+ const add=(l:number,r:number)=>{
+   if(auto){
+     let i=0,j=bus.length
+     while(i<j){const mid=(i+j)>>>1;if(bus[mid][1]<=l)i=mid+1;else j=mid}
+     for(;i<bus.length&&bus[i][0]<r;i++){
+       if(bus[i][0]>l)ranges.push([l,bus[i][0]])
+       l=Math.max(l,bus[i][1])
+     }
+   }
+   if(r>l)ranges.push([l,r])
+ }
+ for(const t of s.tracks)if(t.type==='text'&&!t.hidden)
+    for(const cap of t.clips)if(cap.caption&&!cap.hidden)add(cap.start,end(cap))
+ if(words?.size)for(const cue of spokenCues(s,words))add(cue.frame,cue.stop)
  const windows:Interval[]=[]
  for(const [from,to] of ranges.sort((a,b)=>a[0]-b[0])){
    const l=Math.max(0,Math.round(from-start)),r=Math.min(len-1,Math.round(to-start))

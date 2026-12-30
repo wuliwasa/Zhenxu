@@ -18,7 +18,11 @@ npm.cmd start
 
 You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, and an embedded Python media runtime. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
 
-## Version 1.26.1
+## Version 1.26.2
+
+Pause with **这里要改** in AI editing or **提意见** on the timeline. Leave several time-stamped comments, then paste one invitation into your agent's chat. Compare the proposed changes with A/B and keep only the ones you want. The original timeline remains available. Pending comments stay in the current session until you change timelines. For visual requests, the button area shows the temporary video sampling scope before copying. Existing grants never expand automatically.
+
+For full edits the agent can review pictures next to timed speech and captions. The bridge checks the current revision for repeated source spans, short gaps, duplicate captions and double audio. Suspected obstructions and lookalike actions still need visual judgment.
 
 Choose a client in **交给谁剪** (Codex by default), select your footage, describe the edit and click **复制给 Codex**. Paste the task into the client's chat and send it yourself. Keep the editor open. The client must have access to the local MCP bridge or command line. The selection neither sends a message nor authenticates a specific vendor. By default, copying a full edit task enables access to the current project, its script, later manual imports, music selection and the requested export for this session. Existing custom grants remain in effect.
 

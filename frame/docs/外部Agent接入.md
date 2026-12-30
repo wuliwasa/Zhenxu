@@ -4,6 +4,10 @@
 
 ## 精剪与复审
 
+整片精剪时先定一条主线，沿着原声选镜头。一个动作只用一次。说到挑选物品时切手和物品，门框扫过脸时保留解说、改用同地点的干净镜头。进入历史段落用全屏史料，再接回讲述者。除非确有比较任务，不用分屏。听到什么、看到什么、为什么在这里切，三者要能对上。
+
+声画稳定后，只有本机已有词时间且需要新字幕时才单独试算并提交 ops=[{"op":"dialogue"}]。原片有硬字幕时不要再叠字幕。已有字幕直接校对。配乐另用 score，按原声和字幕避让。整片任务按 zx_status.review.pass.next 给的 tool 和 args 继续。zx_audit 复查当前版本，zx_screen 传 overview=true 对照每格的 speech、captions 和画面，疑点传 center 看前后帧。竖带和相似动作需要看图才能判断。修完重查当前版本。只有确信要保留阻断项，才在导出参数 keepRisk 里逐一写 F帧号 和理由（12 至 1600 字）。
+
 本版附带 skills/zhenxu-edit。按 Shift F1，在「发给 Agent → 导演精剪 Skill」复制或保存。已连接的客户端也可直接用 zx_handbook。用户选择直剪时请自行选镜，禁止转交 zx_agent 或 zx_plan。先明确每段要让观众看到的事，用原声核对分句，用画面证据决定是否保留分屏、插镜和特效。
 
 zx_status 的 access.screen 为真时，传 project、sequence、revision 调用 zx_screen，取主画面切点、合成取样、同秒字幕和字卡。默认一次两镜，按 next 翻页。pictures=false 时最多四十镜。传 center 为疑点帧号查看前后各四帧。用 zx_frame 看单帧细节，改后复看同一位置。画面是时间线预览，交片仍须 zx_report 和 zx_output 核对实际导出文件。完整时间线、文字或画面授权不足时不使用该接口。
@@ -100,6 +104,8 @@ args = ["--mcp"]
 - `zhenxu_review`　检查当前时间线。核查剪点、声音、画幅、字幕和构图，只返回有证据的问题。
 
 ## 只重剪用户划出的范围
+
+收到局部重剪 ticket，先只传 ticket 调 zx_recut。按 comments 中的 frame 和原话逐条处理，每项改动只落在对应片段的一段 windows 内。不要跨过两个标记之间的内容。先看 canPreview 和 rules。临时邀请明确允许视频取样时，用 zx_recut 带 ticket 和 asset、offset 取小样，或带 ticket 和 samples 定点取样。已有画面授权按提示用 zx_contact、zx_frame。指定 source 时必须照用，否则 take 的 asset 只选 alternatives 提供的素材。先看动作再选 offset。没有合适的替换画面就说明哪条没改，不要用放大同一动作来充数。最后把所有改动合在一份 changes 交回 A/B 预览，等用户逐处采用。
 
 用户在「AI 重剪」里选择外部 Agent 并点击复制，会生成一条只用于本次选区预览的邀请。客户端需要支持 zx_recut。升级后请重新加载原有 MCP 连接，配置路径不变。
 
@@ -571,7 +577,7 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 
 ### 提交剪辑　`zx_edit`
 
-画面剪完后配乐可单独提交 ops=[{"op":"score"}]，或从 zx_music 指定 asset 或 musicId。start/end 是时间线帧，offset 为原曲秒数，db 默认 -18，自动淡入淡出和对白避让。优先由你决定具体操作。用 reason 简述意图和可核查的依据。修改前读 timeline。ops 为整批提交，失败一项全批不生效。每项都包含 op。先用 zx_styles 获取模板与字体。仅改文字字体用 {op:"font",ids:[文字片段编号],font:"霞鹜文楷"}，也可给 card、text、captionStyle 增加 font，填 fonts 中的 font 或 name。名字卡用 {op:"card",kind:"court",text:"人名",detail:"身份",start:整数帧,seconds:2.6,anchor:"left"}，可省略 detail、seconds 和 anchor。对白字幕换样式用 {op:"captionStyle",kind:"dialogue",ids:[字幕片段编号]}。分层特写用 {op:"accent",id:"源片段编号",kind:"push",start:整数帧,len:整数帧,x:50,y:50,strength:50}，kind 可用 push（推近）、panel（斜切分屏和边线）、echo（动作留影）。范围在同一已解锁普通视频片段内，4 帧到 12 秒。关注点 x、y 与力度 strength 为 0 至 100。生成独立静音层，需全时间线和文字授权。impact 在当前可见画面上方加独立特效层，需全时间线和文字授权。指定 start 整数帧和 kind（shockwave 冲击波、punch 重击震屏、speedlines 漫画速度线、charge 蓄力聚焦、rift 故障冲击、burst 闪光爆发、embers 浮空余烬、glints 星尘光斑、mist 流动薄雾、rays 晨曦光束、snow 冰蓝星雪、inferno 烈焰风暴），可选 seconds 持续秒数 0.1 到 30，strength 强度、x 与 y 中心坐标为 0 到 100 的百分数。add 需要 asset，start、len 为整数帧，offset 为源片秒。text 需要 text、start、len、caption。move 需要 id、start。trim 需要 id、start、end。split 需要 id、frame。set 需要 id、patch，允许 x、y、scale、db、opacity、rotation、text、muted、fit(contain/cover)、fadeIn、fadeOut。delete、extract 需要 id，audioCut 需 id、style(J 让声音先入，L 让声音延后结束)、frames，均保持口型同步。transition 需 id、right、frames 和 style 如 fade、circle、ink、mist、clock，可选 overlap，unjoin 需 id、right。转场需授权整个时间线和文字。speed 需要 id、value。key 需要 id、frame、patch。replace 需要 id、asset。marker 需要 frame、text。duplicateSequence 需要 name。锁定内容受保护。track 需 track 轨道编号和 patch，限授权的 db、mix、automation、muted、hidden 和 rack。请提供唯一 requestId 实现幂等重试。
+画面和原声完成后，如无已有字幕和画内硬字幕，可单独提交 ops=[{"op":"dialogue"}] 用已有词时间对齐剪后原声并按语义断句，跳过静音画面、配乐及音效。须核对 captions.missingCount 和人名。配乐可单独提交 ops=[{"op":"score"}]，或从 zx_music 指定 asset 或 musicId。start/end 是时间线帧，offset 为原曲秒数，db 默认 -18，自动淡入淡出和对白避让。优先由你决定具体操作。用 reason 简述意图和可核查的依据。修改前读 timeline。ops 为整批提交，失败一项全批不生效。每项都包含 op。先用 zx_styles 获取模板与字体。仅改文字字体用 {op:"font",ids:[文字片段编号],font:"霞鹜文楷"}，也可给 card、text、captionStyle 增加 font，填 fonts 中的 font 或 name。名字卡用 {op:"card",kind:"court",text:"人名",detail:"身份",start:整数帧,seconds:2.6,anchor:"left"}，可省略 detail、seconds 和 anchor。对白字幕换样式用 {op:"captionStyle",kind:"dialogue",ids:[字幕片段编号]}。分层特写用 {op:"accent",id:"源片段编号",kind:"push",start:整数帧,len:整数帧,x:50,y:50,strength:50}，kind 可用 push（推近）、panel（斜切分屏和边线）、echo（动作留影）。范围在同一已解锁普通视频片段内，4 帧到 12 秒。关注点 x、y 与力度 strength 为 0 至 100。生成独立静音层，需全时间线和文字授权。impact 在当前可见画面上方加独立特效层，需全时间线和文字授权。指定 start 整数帧和 kind（shockwave 冲击波、punch 重击震屏、speedlines 漫画速度线、charge 蓄力聚焦、rift 故障冲击、burst 闪光爆发、embers 浮空余烬、glints 星尘光斑、mist 流动薄雾、rays 晨曦光束、snow 冰蓝星雪、inferno 烈焰风暴），可选 seconds 持续秒数 0.1 到 30，strength 强度、x 与 y 中心坐标为 0 到 100 的百分数。add 需要 asset，start、len 为整数帧，offset 为源片秒。text 需要 text、start、len、caption。move 需要 id、start。trim 需要 id、start、end。split 需要 id、frame。set 需要 id、patch，允许 x、y、scale、db、opacity、rotation、text、muted、fit(contain/cover)、fadeIn、fadeOut。delete、extract 需要 id，audioCut 需 id、style(J 让声音先入，L 让声音延后结束)、frames，均保持口型同步。transition 需 id、right、frames 和 style 如 fade、circle、ink、mist、clock，可选 overlap，unjoin 需 id、right。转场需授权整个时间线和文字。speed 需要 id、value。key 需要 id、frame、patch。replace 需要 id、asset。marker 需要 frame、text。duplicateSequence 需要 name。锁定内容受保护。track 需 track 轨道编号和 patch，限授权的 db、mix、automation、muted、hidden 和 rack。请提供唯一 requestId 实现幂等重试。
 
 - `project`　必填　`string`
 - `sequence`　必填　`string`
@@ -582,10 +588,13 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 
 ### 提交选区重剪预览　`zx_recut`
 
-仅当用户从局部重剪窗口复制了邀请时使用。先只传 ticket，读取选区和可用操作。再传同一 ticket 和 changes。各项包括 kind、id、from、to 和对应参数，均为时间线帧，含起点不含终点。只生成待用户采用的预览，禁止额外调用 edit 或导出。
+仅当用户从局部重剪窗口复制了邀请时使用。先只传 ticket，读取选区和可用操作。若返回规则明确允许临时视频取样，可传同一 ticket 和 asset、offset 或 samples 看画面。再传同一 ticket 和 changes。各项包括 kind、id、from、to 和对应参数，均为时间线帧，含起点不含终点。只生成待用户采用的预览，禁止额外调用 edit 或导出。
 
 - `ticket`　必填　`string`
 - `changes`　可选　`object[]`
+- `asset`　可选　`string`
+- `offset`　可选　`number`
+- `samples`　可选　`object[]`
 
 ### 试算一批剪辑　`zx_simulate`
 
@@ -638,7 +647,7 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 
 ### 逐镜看成片　`zx_screen`
 
-按主画面切点返回合成帧、同秒字幕、字卡及需复核的线索。按 next 翻页。offset 从 0 开始，limit 默认 2，pictures=false 时最多 40 镜。传 center 改查该帧前后各 4 帧，含中心，首尾按实际帧数截断。需要完整时间线、文字及画面权限。仅为时间线预览，导出后仍需 zx_output 复核。
+整片审片用 overview=true，每页合成取样 9 个区间（最多12），对照同秒转写和字幕，长镜分段。默认按主画面切点返回合成帧、字幕、字卡及线索。按 next 翻页。offset 从 0 开始，limit 默认 2，pictures=false 时最多 40 镜。传 center 改查该帧前后各 4 帧，含中心，首尾按实际帧数截断。需要完整时间线、文字及画面权限。仅为时间线预览，导出后仍需 zx_output 复核。
 
 - `project`　必填　`string`
 - `sequence`　必填　`string`
@@ -647,10 +656,11 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 - `limit`　可选　`integer`
 - `center`　可选　`integer`
 - `pictures`　可选　`boolean`
+- `overview`　可选　`boolean`
 
 ### 检查工程　`zx_audit`
 
-查看 review 检查整段顺拼、同源重播和遗漏配乐。检查缺失素材、空档、字幕断句、瞬间闪空、阅读速度、位置漂移、声画变速差。疑点用 zx_screen 和 zx_frame 复看。
+精剪按 review.pass.next 给出的工具和参数逐步复查，检查 flags 的重复动作、移动遮挡、字幕与原声差异和混音风险，blocking 为需要返工的疑点。检查缺失素材、空档、字幕断句、瞬间闪空、阅读速度、位置漂移、声画变速差。疑点用 zx_screen 和 zx_frame 复看。
 
 ### 撤销本次连接的上一步　`zx_undo`
 
@@ -730,9 +740,10 @@ fonts 列出可用的内置开源字体及字重。返回 card、captionStyle、
 
 ### 导出当前成片　`zx_export`
 
-将当前版本从原片导出至工程目录，默认 MP4，支持 HEVC、ProRes、WebM。需要导出权限。直剪且获得文字与修改授权时默认另交一份可编辑工程，editable=false 可只导出视频。仅确有整段保留需要时，先看各原片和当前版本、审片，再用 keepWhole 简述理由。
+将当前版本从原片导出至工程目录，默认 MP4，支持 HEVC、ProRes、WebM。需要导出权限。直剪且获得文字与修改授权时默认另交一份可编辑工程，editable=false 可只导出视频。整片精剪先完成 review.pass.next 的取样与复审。整段保留用 keepWhole 说明。仅确需保留阻断项时用 keepRisk 逐一写 F帧号 和理由，12–1600 字。
 
 - `keepWhole`　可选　`string`
+- `keepRisk`　可选　`string`
 - `revision`　必填　`integer`
 - `requestId`　可选　`string`
 - `editable`　可选　`boolean`

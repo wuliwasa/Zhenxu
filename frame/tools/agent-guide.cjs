@@ -26,6 +26,10 @@ const guide=`# 帧序外部 Agent 接入
 
 ## 精剪与复审
 
+整片精剪时先定一条主线，沿着原声选镜头。一个动作只用一次。说到挑选物品时切手和物品，门框扫过脸时保留解说、改用同地点的干净镜头。进入历史段落用全屏史料，再接回讲述者。除非确有比较任务，不用分屏。听到什么、看到什么、为什么在这里切，三者要能对上。
+
+声画稳定后，只有本机已有词时间且需要新字幕时才单独试算并提交 ops=[{"op":"dialogue"}]。原片有硬字幕时不要再叠字幕。已有字幕直接校对。配乐另用 score，按原声和字幕避让。整片任务按 zx_status.review.pass.next 给的 tool 和 args 继续。zx_audit 复查当前版本，zx_screen 传 overview=true 对照每格的 speech、captions 和画面，疑点传 center 看前后帧。竖带和相似动作需要看图才能判断。修完重查当前版本。只有确信要保留阻断项，才在导出参数 keepRisk 里逐一写 F帧号 和理由（12 至 1600 字）。
+
 本版附带 skills/zhenxu-edit。按 Shift F1，在「发给 Agent → 导演精剪 Skill」复制或保存。已连接的客户端也可直接用 zx_handbook。用户选择直剪时请自行选镜，禁止转交 zx_agent 或 zx_plan。先明确每段要让观众看到的事，用原声核对分句，用画面证据决定是否保留分屏、插镜和特效。
 
 zx_status 的 access.screen 为真时，传 project、sequence、revision 调用 zx_screen，取主画面切点、合成取样、同秒字幕和字卡。默认一次两镜，按 next 翻页。pictures=false 时最多四十镜。传 center 为疑点帧号查看前后各四帧。用 zx_frame 看单帧细节，改后复看同一位置。画面是时间线预览，交片仍须 zx_report 和 zx_output 核对实际导出文件。完整时间线、文字或画面授权不足时不使用该接口。
@@ -109,6 +113,8 @@ ${JSON.stringify({mcpServers:{zhenxu:{command:'D:\\帧序\\zx-agent.exe',args:['
 ${describe.prompts.map(t=>'- '+quote(t.name)+'　'+t.title+'。'+t.description+'。').join('\n')}
 
 ## 只重剪用户划出的范围
+
+收到局部重剪 ticket，先只传 ticket 调 zx_recut。按 comments 中的 frame 和原话逐条处理，每项改动只落在对应片段的一段 windows 内。不要跨过两个标记之间的内容。先看 canPreview 和 rules。临时邀请明确允许视频取样时，用 zx_recut 带 ticket 和 asset、offset 取小样，或带 ticket 和 samples 定点取样。已有画面授权按提示用 zx_contact、zx_frame。指定 source 时必须照用，否则 take 的 asset 只选 alternatives 提供的素材。先看动作再选 offset。没有合适的替换画面就说明哪条没改，不要用放大同一动作来充数。最后把所有改动合在一份 changes 交回 A/B 预览，等用户逐处采用。
 
 用户在「AI 重剪」里选择外部 Agent 并点击复制，会生成一条只用于本次选区预览的邀请。客户端需要支持 zx_recut。升级后请重新加载原有 MCP 连接，配置路径不变。
 

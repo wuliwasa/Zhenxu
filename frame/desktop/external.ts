@@ -1,5 +1,6 @@
 
 import {DirectTask} from './direct-task'
+import {dialogueCaptions} from '../core/dialogue-captions'
 import {isSong} from '../core/direct-review'
 import {installedPacks} from './model-packs'
 import {openFonts} from '../core/fonts'
@@ -13,13 +14,13 @@ import {apply} from '../core/edit'
 import {rememberDelivery,describe,receipt,sampleDelivery,verifiedFilm,type Delivery} from './receipt'
 import {activities,recLabel} from '../core/journal'
 import {Inspections} from './inspections'
-import type {Task} from '../core/model'
-import {cfg,atomic,log,reportError,shortHash} from './system'
+import type {Task,Transcript,Word} from '../core/model'
+import {cfg,atomic,log,reportError,shortHash,readJson} from './system'
 import {active,uid,JobSpec,Project,Clip,lengthOf,clamp,assert,end,Asset} from '../core/model'
 import {audit} from '../core/quality'
 import {cutSources} from '../core/cut-sources'
 import {frame} from './render'
-import {extractJPEG} from './media'
+import {extractJPEG,mediaFile} from './media'
 import {directExport,deliveryScope} from './direct-delivery'
 import {exportFields,readOptions} from '../agent/delegate'
 import {externalCheck,checkReport,isVersionCheck} from '../agent/version-check'
@@ -46,6 +47,7 @@ export class External {
   private finished=false
   recutOnly=false
   recuts?:import('./recut').Recuts
+  onReview?:(data:{project:string;revision:number;flags:import('../core/story-pass').Flag[]})=>void
   permission=off()
   private session=uid()
   private eyes=new Inspections(this.session)
@@ -202,7 +204,17 @@ export class External {
     try{
       const out=await this.perform(cmd,args,perm)
       if(this.permission===perm&&project.id===this.projects.p?.id){
-         if(task===this.task)task?.observe(cmd,project.revision,args,out)
+         if(task===this.task){
+           task?.observe(cmd,project.revision,args,out)
+           if(project.revision===this.projects.p?.revision){
+             task?.pass?.remember(project,cmd,args,out)
+             if(cmd==='audit'&&out&&'review' in out&&out.review?.pass)this.onReview?.({project:project.id,revision:project.revision,flags:out.review.pass.flags})
+             if((cmd==='screen'||cmd==='contact')&&task?.pass&&perm.edit&&perm.words&&task.pass.accessible(project,perm.ids)){
+               const {next,shown,total}=task.pass.report(project)
+               Object.assign(out,{progress:{shown,total,next}})
+             }
+           }
+         }
          if(this.series){
            if(cmd==='report'&&!(args.index||args.offset))this.seenReports.add(args.job)
            if(cmd==='output'&&!args.index)this.seenFilms.add(args.job)
@@ -242,7 +254,19 @@ export class External {
       }finally{this.rendering--}
     }
     const task=this.task
-    const review=(project:Project,ids=selected)=>task&&all&&perm.edit&&perm.words&&active(project).tracks.every(t=>t.clips.every(c=>c.type==='text'||c.adjustment||!!c.asset&&ids.has(c.asset)))?task.review(project,ids):undefined
+    const dialogue=async()=>{
+      const used=new Set(s.tracks.filter(t=>!t.muted).flatMap(t=>t.clips.filter(c=>!c.muted).map(c=>c.asset)))
+      const words=new Map<string,Word[]>()
+      if(perm.words)for(const a of media){
+        if(!used.has(a.id)||!a.audio||a.changed||a.offline||isSong(a))continue
+        const cached=await readJson<Transcript|null>(mediaFile(a,'words'),null)
+        if(cached?.words?.length)words.set(a.id,cached.words)
+      }
+      ensure()
+      assert(this.projects.p?.revision===p.revision,'读取原声期间工程变化，请读最新状态后重试')
+      return words
+    }
+    const review=(project:Project,ids=selected)=>task&&all&&perm.edit&&perm.words&&active(project).tracks.every(t=>t.clips.every(c=>c.type==='text'||c.adjustment||!!c.asset&&ids.has(c.asset)))?task.review(project,ids,cmd==='simulate'):undefined
     const authorized=()=>task===this.task&&perm===this.permission&&p.id===this.projects.p?.id
     const ensure=()=>assert(authorized(),'授权已撤销')
     const capture=(title:string,at?:number,job?:string,brief?:string)=>{
@@ -267,6 +291,19 @@ export class External {
     switch(cmd){
       case 'recut':{
         assert(perm.edit&&perm.words&&this.recuts,'当前没有局部重剪授权')
+        if(args.asset!==undefined||args.samples!==undefined){
+          const recuts=this.recuts
+          assert(this.recutOnly&&perm.frames&&args.changes===undefined&&(args.asset===undefined)!==(args.samples===undefined),'请先取样，再单独提交方案。')
+          const permitted=()=>media.filter(a=>a.kind==='video'&&recuts.canSample(args.ticket,a.id))
+          const items=permitted()
+          assert(items.length,'本次邀请不允许取视频小样或已失效。')
+          const result=await readImage(async signal=>{
+            const reader=await import('./contact')
+            return args.asset!==undefined?reader.survey(items,args.asset,args.offset??0,signal):reader.contacts(items,args.samples,signal)
+          })
+          assert(permitted().length&&this.projects.p===p,'本次邀请已失效。')
+          return result
+        }
         return this.recuts.propose(args)
       }
       case 'status':return summarize()
@@ -348,7 +385,9 @@ export class External {
         const reader=await import('./contact')
         if(args.asset!==undefined){
           assert(args.samples===undefined,'asset 自动取样和 samples 定点取样请二选一')
-          return reader.survey(media,args.asset,args.offset??0,signal)
+          return reader.survey(media,args.asset,args.offset??0,signal,task?.pass?data=>{
+            if(authorized())task.pass?.retain(args.asset,data)
+          }:undefined)
         }
         return reader.contacts(media,args.samples,signal)
       })
@@ -356,7 +395,7 @@ export class External {
         assert(perm.words&&perm.frames&&all,'逐镜审片需要授权整条时间线、文字和画面')
         const revision=p.revision
         assert(args.project===p.id&&args.sequence===s.id&&args.revision===revision,'请先读取当前工程、时间线和版本')
-        const result=await readImage(async signal=>(await import('./screen')).screen(p,s,args,signal))
+        const result=await readImage(async signal=>(await import('./screen')).screen(p,s,args,signal,args.overview?task?.pass?.sheet(p):undefined))
         const now=this.projects.require()
         assert(now.revision===revision&&active(now).id===s.id,'审片期间时间线变化，请重新读取状态')
         return result
@@ -383,6 +422,7 @@ export class External {
           for(const [i,a] of list.entries()){
              j.check();ensure()
              const tr=await transcript(a,language,j.signal,(v,d)=>j.update((i+v)/list.length,d+' · '+(i+1)+' / '+list.length))
+             if(task===this.task)task?.pass?.invalidateSpeech()
              lines+=tr.lines.length
           }
           j.check();ensure()
@@ -427,7 +467,11 @@ export class External {
       case 'audit':{
         assert(all,'审片需授权时间线中的所有素材和文字')
         const {checks,issues}=audit(p,s)
+        if(task?.pass&&perm.words&&perm.edit){
+          task.pass.assess(p,await dialogue())
+        }
         const verdict=review(p)
+        if(verdict?.pass)for(const q of verdict.pass.flags)issues.push({kind:'warn',name:q.message.split('。')[0],f:q.frame,end:q.stop,detail:q.message})
         if(verdict)checks.push(...verdict.advice)
         const record=perm.edit?capture('检查当前时间线',issues[0]?.f):undefined
         if(record)await record.wrap(async()=>{
@@ -444,11 +488,19 @@ export class External {
         assert(Array.isArray(args.ops)&&args.ops.length<=600,'一批最多 600 项')
         const allowed=new Set(s.tracks.flatMap(t=>t.clips.filter(visible).map(c=>c.id)))
         let operations=args.ops.slice()
+        let captions:ReturnType<typeof dialogueCaptions>['summary']|undefined
         let score:Awaited<ReturnType<DirectTask['score']>>|undefined
         for(const [i,item] of args.ops.entries()){
+          if(item.op==='dialogue'){
+            assert(perm.words&&all&&args.ops.length===1,'原声字幕须单独提交，需要文字和当前时间线权限')
+            const plan=dialogueCaptions(p,await dialogue(),item)
+            captions=plan.summary
+            operations=plan.ops
+            continue
+          }
           if(item.op==='score'){
             assert(perm.words&&all&&args.ops.length===1,'配乐须在剪好画面后单独提交，需要文字和当前时间线权限')
-            score=await (task||new DirectTask('')).score(p,selected,item)
+            score=await (task||new DirectTask('')).score(p,selected,item,await dialogue())
             ensure()
             assert(p.revision===this.projects.p?.revision,'配乐准备期间工程已更新，请重读工程')
             // Only these locally built operations can include a library import. Never trust client ops.
@@ -505,7 +557,7 @@ export class External {
             const temp=apply(p,operations,this.client,'预演',!!score?.added,false,record?.observer).p
             const seq=active(temp),frames=lengthOf(seq)
             const report=audit(temp,seq)
-            const result={score:score?.summary,review:review(temp,score?.added?new Set([...selected,score.added]):selected),revision:p.revision,w:seq.w,h:seq.h,fps:seq.fps,frames,ops:args.ops.length,issues:report.issues.slice(0,80).map(x=>({kind:x.kind,f:x.f,name:x.name})),total:report.issues.length,committed:false,record:record?.id}
+            const result={captions,score:score?.summary,review:review(temp,score?.added?new Set([...selected,score.added]):selected),revision:p.revision,w:seq.w,h:seq.h,fps:seq.fps,frames,ops:args.ops.length,issues:report.issues.slice(0,80).map(x=>({kind:x.kind,f:x.f,name:x.name})),total:report.issues.length,committed:false,record:record?.id}
             record?.take(temp,seq,{kind:'check',title:'预演检查 · '+report.issues.length+' 处需复核',at:args.frame??report.issues[0]?.f,notes:report.issues.map(i=>'F'+i.f+' · '+i.name)})
             if(args.frame==null)return result
             assert(Number.isSafeInteger(args.frame)&&args.frame>=0&&args.frame<frames,'请指定预演区间内的帧号')
@@ -529,7 +581,7 @@ export class External {
               this.onIncluded?.(a.id)
             }
           }
-          return {...result,score:score?.summary,review:review(this.projects.require()),active:this.projects.require().active,record:record?.id}
+          return {...result,captions,score:score?.summary,review:review(this.projects.require()),active:this.projects.require().active,record:record?.id}
         }
         return record?record.wrap(submit):submit()
       }
@@ -565,7 +617,8 @@ export class External {
       }
       case 'export':{
         assert(perm.export&&all&&args.revision===p.revision,'导出需要单独授权、当前素材范围及最新版本')
-        const editorial=task&&perm.edit&&perm.words?task.verify(p,selected,args.keepWhole,perm.frames):[]
+        if(task?.pass)assert(![...this.jobs].some(id=>{const job=this.queue.all.get(id)?.state;return job?.kind==='asr-direct'&&['running','queued'].includes(job.state)}),'正在转写，请等 zx_job 完成再复审。')
+        const editorial=task&&perm.edit&&perm.words?task.verify(p,selected,args.keepWhole,perm.frames,args.keepRisk):[]
         const folder=path.join(path.dirname(this.projects.file),'导出')
         const choices=Object.fromEntries(Object.keys(exportFields).filter(k=>Object.hasOwn(args,k)).map(k=>[k,args[k]]))
         const options=readOptions(choices,lengthOf(s))

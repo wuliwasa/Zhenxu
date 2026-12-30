@@ -69,6 +69,21 @@
 
 .ac-recheck{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;color:#efd69c;gap:4px;font-size:12px;padding-bottom:5px}
 .ac-tools .music-intake,.sr-bar button.music-intake{color:var(--mint)}
+.agent-compose .ac-samples .fb-start:not(.btn){background:#1c3934;color:var(--mint)}
+.ac-feedback,.fb-entry{display:grid;gap:8px;min-width:0;grid-column:1/-1}
+.ac-feedback{padding:10px 12px;background:#101517;border:1px solid #34504e;border-radius:8px}
+.ac-feedback .fb-head,.ac-feedback .fb-list>div,.ac-feedback .fb-list button:first-child{display:flex;gap:8px;align-items:center;min-width:0}
+.fb-head span,.fb-flag{font-size:12px;color:var(--sub);line-height:1.5}
+.fb-flag{flex-basis:100%}
+.fb-head span,.fb-head input,.fb-list button:first-child{flex:1;min-width:0}
+.fb-head input{height:34px;border-radius:5px;padding:0 8px;background:#212b30;color:var(--fg);border:1px solid #435850;font-size:14px}
+.ac-feedback time{font:13px Consolas,monospace;color:var(--mint)}
+.fb-list{display:flex;flex-direction:column;gap:2px;overflow:auto;max-height:120px}
+.fb-list>div{background:#1c2428;border-radius:4px;padding:2px 6px}
+.ac-feedback .fb-list button:first-child{justify-content:flex-start;font-size:13px;text-align:left}
+.ac-feedback .fb-list .ellipsis{min-width:0}
+.ac-feedback .btn{flex:none}
+@container (max-width:390px){.ac-feedback .fb-head{flex-wrap:wrap}.ac-feedback .fb-head>span{flex-basis:125px}}
 @container (max-width: 369px){
  .agent-compose:not(.compact) .ac-tools .agent-picker{width:100%;justify-content:space-between}
  .agent-compose:not(.compact) .ac-links{margin-left:auto;gap:6px}

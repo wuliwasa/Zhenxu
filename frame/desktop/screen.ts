@@ -1,4 +1,5 @@
 import path from 'node:path'
+import {storyRows,type StoryRow} from '../core/story-pass'
 import {type Sequence,type Project,assert,clamp,lengthOf,tc} from '../core/model'
 import {reviewShots,type SceneCheck} from '../core/shot-review'
 import {audit} from '../core/quality'
@@ -40,7 +41,7 @@ export async function readProof(p:Project,s:Sequence,indices:number[],signal:Abo
  }
  return rows
 }
-export type ScreenArgs={offset?:number;limit?:number;center?:number;pictures?:boolean}
+export type ScreenArgs={overview?:boolean;offset?:number;limit?:number;center?:number;pictures?:boolean}
 export function boardPage(s:Sequence,rows:SceneCheck[],args:ScreenArgs){
  const {offset=0,limit=2,center,pictures=true}=args,total=rows.length,frames=lengthOf(s)
  assert(typeof pictures==='boolean','pictures 必须是布尔值')
@@ -59,17 +60,26 @@ export function boardPage(s:Sequence,rows:SceneCheck[],args:ScreenArgs){
  }
  return {total,next,shots,samples:pictures?[...new Set(at)].sort((a,b)=>a-b):[]}
 }
-export async function screen(p:Project,s:Sequence,args:ScreenArgs,signal:AbortSignal){
- const checks=audit(p,s),rows=reviewShots(s,checks.issues)
- const page=boardPage(s,rows,args)
+export function overviewPage(rows:StoryRow[],args:ScreenArgs){
+ const {offset=0,limit=9,pictures=true}=args,total=rows.length
+ assert(args.center==null&&typeof pictures==='boolean','overview 与 center 请分开使用，pictures 必须为布尔值')
+ assert(Number.isSafeInteger(offset)&&offset>=0&&offset<=total,'总览区间序号超出范围')
+ assert(Number.isSafeInteger(limit)&&limit>=1&&limit<=12,'总览一次取 1 到 12 个区间')
+ const shots=rows.slice(offset,offset+limit)
+ return {overview:true,total,next:offset+shots.length<total?offset+shots.length:null,shots,
+   samples:pictures?shots.map(q=>q.sample):[],guide:'按编号逐格核对画面、原片秒数 from/to、字幕 captions 与同秒转写 speech。转写为空不代表没有对白。核查重复动作、口型、遮脸，疑点改用 center。'}
+}
+export async function screen(p:Project,s:Sequence,args:ScreenArgs,signal:AbortSignal,sheet?:StoryRow[]){
+ assert(args.overview===undefined||typeof args.overview==='boolean','overview 必须为布尔值')
+ const page=args.overview?overviewPage(sheet??storyRows(s),args):boardPage(s,reviewShots(s,audit(p,s).issues),args)
  const meta={project:p.id,sequence:s.id,revision:p.revision,fps:s.fps,...page}
  if(!page.samples.length)return meta
  const used=new Set(s.tracks.flatMap(t=>t.clips.map(c=>c.asset)))
  const assets=p.media.filter(a=>used.has(a.id)).map(a=>({...a}))
  await checkAssets(assets)
  assert(assets.every(a=>!a.offline&&!a.changed),'工程中有离线或已更换的素材，请在本机核对')
- const pictures=await readProof(p,s,page.samples,signal,false)
- const preview=await mosaic(pictures,s,3)
+ const pictures=await readProof(p,s,page.samples,signal,!!args.overview)
+ const preview=await mosaic(pictures,s,3,!!args.overview)
  signal.throwIfAborted()
  return {...meta,preview:{mimeType:'image/jpeg',data:preview.toString('base64')}}
 }

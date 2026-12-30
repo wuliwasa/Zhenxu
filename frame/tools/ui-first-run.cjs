@@ -179,6 +179,13 @@ module.exports=async ctx=>{
    if(i===1)assert.equal(bed.score.asset,media[1].id)
    assert(must('audit').review.music.placed)
    const v=must('status')
+   assert.equal(v.review.pass.next.tool,'zx_contact')
+   const survey=must('contact',v.review.pass.next.args)
+   assert(survey.preview)
+   const post=must('audit').review.pass
+   assert.equal(post.next.tool,'zx_screen')
+   assert(must('screen',post.next.args).preview)
+   assert(must('status').review.pass.ready)
    const {job}=must('export',{revision:v.revision,requestId:'export-'+i,editable:true})
    const done=await until(async()=>{const j=must('job',{job});if(j.state==='error')throw Error(j.detail);return j.state==='done'&&j},'导出')
    assert(done.versions[0].editable)

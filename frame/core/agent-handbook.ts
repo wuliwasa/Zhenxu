@@ -11,7 +11,7 @@ const guide=`## 开始剪辑前
 
 - 先确认任务是审片、局部修改还是完整剪辑。核对目标观众、时长、画幅、必留对白与交付项。只审片时不写工程。手册里的界面功能不一定有对应接口，按当前工具提供的参数执行。
 - 通过帧序 MCP 的 zx_handbook 查目录，用 {"query":"冲击波"} 搜章节，再用 {"chapter":18} 读正文。没有连接工程也能查。若工具不可用，先说明缺少的连接，不能仅凭读过手册就宣称已操作软件。
-- 收到带 ticket 的局部重剪邀请时，只用 zx_recut 读取邀请和提交选区方案。先仅传 ticket，核对返回的范围、素材和可用操作。按时间线的整数帧提交一次 ticket 和 changes。每项含 kind、id、from、to，起点计入，终点不计入。等待用户在帧序里对比采用。不要直接写工程、运行整片任务或导出。邀请失效时请用户重新复制。
+- 收到局部重剪 ticket，先只传 ticket 调 zx_recut。按 comments 中的 frame 和原话逐条处理，每项改动只落在对应片段的一段 windows 内。不要跨过两个标记之间的内容。先看 canPreview 和 rules。临时邀请明确允许视频取样时，用 zx_recut 带 ticket 和 asset、offset 取小样，或带 ticket 和 samples 定点取样。已有画面授权按提示用 zx_contact、zx_frame。指定 source 时必须照用，否则 take 的 asset 只选 alternatives 提供的素材。先看动作再选 offset。没有合适的替换画面就说明哪条没改，不要用放大同一动作来充数。最后把所有改动合在一份 changes 交回 A/B 预览，等用户逐处采用。每项含 kind、id、from、to，起点计入，终点不计入。等待用户在帧序里对比采用。不要直接写工程、运行整片任务或导出。邀请失效时请用户重新复制。
 - 常规任务开工先读 zx_status，核实 project、sequence、revision、fps、frames、allowed 和 access。只用本次获准的素材和工具。models 列出可用的本机模型，与授权分开。models.speech 为 false 时跳过新转写，改查现有的字幕与 words 记录，标注没有原声依据的疑点。不要下载模型或另换云端。缺权限时说明缺哪项。禁止绕过连接读取本地文件、密钥或擅自向云端发素材。直剪时不要转交 zx_plan 或 zx_agent。
 
 ## 外部批量剪辑
@@ -32,6 +32,10 @@ const guide=`## 开始剪辑前
 - 导出前查 zx_audit.review。assembly 表示有明显整段顺拼迹象。核对 examples 中每个动作起落，避免把原片切碎后原样接回。按 replays 的位置检查回跳和重播。确实必须保留完整长镜头时，先看各原片和当前合成画面并复审，在 zx_export 的 keepWhole 写清具体理由。music.missing 需要补配乐或说明缺失。不要捏造已核查过的内容。
 
 ## 导演精剪与复审
+
+整片精剪时先定一条主线，沿着原声选镜头。一个动作只用一次。说到挑选物品时切手和物品，门框扫过脸时保留解说、改用同地点的干净镜头。进入历史段落用全屏史料，再接回讲述者。除非确有比较任务，不用分屏。听到什么、看到什么、为什么在这里切，三者要能对上。
+
+声画稳定后，只有本机已有词时间且需要新字幕时才单独试算并提交 ops=[{"op":"dialogue"}]。原片有硬字幕时不要再叠字幕。已有字幕直接校对。配乐另用 score，按原声和字幕避让。整片任务按 zx_status.review.pass.next 给的 tool 和 args 继续。zx_audit 复查当前版本，zx_screen 传 overview=true 对照每格的 speech、captions 和画面，疑点传 center 看前后帧。竖带和相似动作需要看图才能判断。修完重查当前版本。只有确信要保留阻断项，才在导出参数 keepRisk 里逐一写 F帧号 和理由（12 至 1600 字）。
 
 ${deskGuide}
 

@@ -1,5 +1,6 @@
 
-import {Box,ScanLine,WandSparkles,X} from 'lucide-react'
+import {markHere} from './feedback'
+import {MessageSquarePlus,Box,ScanLine,WandSparkles,X} from 'lucide-react'
 import {CacheBar} from './play-cache'
 import React,{memo,useLayoutEffect,useEffect,useRef,useState,useMemo,useCallback} from 'react'
 import {ChevronDown,ChevronUp,ChevronsUpDown,Music2,Scissors,Trash2,Lock,Unlock,Eye,EyeOff,Magnet,VolumeX,Volume2,Play,Plus,Layers,MousePointer2,Clapperboard,AudioLines,Minimize2,Maximize2,Diamond,Minus,Film,Type,Camera,Settings2,Flag,Copy,Unlink,Link,Link2Off,Link2,MoreHorizontal,PanelTop,CaseSensitive,ChevronRight,SquareDashed,ArrowRightToLine,ArrowLeftToLine,Braces,Brackets,RectangleHorizontal,ZoomIn,ZoomOut,BetweenVerticalStart,FoldHorizontal,Split,StretchHorizontal,GalleryHorizontal,Scan,TextCursor,CopyPlus,Video,Headphones,ArrowLeftRight,StretchVertical,AudioWaveform,FileAudio,Shapes,SquareSplitHorizontal} from 'lucide-react'
@@ -181,7 +182,7 @@ function Controls({scale,zoom,compact,C,width,pick,arm}:{pick:boolean;arm:(v:boo
   {label:'复制当前时间线',run:()=>edit('复制时间线',{op:'duplicateSequence'})},
   {label:'删除当前时间线',danger:true,disabled:p.sequences.length<=1||!!inner,run:()=>confirmIt('删除当前时间线','删除“'+s.name+'”及其中的剪辑。素材仍保留在工程内。',()=>edit('删除时间线',{op:'dropSequence',id:s.id}),'删除')}
  ]
- const band=use('recutBand')
+ const band=use('recutBand'),client=use('agentClient')
  const room=width-(inner?.compound?128:0)-(width>=700?158:65)
  const wide=room>=985,regular=room>=725,small=room<542,tiny=room<455
  const ops:Action[]=[
@@ -213,6 +214,7 @@ function Controls({scale,zoom,compact,C,width,pick,arm}:{pick:boolean;arm:(v:boo
    {band?<Icon icon={X} size={14} title="清除重剪选区  Esc" onClick={()=>{arm(false);focus([])}}/>:
     <button className={'pick-range'+(pick?' armed':'')} disabled={!lengthOf(s)} title="在轨道上拖出一段时间，也可按 Shift 拖动标尺" aria-label="选范围" aria-pressed={pick} onClick={()=>arm(!pick)}><ScanLine size={15}/>{width>=900&&<span>{pick?'请拖选':'选范围'}</span>}</button>}
    <button className="tl-recut" aria-label="AI 重剪" title={band?'重剪 '+band.map(f=>tc(f,s.fps)).join(' – '):'只改这一段，可先选择片段或按 Shift 拖动框选'} disabled={!lengthOf(s)} onClick={()=>{arm(false);popup('recut')}}><WandSparkles size={15}/>{width>=620&&<span>AI 重剪</span>}</button>
+   {client!=='local'&&!!lengthOf(s)&&<button aria-label="标记修改意见" title="暂停并记下意见，多处一起交给 AI" onClick={()=>{arm(false);markHere()}}><MessageSquarePlus size={15}/>{width>=1250&&<span>提意见</span>}</button>}
   </div>
   <Icon icon={Scissors} size={17} title="分割  Ctrl B" onClick={()=>split()}/>
   {regular&&<Icon icon={BetweenVerticalStart} title="精剪  U" disabled={!lengthOf(s)} onClick={()=>openTrim()}/>}

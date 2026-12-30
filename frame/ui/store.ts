@@ -30,7 +30,10 @@ const savedClient=()=>{
  return 'toml'
 }
 type State={
+ editorialReview?:{project:string;revision:number;flags:import('../core/story-pass').Flag[]}
  agentClient:string;handoff?:{client:string;project:string;prompt:string;sequence:string;task?:string;replaced?:boolean};visited?:boolean
+ remarks?:{project:string;sequence:string;revision:number;list:import('../core/recut-scope').Remark[]}
+ writing?:{project:string;sequence:string;revision:number;index:number;item:import('../core/recut-scope').Remark}
  recutBand?:import('../core/recut-scope').Band
  musicCount?:number;musicBusy?:boolean
  aiMode?:'series'|'focus';focusOnOpen?:boolean
@@ -42,7 +45,7 @@ type State={
  cachedPlayback:boolean;foldAudio:boolean;conflict:boolean;save:number;report?:Report;issueList?:QC[];agent:JobSpec;progress?:string;layout:number;sourceRange:Record<string,{start:number;end:number}>
 }
 const newSpec=():JobSpec=>({mode:'auto',prompt:'',ids:[],captions:true,export:true,ratio:'',useAI:true})
-const defaults=()=>({handoff:undefined,visited:false,recutBand:undefined,unfold:undefined,audition:undefined,cachedPlayback:true,foldAudio:true,conflict:false,effectPage:'effects',transitionTarget:undefined,inspectTab:'main',workspace:'edit' as Workspace,channel:undefined,solo:[] as string[],console:true,left:'media' as Left,right:'agent' as Right,focus:[] as string[],assets:[] as string[],source:undefined,sourcePos:0,sourceRange:{},layers:undefined,draft:undefined,report:undefined,issueList:undefined,zoom:0,progress:undefined,fit:true,agent:newSpec(),external:'',tasks:[] as Task[],info:{}})
+const defaults=()=>({remarks:undefined,writing:undefined,editorialReview:undefined,handoff:undefined,visited:false,recutBand:undefined,unfold:undefined,audition:undefined,cachedPlayback:true,foldAudio:true,conflict:false,effectPage:'effects',transitionTarget:undefined,inspectTab:'main',workspace:'edit' as Workspace,channel:undefined,solo:[] as string[],console:true,left:'media' as Left,right:'agent' as Right,focus:[] as string[],assets:[] as string[],source:undefined,sourcePos:0,sourceRange:{},layers:undefined,draft:undefined,report:undefined,issueList:undefined,zoom:0,progress:undefined,fit:true,agent:newSpec(),external:'',tasks:[] as Task[],info:{}})
 export let state:State={...defaults(),agentClient:savedClient(),pointer:pointerChoice(),prefs:{} as Prefs,recents:[],max:false,ready:false,access:{on:false,ids:[],frames:false,words:false,edit:false,export:false},magnet:true,scrub:false,mute:false,volume:1,autoFollow:true,quality:-1,safe:false,loop:false,save:0,layout:0}
 const listeners=new Set<()=>void>()
 export function watch(fn:()=>void){listeners.add(fn);return ()=>{listeners.delete(fn)}}
@@ -229,7 +232,7 @@ export async function start(){
       set({...(v.opened?{...defaults(),aiMode:p&&state.focusOnOpen?'focus' as const:undefined,focusOnOpen:false,modal:undefined,menu:undefined}:{}),snap,
         focus:switched?[]:keys&&!state.focus.every(x=>keys.has(x))?state.focus.filter(x=>keys.has(x)):state.focus,
         assets:v.opened?[]:akeys&&!state.assets.every(x=>akeys.has(x))?state.assets.filter(x=>akeys.has(x)):state.assets,
-        ...(switched?{fit:true,source:undefined,zoom:0,report:undefined,issueList:undefined,solo:[],channel:undefined}:{}),draft:undefined})
+        ...(switched?{remarks:undefined,writing:undefined,fit:true,source:undefined,zoom:0,report:undefined,issueList:undefined,solo:[],channel:undefined}:{}),draft:undefined})
       clock.setSequence(seq,switched)
       // Adjacent edits reuse recently decoded indices. Project switches release them.
       if(v.opened){dropIdleSources();dropIdleWorkers()}
@@ -245,8 +248,9 @@ export async function start(){
       if(changed)clock.paint()
     }else if(e==='max')set({max:v})
     else if(e==='external')set({external:v,visited:true})
+    else if(e==='editorial-review'&&state.access.on)set({editorialReview:v})
     else if(e==='connection-added')set({access:v})
-    else if(e==='connection')set({access:v,...(!v.on||!state.access.on||JSON.stringify(state.access)!==JSON.stringify(v)?{external:'',visited:false,handoff:undefined}:{})})
+    else if(e==='connection')set({access:v,...(!v.on||!state.access.on||JSON.stringify(state.access)!==JSON.stringify(v)?{external:'',visited:false,handoff:undefined,editorialReview:undefined}:{})})
     else if(e==='model-capabilities')set({prefs:{...state.prefs,...v}})
     else if(e==='model-progress')document.dispatchEvent(new CustomEvent('zx-model-progress',{detail:v}))
     else if(e==='service-trust')set({serviceTrust:!!v})

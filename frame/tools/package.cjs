@@ -79,6 +79,7 @@ async function runtime(){
  console.log('运行库准备完成')
 }
 async function appFiles(){
+ if(lite&&fs.existsSync(to('resources/engines/lite.json')))write('resources/engines/lite.json',JSON.stringify({lite:true,version:pkg.version}))
  require('./fonts.cjs').installFonts(to('resources','fonts'),to('许可','开源字体'))
  const rc=require('rcedit')
  if(!fs.existsSync(main))throw Error('先运行 node tools/package.cjs runtime')

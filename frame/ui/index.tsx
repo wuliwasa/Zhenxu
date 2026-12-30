@@ -207,7 +207,7 @@ function Dialogs(){
  if(name==='scenes')return <SceneEditor id={data.id}/>
  if(name==='steady')return <SteadyEditor id={data.id}/>
  if(name==='graph')return <GraphEditor id={data.id} axis={data.axis}/>
- if(name==='recut')return <RecutDialog seed={data.seed}/>
+ if(name==='recut')return <RecutDialog seed={data.seed} notes={data.notes} videoIds={data.videoIds}/>
  if(name==='precision')return <PrecisionDialog id={data.id}/>
  if(name==='control')return <ControlDialog id={data.id}/>
  if(name==='keyer')return <KeyDialog id={data.id}/>

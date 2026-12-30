@@ -67,6 +67,14 @@
  .rc-dialog .modal-body{padding:12px}
 }
 
+.rc-feedback{display:grid;max-height:100px;overflow:auto;gap:2px}
+.rc-item{display:flex;align-items:center;gap:5px;min-width:0}
+.rc-item input{accent-color:var(--mint);cursor:pointer;width:16px;height:16px}
+.rc-feedback button{flex:1;display:flex;align-items:center;gap:10px;padding:5px 8px;min-width:0;color:#d6e0e3;border-radius:4px;background:#13181b;text-align:left}
+.rc-feedback button:hover{background:#243533}
+.rc-feedback time{font:12px Consolas,monospace;color:var(--mint)}
+.rc-feedback span{flex:1;min-width:0}
+.rc-feedback small{color:var(--sub)}
 .rc-client{display:flex;gap:14px;align-items:center;line-height:1.5}
 .rc-client .agent-picker{flex:none}
 .rc-client .rc-hint{flex:1;text-wrap:pretty}

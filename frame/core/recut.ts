@@ -2,12 +2,12 @@ import {active,assert,atKey,clamp,end,frameAt,lengthOf,makeClip,mediaBy,seqClone
 import {createAccent,usableForAccent} from './accent'
 import {sliceClip,validate} from './edit'
 import {unpack,pack,put,sample} from './spline'
-import {type RecutRequest,checkRequest,musicLane} from './recut-scope'
+import {type RecutRequest,canReplace,checkRequest,musicLane} from './recut-scope'
 
 type Window={id:string;from:number;to:number}
 export type Change=Window & (
  {kind:'detail'|'punch';x:number;y:number;strength:number}|
- {kind:'take';offset:number}|
+ {kind:'take';offset:number;asset?:string}|
  {kind:'roll';donor:string}|
  {kind:'duck'|'soften';amount:number}|
  {kind:'caption';before:string;after:string;readable?:boolean}|
@@ -75,7 +75,7 @@ function reframe(s:ReturnType<typeof active>,t:Track,c:Clip,d:Extract<Change,{ki
 }
 /** The planner never submits a project. This builder is the only way a draft is
  * materialized. Resolve ids against the captured revision, never current focus. */
-export function buildRecut(p:Project,plan:RecutPlan){
+export function buildRecut(p:Project,plan:RecutPlan,alternatives?:ReadonlySet<string>){
  const q=plan.request,source=active(p)
  const pool=new Map(checkRequest(p,q).map(b=>[b.clip.id,b]))
  assert(Array.isArray(plan.changes)&&plan.changes.length>0&&plan.changes.length<=512,'没有找到合适的剪点。请扩大选区或改一下要求。')
@@ -85,12 +85,13 @@ export function buildRecut(p:Project,plan:RecutPlan){
  const seq=seqClone(source,title+i)
  const pairs=new Map<string,{dst:Track;c:Clip}>()
  source.tracks.forEach((t,j)=>t.clips.forEach((c,k)=>pairs.set(c.id,{dst:seq.tracks[j],c:seq.tracks[j].clips[k]})))
- const layers=new Map<Track,Track>(),edited=new Set<string>()
+ const layers=new Map<Track,Track>(),edited=new Map<string,Window[]>()
  for(const d of plan.changes){
    const b=pool.get(d.id),out=pairs.get(d.id)
    assert(b&&out&&Number.isSafeInteger(d.from)&&Number.isSafeInteger(d.to)&&d.from<d.to&&d.from>=b.lo&&d.to<=b.hi,'建议超出选区或触及受保护的片段，已停止。')
    const {clip,track:t}=b,{dst,c}=out
    if(d.kind==='take'||d.kind==='roll'||d.kind==='detail'||d.kind==='punch'){
+     assert(!q.source||d.kind==='take','用户已指定替换素材，请用 take 换入指定画面。')
      assert(usableForAccent(t,clip)&&d.from>=clip.start+clip.fadeIn&&d.to<=end(clip)-clip.fadeOut,'请避开转场或复杂的蒙版镜头。')
      const blocked=source.tracks.slice(0,source.tracks.indexOf(t)+1).some(v=>v.type==='video'&&!v.hidden&&v.clips.some(a=>a!==clip&&!a.hidden&&!a.adjustment&&end(a)>d.from&&a.start<d.to))
      assert(!blocked,'剪点与叠画或转场重合，请缩小范围。')
@@ -102,8 +103,14 @@ export function buildRecut(p:Project,plan:RecutPlan){
      }
      assert(!lane.clips.some(k=>k.start<d.to&&end(k)>d.from),'局部重剪的镜头重叠。')
      if(d.kind==='take'){
-       const a=mediaBy(p,q.source)
-       assert(a&&a.id!==clip.asset&&Number.isFinite(d.offset)&&d.offset>=0&&(a.kind==='image'?d.offset===0:d.offset+(d.to-d.from)/seq.fps<=a.duration+.00001),'指定的替换镜头长度不足或与原镜头相同。')
+       // Only a server-side invitation can supply alternatives. A user-picked
+       // source remains binding, including for invitations without image access.
+       const id=q.source??d.asset
+       assert(typeof id==='string'&&!!id&&(q.source?d.asset===undefined||d.asset===q.source:alternatives?.has(id)),
+         q.source?'用户已指定替换素材，不能换用其它素材。':'请用本次邀请 alternatives 中的素材编号指定 take.asset。')
+       const a=mediaBy(p,id)
+       assert(a&&canReplace(a)&&(q.source||a.kind==='video'),'指定的替换素材不可用，请核对本次邀请。')
+       assert(a.id!==clip.asset&&Number.isFinite(d.offset)&&d.offset>=0&&(a.kind==='image'?d.offset===0:d.offset+(d.to-d.from)/seq.fps<=a.duration+.00001),'指定的替换镜头长度不足或与原镜头相同。')
        lane.clips.push(makeClip(a,d.from,seq.fps,{len:d.to-d.from,offset:d.offset,muted:true,fit:'cover',name:'换镜头 · '+a.name.slice(0,96),color:'#247b87'}))
      }else if(d.kind==='roll'){
        const donor=pool.get(d.donor)
@@ -118,8 +125,9 @@ export function buildRecut(p:Project,plan:RecutPlan){
      }else lane.clips.push(reframe(source,t,clip,d))
      continue
    }
-   assert(!edited.has(c.id),'同一片段不能重复修改。')
-   edited.add(c.id)
+   const prior=edited.get(c.id)??[]
+   assert(!prior.length||q.comments&&['duck','soften'].includes(d.kind)&&prior.every(w=>w.to<=d.from||w.from>=d.to),'同一片段不能重复修改。')
+   prior.push(d);edited.set(c.id,prior)
    if(d.kind==='duck'||d.kind==='soften'){
      assert(d.kind==='duck'?musicLane(t,c):c.adjustment&&!c.bindings?.length&&!c.rig,'只可压低配乐或减弱独立特效层。')
      easeDown(c,d,seq.fps)

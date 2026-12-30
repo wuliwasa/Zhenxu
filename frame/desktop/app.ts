@@ -63,7 +63,7 @@ import {sendScope,covers,type SendScope} from './trust'
 import {DirectTask} from './direct-task'
 import {direction} from '../core/direct-review'
 import {fullEdit,type Permission} from '../core/access'
-import {checkRequest} from '../core/recut-scope'
+import {checkRequest,visualNotes} from '../core/recut-scope'
 import {agentBrief,clientUse,isClient} from '../core/agent-transfer'
 import {Journal} from './journal'
 import {Recuts} from './recut'
@@ -200,6 +200,7 @@ external.onIncluded=id=>{
   void recordPermission('本次任务选用配乐',{ids:[id]}).catch(log)
 }
 external.recuts=recuts
+external.onReview=data=>send('editorial-review',data)
 function closeRecutBridge(){
   if(external.recutOnly&&!recuts.guarded)void external.stop().catch(log)
 }
@@ -901,19 +902,22 @@ async function dispatch(name:string,x:any={}):Promise<any>{
     }
     case 'speech':return rememberJob(jobs.start('speech','离线识别字幕',j=>recognizeJob(projects,media,j,x.ids,x.clips||[],x.language||prefs.language,!!x.add,!!x.force),'heavy'))
     case 'recut-share':{
-      const {client,...q}=x
+      const {client,videoIds,...q}=x
       const project=projects.require(),items=checkRequest(project,q)
       assert(!series.running&&isClient(client),'请先选择外部 Agent')
-      const ids=[...new Set([...items.flatMap(item=>item.clip.asset?[item.clip.asset]:[]),...(q.source?[q.source]:[])])]
+      const temporary=!external.permission.on&&Array.isArray(videoIds)&&videoIds.length>0
+      const videos=temporary?visualNotes(project,q.comments):[]
+      assert(!temporary||JSON.stringify(videoIds)===JSON.stringify(videos),'视频范围已变化，请重新复制意见。')
+      const ids=[...new Set([...videos,...items.flatMap(item=>item.clip.asset?[item.clip.asset]:[]),...(q.source?[q.source]:[])])]
       // A temporary invitation has no general reading/editing capability. Only
       // the recut command bearing this exact ticket may return a proposal.
       const perm=external.permission.on?external.permission:await external.enable({
-        on:true,ids,words:true,frames:false,edit:true,script:false,export:false,directOnly:true,remember:false,imports:false
+        on:true,ids,words:true,frames:temporary,edit:true,script:false,export:false,directOnly:true,remember:false,imports:false
       },true)
       let key=''
       try{
         assert(projects.p===project&&perm.on&&external.permission===perm,'授权发生变化，请重试')
-        const invitation=recuts.offer(q,perm,()=>external.permission===perm&&perm.on)
+        const invitation=recuts.offer(q,perm,()=>external.permission===perm&&perm.on,temporary?videos:undefined)
         key=invitation.key
         copyTask([clientUse(client,prefs.bridge||''),invitation.text].join('\n'))
         return key
@@ -925,7 +929,7 @@ async function dispatch(name:string,x:any={}):Promise<any>{
     }
     case 'recut-withdraw':recuts.withdraw(x.key);closeRecutBridge();return
     case 'recut-plan':return recuts.start(x,prefs)
-    case 'recut-preview':return recuts.preview(x.id)
+    case 'recut-preview':return recuts.preview(x.id,x.selected)
     case 'recut-discard':recuts.discard(x.id);closeRecutBridge();return
     case 'recut-adopt':return recuts.adopt(x.id).finally(closeRecutBridge)
     case 'agent-plan':return orderPreview(projects.require(),x)
@@ -981,7 +985,7 @@ async function dispatch(name:string,x:any={}):Promise<any>{
         const text=agentBrief({project:p.id,sequence:p.active,client:x.client,bridge:prefs.bridge||'',access,
           prompt:request,library:!!library,movie:x.movie===true,captions:x.captions===true,speech:prefs.asrReady!==false,record:prefs.recordProcess!==false})
         copyTask(text)
-        external.task=new DirectTask(request,library)
+        external.task=new DirectTask(request,library,true,access)
       }catch(e){
         if(fresh&&external.permission===access){await external.stop();send('connection',external.permission)}
         throw e

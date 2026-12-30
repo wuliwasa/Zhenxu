@@ -1,5 +1,6 @@
 import path from 'node:path'
 import {assert,type Asset} from '../core/model'
+import {analyzeMotion} from '../core/motion-review'
 import {sampleMoments} from '../core/shot-samples'
 import {ff} from './system'
 import {extractJPEG,inputArgs} from './media'
@@ -51,7 +52,7 @@ export async function contacts(media:Asset[],samples:Sample[],signal:AbortSignal
 
 
 /** Keep each request bounded, even for a multi-hour source. Offset is in source seconds. */
-export async function survey(media:Asset[],id:string,offset:number,signal:AbortSignal){
+export async function survey(media:Asset[],id:string,offset:number,signal:AbortSignal,remember?:(motion:ReturnType<typeof analyzeMotion>)=>void){
  const a=media.find(a=>a.id===id)
  assert(a&&a.kind!=='audio'&&!a.offline&&!a.changed,'请选择可读的授权画面')
  if(a.kind==='image')return {...await contacts(media,[{asset:id,seconds:0}],signal),next:null}
@@ -62,11 +63,22 @@ export async function survey(media:Asset[],id:string,offset:number,signal:AbortS
  assert(!src.changed&&!src.offline,'素材已移动或改变，请重新连接')
  let moments:ReturnType<typeof sampleMoments>=[],fallback=false
  try{
-   const hz=6
+   const hz=6,width=64,height=36
    const {stdout}=await ff(['-ss',String(from),...inputArgs(a.path,a,2),'-t',String(to-from),
-    '-map','0:V:0','-an','-vf','fps='+hz+',scale=32:18:flags=area,format=gray','-f','rawvideo','pipe:1'],
+    '-map','0:V:0','-an','-vf','fps='+hz+',scale='+width+':'+height+':flags=area,format=gray','-f','rawvideo','pipe:1'],
     {timeout:16000,signal,nice:true,max:512*1024})
-   moments=sampleMoments(stdout,from,to,hz,32*18)
+   moments=sampleMoments(stdout,from,to,hz,width*height)
+   if(remember&&moments.length){
+     const motion=analyzeMotion(stdout,from,hz,width,height)
+     remember(motion)
+     for(const seconds of motion.bars.slice(0,3)){
+       if(seconds>=to)continue
+       const close=moments.find(v=>Math.abs(v.seconds-seconds)<.09)
+       if(close)close.hint='移动竖带，核对是否遮挡'
+       else moments.push({seconds,hint:'移动竖带，核对是否遮挡',light:0,change:0})
+     }
+     moments.sort((a,b)=>a.seconds-b.seconds)
+   }
  }catch{signal.throwIfAborted()}
  if(!moments.length){
     fallback=true
@@ -74,6 +86,6 @@ export async function survey(media:Asset[],id:string,offset:number,signal:AbortS
     moments=Array.from({length:count},(_,i)=>({seconds:from+(to-from)*i/count,hint:'等距取样',light:0,change:0}))
  }
  const sheet=await contacts(media,moments.map(m=>({asset:id,seconds:m.seconds})),signal)
- const samples=sheet.samples.map((v,i)=>({...v,hint:moments[i].hint,...(!fallback?{light:moments[i].light,change:moments[i].change}:{})}))
+ const samples=sheet.samples.map((v,i)=>({...v,hint:moments[i].hint,...(!fallback&&!moments[i].hint.startsWith('移动竖带')?{light:moments[i].light,change:moments[i].change}:{})}))
  return {...sheet,samples,from,to,next,guide:'按原片秒数排列。亮度和变化值仅供定位，请用 zx_frame 查看动作前后和遮挡，结合台词定剪点。next 非空时作为 offset 继续。'}
 }

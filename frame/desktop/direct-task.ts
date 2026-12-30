@@ -1,4 +1,5 @@
-import {active,assert,type Project} from '../core/model'
+import {EditorialPass,type PassAccess} from './editorial-pass'
+import {active,assert,type Project,type Word} from '../core/model'
 import {directReview,direction,isSong,pictureEnd,pictureReview,usableSong} from '../core/direct-review'
 import {scorePlan,checkScore,type Score} from '../core/scoring'
 import type {MusicLibrary} from './music'
@@ -9,8 +10,10 @@ export class DirectTask{
  private seen=new Set<string>()
  private screened=-1
  private audited=-1
- constructor(private prompt:string,readonly library?:MusicLibrary,music=true){
+ readonly pass?:EditorialPass
+ constructor(private prompt:string,readonly library?:MusicLibrary,music=true,access?:PassAccess){
    this.goal=direction(prompt,music)
+   if(access&&this.goal.cut==='refine')this.pass=new EditorialPass(prompt,access)
    if(this.goal.music==='off')this.library=undefined
  }
  observe(cmd:string,revision:number,args:any,out:any){
@@ -19,11 +22,12 @@ export class DirectTask{
    if(cmd==='screen'&&out?.preview)this.screened=revision
    if(cmd==='audit'&&out?.review)this.audited=revision
  }
- review(p:Project,selected:Set<string>){
+ review(p:Project,selected:Set<string>,simulate=false){
    const report=directReview(p,this.goal,selected,this.library?.count)
-   return {...report,inspected:this.seen.size,screened:this.screened===p.revision,audited:this.audited===p.revision}
+   const pass=simulate?undefined:this.pass?.report(p)
+   return {...report,pass,...(simulate&&this.pass?{candidate:this.pass.candidate(p)}:{}),inspected:this.seen.size,screened:!simulate&&this.screened===p.revision,audited:pass?.audited??(!simulate&&this.audited===p.revision)}
  }
- verify(p:Project,ids:Set<string>,reason:unknown,frames:boolean){
+ verify(p:Project,ids:Set<string>,reason:unknown,frames:boolean,keepRisk?:unknown){
    const r=this.review(p,ids),notes:string[]=[]
    const blocked=[]
    if(r.assembly){
@@ -34,6 +38,7 @@ export class DirectTask{
    }
    if(r.music.missing)blocked.push(r.music.count||r.music.library?'未检测到有效配乐。用 zx_music 选曲，单独提交 zx_edit 的 ops=[{"op":"score"}] 后复查。':'要求了配乐，但曲库与工程都没有可用音乐。请拖入音乐文件夹，或改为只保留原声后重新复制任务。')
    assert(!blocked.length,blocked.join(' '))
+   if(this.pass)notes.push(...this.pass.check(p,keepRisk))
    if(r.music.placed){
      const titles=new Set(r.music.clips.map(c=>p.media.find(a=>a.id===c.asset)?.name).filter(Boolean))
      notes.push('配乐轨 · '+[...titles].join('、')+'，覆盖 '+(r.music.frames/active(p).fps).toFixed(1)+' 秒。请回听混音。')
@@ -55,7 +60,7 @@ export class DirectTask{
    return {total,items,next:offset+limit<total?offset+limit:null,
     guide:total?'曲名仅供选曲。先剪画面，单独预演和提交 ops=[{"op":"score"}] 默认本集配乐优先。指定 asset 或 musicId 选曲，start/end 为时间线帧，offset 为原曲秒数，db 默认 -18。支持分段，勿叠放。':'没有匹配曲目。可拖入音乐文件夹，再查 zx_music。'}
  }
- async score(p:Project,ids:Set<string>,x:Score){
+ async score(p:Project,ids:Set<string>,x:Score,words?:ReadonlyMap<string,readonly Word[]>){
    checkScore(x)
    assert(this.goal.music!=='off','本次不自动配乐，请按原声要求剪辑')
    const s=active(p)
@@ -68,7 +73,7 @@ export class DirectTask{
      assert(!exists||ids.has(exists.id),'该配乐未包含在本次素材内')
      a=track
    }
-   const plan=scorePlan(p,a,x)
+   const plan=scorePlan(p,a,x,words)
    return {ops:plan.ops,summary:plan.summary,added:!ids.has(plan.asset)?plan.asset:undefined}
  }
 }

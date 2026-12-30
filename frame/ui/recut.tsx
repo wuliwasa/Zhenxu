@@ -14,7 +14,7 @@ import {AgentPicker} from './agent-choice'
 import {isClient,agentName} from '../core/agent-transfer'
 import './recut.css'
 
-type Preview={id:string;direct:boolean;seq:Sequence;summary:string;notes:string[];vision:boolean;spots:Band[];kinds:Change['kind'][];variant:number}
+type Preview={slots?:{index:number;frame:number;on:boolean}[];id:string;direct:boolean;seq:Sequence;summary:string;notes:string[];vision:boolean;spots:Band[];kinds:Change['kind'][];variant:number}
 const message=(e:unknown)=>String(e instanceof Error?e.message:e).replace(/^Error invoking remote method .*?Error: /,'')
 const withdraw=(key:string)=>{if(key)void call('recut-withdraw',{key}).catch(()=>{})}
 const discard=(id?:string)=>{if(id)void call('recut-discard',{id}).catch(()=>{})}
@@ -170,22 +170,24 @@ function BandEditor({p,range,setRange,preview,disabled}:{p:Project;range:Band;se
  </>
 }
 
-export function RecutDialog({seed=''}:{seed?:string}){
+export function RecutDialog({seed='',notes,videoIds}:{seed?:string;videoIds?:string[];notes?:NonNullable<typeof state.remarks>}){
+ const comments=notes?.list
  const live=useProject(),[p]=useState(live),s=active(p)
  const [home]=useState(()=>({frame:clock.frame,repeat:clock.repeat,source:state.source,solo:state.solo,channel:state.channel,initial:initialScope(p,state.focus,state.recutBand,clock.frame)}))
- const {initial}=home
+ const initial=useMemo(()=>comments?.length?{...home.initial,reason:comments.length+' 条修改意见',ids:[] as string[],range:[Math.min(...comments.map(c=>c.from)),Math.max(...comments.map(c=>c.to))] as Band}:home.initial,[home,comments])
  const [range,R]=useState<Band>(initial.range),[all,All]=useState(!initial.ids.length)
  const [prompt,P]=useState(seed),[choose,C]=useState(false),[source,S]=useState('')
  const [preview,D]=useState<Preview>(),[original,A]=useState(false)
  const [busy,B]=useState(false),[saving,W]=useState(false),[error,E]=useState('')
+ const [picking,Picking]=useState(false)
  const [job,J]=useState(''),tasks=use('tasks'),task=tasks.find(t=>t.id===job)
  const access=use('access'),[waiting,Wait]=useState(false)
  const client=use('agentClient'),direct=isClient(client),name=agentName(client)
  const restricted=direct&&access.on&&(!access.edit||!access.words)
  const ref=useRef({alive:true,job:'',draft:'',key:'',adopted:false,run:0,saving:false})
- const stale=live.id!==p.id||live.revision!==p.revision||live.active!==p.active
+ const stale=!!notes&&(notes.project!==p.id||notes.revision!==p.revision||notes.sequence!==p.active)||live.id!==p.id||live.revision!==p.revision||live.active!==p.active
  const ids=useMemo(()=>all?[]:initial.ids,[all,initial])
- const hits=useMemo(()=>targets(p,{...initial,range,ids}),[range,ids,p])
+ const hits=useMemo(()=>targets(p,{...initial,range,ids,...(comments?{comments}:{})}),[range,ids,p,comments])
  const pictures=useMemo(()=>hits.filter(b=>usableForAccent(b.track,b.clip)),[hits])
  const shots=pictures.length>0
  const adjacent=useMemo(()=>{
@@ -251,14 +253,16 @@ export function RecutDialog({seed=''}:{seed?:string}){
  const start=async(share=direct)=>{
    if(share&&restricted)return
    const r=ref.current
-   if(stale||busy||r.job||r.saving||!hits.length)return
+   if(stale||busy||r.job||r.saving)return
+   if(!hits.length){E('标记处没有可修改的片段，请检查范围和锁定状态。');return}
    if(choose&&!options.some(a=>a.id===source)){E('请先选一份可用的替换素材，或关闭换镜头。');return}
    clock.stop();B(true);E('')
    const run=++r.run
-   const q:RecutRequest={project:p.id,revision:p.revision,sequence:p.active,range,ids,prompt:prompt.trim(),variant:preview?preview.variant+1:0,...(source?{source}:{})}
+   if(comments&&!share){E('请由外部 Agent 逐条处理修改意见。');B(false);return}
+   const q:RecutRequest={...(comments?{comments}:{}),project:p.id,revision:p.revision,sequence:p.active,range,ids,prompt:prompt.trim(),variant:preview?preview.variant+1:0,...(source?{source}:{})}
    try{
      if(share){
-       const key=await call<string>('recut-share',{...q,client})
+       const key=await call<string>('recut-share',{...q,client,videoIds})
        if(!r.alive||r.run!==run){withdraw(key);return}
        r.key=key;Wait(true)
        return
@@ -268,6 +272,14 @@ export function RecutDialog({seed=''}:{seed?:string}){
      r.job=id;J(id)
    }catch(e){if(r.alive&&r.run===run){E(message(e));B(false)}}
  }
+ // The explicit “copy N comments” action is also the invitation. A microtask
+ // lets an unmount or a strict-mode replay cancel the pending copy.
+ useEffect(()=>{
+   if(!comments||!direct)return
+   let live=true
+   queueMicrotask(()=>{if(live)void start(true)})
+   return ()=>{live=false}
+ },[])
  useEffect(()=>{
    if(!task||!job||!['error','done','cancelled'].includes(task.state))return
    const r=ref.current,run=r.run
@@ -282,15 +294,29 @@ export function RecutDialog({seed=''}:{seed?:string}){
      clock.seek(Math.floor((a+b-1)/2))
    }).catch(e=>{if(r.alive&&r.run===run)E(message(e))}).finally(done)
  },[job,task?.state])
+ const chooseNote=async(index:number)=>{
+   if(!preview?.slots||busy||saving||picking||stale)return
+   const selected=preview.slots.filter(x=>x.index===index?!x.on:x.on).map(x=>x.index)
+   if(!selected.length)return E('请至少选中一处。全部不满意可以放弃这版。')
+   clock.stop();Picking(true);E('')
+   try{
+     const update=await call<Preview>('recut-preview',{id:preview.id,selected})
+     if(ref.current.alive){D({...preview,...update});A(false);clock.seek(preview.slots.find(x=>x.index===index)!.frame)}
+   }catch(e){E(message(e))}finally{Picking(false)}
+ }
  const save=async()=>{
    const r=ref.current
-   if(!preview||r.saving||stale||busy)return
+   if(!preview||r.saving||stale||busy||picking)return
    clock.stop();r.saving=true;W(true);E('')
    try{
      const result=await call('recut-adopt',{id:preview.id})
      r.adopted=true
      if(!r.alive)return
      release();close()
+     if(comments&&state.snap?.project.active===result.active){
+       const pending=comments.filter((_,i)=>!preview.slots?.some(v=>v.index===i&&v.on))
+       if(pending.length)set({remarks:{project:p.id,sequence:result.active,revision:result.revision,list:pending}})
+     }
      if(state.snap?.project.active===result.active){gotoFrame(lo);toast('已采用重剪版本，原时间线已保留。',false,()=>{if(state.snap?.project.revision===result.revision&&state.snap?.project.active===result.active)void call('history',{mode:'undo'}).catch(e=>toast(message(e),true));else toast('已有其他修改，请从版本记录查看原版。')},'撤销')}
    }catch(e){r.saving=false;W(false);E(message(e))}
  }
@@ -328,26 +354,35 @@ export function RecutDialog({seed=''}:{seed?:string}){
      <button title="按 B 看重剪版" aria-pressed={!original} onClick={()=>A(false)}>B　重剪 {preview.variant+1}</button>
    </div>:initial.ids.length?<Select label="重剪对象" disabled={busy} items={[[ 'selected','仅选中片段 · '+initial.ids.length],['all','这段时间的所有轨道']]} value={all?'all':'selected'} onChange={v=>{All(v==='all');E('')}}/>:<span className="rc-hint">{range===initial.range?initial.reason:'自定范围'}</span>}
  </>} footer={<>
-   <span className="rc-hint grow">{waiting?'等待外部 Agent':preview?'采用后保留原时间线':'保留原声和时长'}</span>
+   <span className="rc-hint grow">{comments&&!preview&&!waiting?'只改标记处 · ':''}{waiting?'等待外部 Agent':preview?'采用后保留原时间线':'保留原声和时长'}</span>
    {busy?<Button onClick={stop}>{waiting?'取消邀请':'停止'}</Button>:stale?<Button onClick={cancel}>关闭</Button>:<>
      <Button className="sub" disabled={saving} onClick={cancel}>{preview?'放弃':'取消'}</Button>
-     {preview?<>{retry&&<Button disabled={saving} icon={preview.direct?Copy:RefreshCw} onClick={()=>start(preview.direct)}>{preview.direct?'再复制给 '+name:'再剪一版'}</Button>}
-       <Button className="primary" icon={Check} disabled={saving} onClick={save}>{saving?'正在保存':'采用重剪版'}</Button></>:
+     {preview?<>{retry&&<Button disabled={saving||picking} icon={preview.direct?Copy:RefreshCw} onClick={()=>start(preview.direct)}>{preview.direct?'再复制给 '+name:'再剪一版'}</Button>}
+       <Button className="primary" icon={Check} disabled={saving||busy||picking} onClick={save}>{saving?'正在保存':'采用重剪版'}</Button></>:
        <Button className="primary" disabled={restricted||!hits.length||choose&&!options.some(a=>a.id===source)} icon={direct?Copy:WandSparkles} onClick={()=>start()}>{direct?'复制给 '+name:'重剪这段'}</Button>}
    </>}
  </>}>
   <button className="rc-screen" onClick={()=>{unlockAudio();clock.toggle()}} title="播放或暂停选区" disabled={stale}>
    <Screen s={s}/>
   </button>
-  <BandEditor p={p} range={range} setRange={resize} preview={preview} disabled={busy||stale}/>
+  <BandEditor p={p} range={range} setRange={resize} preview={preview} disabled={busy||stale||!!comments}/>
+  {comments&&<div className="rc-feedback" aria-label="本轮修改意见">{comments.map((n,i)=>{
+    const spot=preview?.slots?.find(v=>v.index===i)
+    return <div className="rc-item" key={i}>
+     {spot&&comments.length>1&&<input type="checkbox" aria-label={'采用第 '+(i+1)+' 处'} checked={spot.on} disabled={busy||stale||saving||picking} onChange={()=>void chooseNote(i)}/>}
+     <button disabled={stale} title={n.text} onClick={()=>clock.seek(spot?.frame??n.frame)}>
+      <time>{tc(n.frame,s.fps)}</time><span className="ellipsis">{n.text}</span>{preview&&<small>{!spot?'未改动':spot.on?'查看改动':'保留原版'}</small>}
+     </button>
+    </div>
+  })}</div>}
   {stale&&!saving?<div role="alert" className="rc-error">工程已更新。请关闭窗口，重新选择要剪的范围。</div>:waiting?<div className="rc-working" role="status"><Copy size={16}/><span>邀请已复制。请到 {name} 聊天框粘贴并发送，保留此窗口等待预览。采用前不会改动原片。</span></div>:busy?<div className="rc-working" role="status"><LoaderCircle size={16}/><span className="ellipsis grow">{task?.detail||'正在检查选区'}</span><progress value={task?.progress||0}/></div>:preview?<div className="rc-result">
-    <div className="between"><strong>{preview.summary}</strong><button disabled={saving} onClick={back}>修改要求</button></div>
+    <div className="between"><strong>{preview.summary}</strong><button disabled={saving} onClick={comments?cancel:back}>修改要求</button></div>
     <ChangeMap draft={preview} range={range} fps={s.fps}/>
     <details><summary>{preview.direct?'外部 Agent 方案':preview.vision?'本机视觉已复看':'本机分析'} · 查看改动</summary>{preview.notes.map((n,i)=><p key={i}>{n}</p>)}
      <div className="rc-pills">{preview.spots.slice(0,32).map(([a,b],i)=><button key={i} onClick={()=>clock.seek(Math.floor((a+b-1)/2))}>{tc(a,s.fps)}</button>)}</div>
     </details>
   </div>:<>
-   <div className="rc-client"><AgentPicker/>{direct&&<span className="rc-hint">{restricted?'当前授权缺少文字或编辑权限，请在连接设置里确认。':access.on?'暂停整片编辑与导出，先对比重剪结果。':'限本次选区的片段信息和文字，仅提交预览。客户端可能发往云端。'}</span>}</div>
+   {comments?<span className="rc-hint">关闭此窗口可继续编辑修改意见。</span>:<><div className="rc-client"><AgentPicker/>{direct&&<span className="rc-hint">{restricted?'当前授权缺少文字或编辑权限，请在连接设置里确认。':access.on?'暂停整片编辑与导出，先对比重剪结果。':'限本次选区的片段信息和文字，仅提交预览。客户端可能发往云端。'}</span>}</div>
    <input className="rc-prompt" maxLength={500} placeholder={shots?'想怎么改？留空让 AI 选剪点，也可以说“节奏更紧凑”':'例如，压低配乐，或把「下过」改成「夏国」'} aria-label="重剪要求" value={prompt}
      onKeyDown={e=>{if(e.key==='Enter'&&!e.nativeEvent.isComposing&&!e.repeat)void start()}} onChange={e=>{P(e.target.value);E('')}}/>
    <div className="rc-pills">
@@ -356,6 +391,7 @@ export function RecutDialog({seed=''}:{seed?:string}){
    </div>
    {choose&&<div className="rc-source"> <Select label="替换素材" items={[[ '', '从工程里选一份替换画面' ],...options.map(a=>[a.id,a.name] as [string,string])]} value={options.some(a=>a.id===source)?source:''} onChange={v=>{S(v);E('')}}/><Icon title="取消换镜头" icon={X} onClick={()=>{C(false);S('');E('')}}/></div>}
    {!hits.length&&<div role="alert" className="rc-error">范围内没有可修改的片段。请调整边界或检查轨道锁定。</div>}
+  </>}
   </>}
   {!!error&&!stale&&<div role="alert" className="rc-error">{error}</div>}
  </Modal>

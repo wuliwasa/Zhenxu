@@ -53,7 +53,7 @@ export async function directEpisode(input:EpisodeInput,job:Job,onProject:(file:s
    await input.library?.prepare()
    job.check()
    const access=await bridge.enable({...fullEdit(projects.require()),remember:false,imports:false,script:!!brief})
-   bridge.task=new DirectTask(input.prompt,input.library,input.autoMusic!==false)
+   bridge.task=new DirectTask(input.prompt,input.library,input.autoMusic!==false,access)
    assert(access.on&&access.ids.length===assets.length,'未能授权本集素材，请重新开始')
    job.check()
    if(!active){phase('waiting');job.say('等待 Agent 访问本集工程')}

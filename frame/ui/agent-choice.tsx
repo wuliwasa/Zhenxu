@@ -1,6 +1,7 @@
 import React,{useEffect,useId,useMemo,useRef,useState} from 'react'
-import {Music2,Check,Copy,ChevronDown,ClipboardCheck,FileText,FolderOpen,History,LoaderCircle,Plug,Plus,Scissors,ShieldCheck,SlidersHorizontal,Unplug} from 'lucide-react'
-import {active,lengthOf,type JobSpec} from '../core/model'
+import {Feedback,markHere} from './feedback'
+import {MessageSquarePlus,Music2,Check,Copy,ChevronDown,ClipboardCheck,FileText,FolderOpen,History,LoaderCircle,Plug,Plus,Scissors,ShieldCheck,SlidersHorizontal,Unplug} from 'lucide-react'
+import {active,lengthOf,tc,type JobSpec} from '../core/model'
 import {direction,isSong,directReview} from '../core/direct-review'
 import {agentClients,isClient,agentName} from '../core/agent-transfer'
 import {recutPrompt} from '../core/recut-scope'
@@ -8,7 +9,7 @@ import {directorTask} from '../core/editorial-guides'
 import {clientConfig,configTip} from '../core/connections'
 import {Button,Modal,Switch} from './common'
 import {clock} from './clock'
-import {addMusic,state,set,popup,run,call,use,useProject,running,confirmIt,edit,toast,fail} from './store'
+import {addMusic,state,set,popup,run,call,use,useProject,gotoFrame,running,confirmIt,edit,toast,fail} from './store'
 import './agent-choice.css'
 
 export function chooseClient(client:string){
@@ -82,6 +83,8 @@ export function MusicIntake({disabled=false,off=false,hasSong=false}:{disabled?:
 
 export function AgentComposer({compact=false}:{compact?:boolean}){
  const p=useProject(),seq=active(p),client=use('agentClient'),access=use('access')
+ const writing=use('writing'),remarks=use('remarks')
+ const commenting=!!(writing||remarks)
  const spec=use('agent'),prefs=use('prefs'),tasks=use('tasks'),saving=use('save'),conflict=use('conflict'),band=use('recutBand')
  const sent=use('handoff'),visited=use('visited'),detail=use('external')
  const [extra,X]=useState(false),[posting,W]=useState(false),[error,E]=useState('')
@@ -119,7 +122,7 @@ export function AgentComposer({compact=false}:{compact?:boolean}){
    try{
      await call('agent-copy',{project:p.id,revision:p.revision,sequence:seq.id,client,access,ids,prompt,movie,captions})
      if(state.snap?.project.id===p.id){
-       set({handoff:{client,project:p.id,prompt:signature,sequence:seq.id,task:prompt},visited:false,external:''})
+       set({editorialReview:undefined,handoff:{client,project:p.id,prompt:signature,sequence:seq.id,task:prompt},visited:false,external:''})
        X(false)
      }
    }catch(e){E(String((e as Error).message||e).replace(/^Error invoking remote method .*?Error: /,''))}
@@ -135,12 +138,18 @@ export function AgentComposer({compact=false}:{compact?:boolean}){
    if(!copied||!visited||!timeline||!access.edit||!access.words||restricted)return
    return directReview(p,direction(sent?.task||prompt),new Set(scope),allowLibrary?count||0:0)
  },[copied,visited,timeline,p,access,restricted,sent,prompt,allowLibrary,count])
- const needs=scan&&[scan.assembly?'疑似整段拼接':'',scan.music.missing?'缺少配乐':'',scan.replays.length?'可能重复播放':''].filter(Boolean).join(' · ')
+ const checked=use('editorialReview')
+ const flags=scan&&checked?.revision===p.revision&&checked?.project===p.id?checked.flags:[]
+ const [flagIndex,nextFlag]=useState(0)
+ const point=flags[flagIndex%flags.length]
+ const needs=scan&&[scan.assembly?'疑似整段拼接':'',scan.music.missing?'缺少配乐':'',scan.replays.length?'可能重复播放':'',point?flags.length+' 处待看':''].filter(Boolean).join(' · ')
  const follow=async()=>{
    if(!scan||!sent||!needs||!access.on)return
    const correction=['请接着检查当前工程 '+p.id+'，先读 zx_status 核对项目，使用最新 revision。保留原稿和锁定内容，先看 zx_audit.review。',
     scan.assembly?'画面疑似顺拼。用 zx_contact 重新看动作、反应、剪点和落点，删去重复、无信息段，保持对白完整。':'',
     scan.replays.length?'对照 replays 的源时间检查重复动作，保留有意义的部分。':'',
+    ...flags.slice(0,8).map(f=>'F'+f.frame+'–'+(f.stop-1)+' '+f.message),
+    point?'对照 zx_screen 的 center 前后帧和同秒转写逐处复核，先修影响叙事及声音的问题，保留有意设计。按 review.pass.next 复看修改后的版本。':'',
     scan.music.missing?'查 zx_music，从已提供的曲库选曲，用 zx_edit 单独提交 score 加配乐、避让对白。':'',
     '按原任务复检并交付，遵守原有权限和工具限制。'].filter(Boolean).join('\n')
    try{await window.zx.copy(correction);toast('返工要求已复制，粘贴到 '+name+' 的同一对话发送')}catch(e){fail(e)}
@@ -160,7 +169,7 @@ export function AgentComposer({compact=false}:{compact?:boolean}){
      {error?<span role="alert">{error}</span>:nothing?'选好素材后再复制任务到 '+name+'。':<>{(!copied||restricted)&&tip}
       {restricted&&<button type="button" className="link" onClick={()=>popup('external')}>部分权限受限，查看范围</button>}</>}
     </div>
-    {needs&&<div className="ac-recheck"><span>{needs}</span><button type="button" className="link" onClick={follow}><Copy size={13}/>复制返工要求</button></div>}
+    {needs&&<div className="ac-recheck"><span>{needs}</span>{point&&<><button type="button" className="link" title={point.message} onClick={()=>{clock.stop();gotoFrame(point.frame)}}>看 {tc(point.frame,seq.fps)}</button>{flags.length>1&&<button onClick={()=>{nextFlag(flagIndex+1);gotoFrame(flags[(flagIndex+1)%flags.length].frame)}}>下一处</button>}<span className="fb-flag">{point.message}</span><button type="button" className="link" onClick={()=>markHere(-1,point.frame)}>标记这处</button></>}<button type="button" className="link" onClick={follow}><Copy size={13}/>复制返工要求</button></div>}
     {access.on&&<div className="ac-status">
      <span role="status">{copied&&!visited?<ClipboardCheck size={15}/>:<ShieldCheck size={15}/>}{status}</span>
      {(!copied||visited)&&<button type="button" className="link" onClick={()=>popup('journal',{live:true})}>跟随进度</button>}
@@ -185,7 +194,7 @@ export function AgentComposer({compact=false}:{compact?:boolean}){
        <button type="button" aria-label="剪辑回放" title="查看历史步骤和版本" onClick={()=>popup('journal')}><History size={14}/>回放</button>
       </div>
     </div>
-    <div className="ac-text">
+    {commenting?<Feedback name={name} busy={busy}/>:<><div className="ac-text">
      <div className="ac-label"><label htmlFor={label}>剪辑要求</label><span>选填</span>
        {!compact&&scriptButton}
      </div>
@@ -193,6 +202,7 @@ export function AgentComposer({compact=false}:{compact?:boolean}){
        rows={compact?2:3} placeholder={defaults} aria-describedby={hint}
        onKeyDown={e=>{if(e.ctrlKey&&e.key==='Enter'&&!e.nativeEvent.isComposing&&!e.repeat){e.preventDefault();void go()}}}/>
      <div className="ac-samples">
+      {timeline&&<button className="fb-start" type="button" onClick={()=>markHere()}><MessageSquarePlus size={14}/>{band?'标记选区':'这里要改'}</button>}
       {brief?<button type="button" onClick={()=>preset('按剧本顺序剪完这集，核对人物和原声，保留重要对白，删掉重复动作。')}>按剧本剪</button>:<button type="button" onClick={()=>preset('把素材剪成 30 秒竖屏短片，开头先给出最有吸引力的画面，保留原声。')}>30 秒短片</button>}
       <button type="button" onClick={()=>preset('剪掉口误、重复和长停顿，保留自然呼吸，核对字幕与口型。')}>精简口播</button>
       {timeline&&<button type="button" disabled={busy} onClick={()=>popup('recut',{seed:segment?spec.prompt.slice(0,500):''})}><Scissors size={13}/>局部重剪</button>}
@@ -207,9 +217,10 @@ export function AgentComposer({compact=false}:{compact?:boolean}){
      <button type="button" className="link" onClick={service}>{!compact&&prefs.model&&prefs.url?'切换到模型服务 · '+prefs.model:'配置 DeepSeek 等模型服务'}</button>
      {prefs.asrReady===false&&<small>未装字幕包，Agent 可用已有字幕核对。</small>}
     </div>
-    {compact&&guidance}
+    </>}
+    {compact&&!commenting&&guidance}
     {!compact&&delivery&&<button type="button" className="link ac-file" onClick={()=>run('reveal',{file:delivery.result.file})}><FolderOpen size={15}/>查看已导出的成片</button>}
    </div>
-   {!compact&&submit}
+   {!compact&&!commenting&&submit}
  </div>
 }
