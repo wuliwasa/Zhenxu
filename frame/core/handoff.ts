@@ -1,8 +1,46 @@
-import {active,atKey,end,lengthOf,trueFPS,type Clip,type Project,type Sequence} from './model'
+import {active,atKey,end,lengthOf,trueFPS,type Asset,type Clip,type Project,type Sequence,type Track} from './model'
 import {audible} from './sound'
 
 export type HandoffOptions={target:'jianying'|'draft'|'ae';source:boolean}
 export type HandoffCut={start:number;stop:number;name:string}
+export type LinkedClip={track:Track;clip:Clip;asset:Asset}
+
+// The dialog and writer use the same selection. Never link unused media, a
+// preview proxy, or an invisible adjustment layer as if it were an original.
+export function linkedClips(p:Project){
+ const s=active(p),assets=new Map(p.media.map(a=>[a.id,a])),items:LinkedClip[]=[]
+ const info={videos:0,images:0,audios:0,texts:0,blocked:'',approximate:false}
+ for(const track of s.tracks){
+   if(track.hidden)continue
+   for(const clip of track.clips){
+     if(clip.hidden)continue
+     if(clip.adjustment){info.approximate=true;continue}
+     if(clip.type==='text'){
+       if(clip.text?.trim())info.texts++
+       if(clip.keys.length||clip.kinetic||clip.reveal||clip.style?.box)info.approximate=true
+       continue
+     }
+     const a=assets.get(clip.asset||'')
+     if(!a||a.offline||a.changed){info.blocked||='原片离线或已变动，请先重新连接「'+clip.name+'」。';continue}
+     if(clip.freeze||clip.repair||a.sequenceInfo||a.layer||a.compound||a.art||a.world||a.deform||a.warp){
+       info.blocked||='「'+clip.name+'」包含定格、合成或生成素材，请使用「保留成片效果」。'
+       continue
+     }
+     if(track.type==='audio')info.audios++
+     else if(a.kind==='image')info.images++
+     else info.videos++
+     items.push({track,clip,asset:a})
+     if(clip.keys.length||clip.optics?.length||clip.effects?.length||clip.grade||clip.keyer||clip.mask.shape!=='none'||
+        clip.roto?.length||clip.fadeIn||clip.fadeOut||clip.audioIn||clip.audioOut||clip.seam||clip.joinTo||clip.blur||
+        clip.brightness!==1||clip.contrast!==1||clip.saturation!==1||clip.hue||clip.voice||clip.denoise||
+        clip.pins?.length||clip.rig||clip.steady||clip.bindings?.length||track.matte||track.automation||track.mix||track.spatial||track.rack)
+       info.approximate=true
+   }
+ }
+ if(!info.images&&!info.videos)info.blocked||='请先添加可见的视频或图片。'
+ return {info,items}
+}
+export const linkedInfo=(p:Project)=>linkedClips(p).info
 export function primaryCuts(s:Sequence):HandoffCut[]{
  const len=lengthOf(s)
  if(!len)return []

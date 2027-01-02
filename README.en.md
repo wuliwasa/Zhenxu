@@ -18,6 +18,13 @@ npm.cmd start
 
 You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, and an embedded Python media runtime. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
 
+## Version 1.26.4
+
+Open **导出 → 交给 AE / 剪映 → 剪映草稿**, choose a mode and click **生成剪映草稿**. Open the new draft from the Jianying Pro home screen.
+
+- **关联原片** links to the original media by default for supported clips. Leave room on the timeline and drag a clip edge out to reveal footage trimmed in Zhenxu. The draft stores full local paths. Keep the files in place and check for personal information before sharing.
+- **保留成片效果** renders the shots with the original look and separate audio stems. Choose this for complex effects, grading or mixing. These shots have no extra footage beyond their cut points. To extend clips from a previous rendered draft, generate a new linked draft from the original Zhenxu project.
+
 ## Version 1.26.3
 
 Drag the playhead to either edge to keep scrolling. Release or press Esc to stop. Preview holds the last complete frame while the next group of video layers and masks decodes.

@@ -115,7 +115,9 @@ function ResultFiles({t}:{t:Task}){
    const file=r.file
    return <>
      <h4>{basename(dirname(file))}</h4>
-     <p>在剪映首页打开这份草稿。分镜、声音和对白已排好，无需再导入字幕。若首页没显示，保存当前工作后重启剪映。</p>
+     <p>在剪映首页打开这份草稿。若首页没显示，保存当前工作后重启剪映。</p>
+     {r.linked?<p>已关联原片。选中视频，向外拖动两端即可恢复画面和原声。若左侧没有空间，先把片段向右移。请勿移动原片。</p>
+       :<p>分镜、声音和对白已排好，无需再导入字幕。要拖回剪掉的画面，请用「关联原片」重新生成草稿。</p>}
      <Button icon={FolderOpen} onClick={()=>run('reveal',{file})}>查看草稿文件</Button>
    </>
  }
