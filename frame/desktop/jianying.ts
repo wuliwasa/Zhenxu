@@ -2,7 +2,7 @@ import {randomUUID} from 'node:crypto'
 import {promises as fs} from 'node:fs'
 import path from 'node:path'
 import {active,assert,atKey,clamp,end,gain,lengthOf,trueFPS,type Asset,type Clip,type Project} from '../core/model'
-import {type HandoffCut,type LinkedClip,visibleText} from '../core/handoff'
+import {type HandoffCut,type LinkedClip,type NativeCue,visibleText} from '../core/handoff'
 import {sampleId} from './integrity'
 import {allowedMedia,ext} from './projects'
 import type {Job} from './jobs'
@@ -30,10 +30,27 @@ export async function draftRoot(){
 const id=()=>randomUUID().toUpperCase()
 const forward=(file:string)=>file.replaceAll('\\','/')
 type Row=Record<string,unknown>
-type Lane={id:string;type:'video'|'audio'|'text';name:string;segments:Row[];attribute:number;flag:number;is_default_name:boolean}
+type Lane={id:string;type:'video'|'audio'|'text'|'effect';name:string;segments:Row[];attribute:number;flag:number;is_default_name:boolean}
 const lane=(type:Lane['type'],name:string):Lane=>({id:id(),name,type,segments:[],attribute:0,flag:0,is_default_name:false})
 const crop={upper_left_x:0,upper_left_y:0,upper_right_x:1,upper_right_y:0,lower_left_x:0,lower_left_y:1,lower_right_x:1,lower_right_y:1}
 const pose=(y=0)=>({alpha:1,flip:{horizontal:false,vertical:false},rotation:0,scale:{x:1,y:1},transform:{x:0,y}})
+
+// Identifiers only. Jianying resolves resources and access on the receiving
+// machine. Field reference: GuanYixuan/pyJianYingDraft, video_scene_effect.py.
+const sceneRefs:Record<NativeCue['name'],[string,string,Record<string,number>]>={
+ '冲击波':['6967180577875169799','1146394',{speed:.33}],
+ '震动':['6761645818723176968','634075',{speed:.33,intensity:.5}],
+ '冲刺':['6790536507905020430','635003',{}],
+ '雪花':['7030728702258319909','1441796',{speed:.336,background_animation:1}]
+}
+function sceneMaterial(name:NativeCue['name']){
+ const [resource_id,effect_id,params]=sceneRefs[name]
+ const adjust_params=Object.entries(params).map(([key,value],parameterIndex)=>({
+    name:'effects_adjust_'+key,parameterIndex,portIndex:0,min_value:0,max_value:1,default_value:value,value}))
+ return {id:id(),type:'video_effect',name,resource_id,effect_id,adjust_params,apply_target_type:2,platform:'all',
+    value:1,render_index:11000,track_render_index:0,source_platform:0,time_range:null,apply_time_range:null,
+    category_name:'',category_id:'',formula_id:'',version:'',common_keyframes:[],disable_effect_faces:[]}
+}
 
 export async function checkOriginals(items:LinkedClip[],job:Job){
  const assets=new Set(items.map(item=>item.asset))
@@ -65,7 +82,7 @@ function placement(c:Clip,a:Asset,w:number,h:number){
 
 // Rendered shot boundaries are stamped from absolute frame numbers: rounding
 // each separate duration would gradually lose sync at fractional frame rates.
-export function buildDraft(p:Project,dest:string,cuts:HandoffCut[],shots:string[],stems:{file:string;name:string}[],originals?:LinkedClip[]){
+export function buildDraft(p:Project,dest:string,cuts:HandoffCut[],shots:string[],stems:{file:string;name:string}[],originals?:LinkedClip[],native:NativeCue[]=[]){
  const s=active(p),fps=trueFPS(s.fps),frames=lengthOf(s),at=(f:number)=>Math.round(f*1e6/fps)
  const duration=at(frames),draftId=id(),name=path.basename(dest),now=Date.now()*1000
  const tracks:Lane[]=[],assets:Row[]=[]
@@ -157,6 +174,29 @@ export function buildDraft(p:Project,dest:string,cuts:HandoffCut[],shots:string[
      assert(start===(i?cuts[i-1].stop:0)&&stop>start,'剪映分镜存在缺口')
      segment(main,media(shots[i],'video',at(stop)-at(start)),start,stop,0)
    })
+ }
+ if(originals&&native.length){
+   const groups=new Map<string,NativeCue[]>()
+   for(const cue of native){
+     if(!groups.has(cue.track))groups.set(cue.track,[])
+     groups.get(cue.track)!.push(cue)
+   }
+   for(const group of [...groups.values()].reverse()){
+     const slots:{track:Lane;until:number;z:number}[]=[]
+     for(const cue of group.sort((a,b)=>a.start-b.start)){
+       let slot=slots.find(v=>v.until<=cue.start)
+       if(!slot){
+         const track=lane('effect','画面特效')
+         slot={track,until:0,z:11000+tracks.length}
+         tracks.push(track);slots.push(slot)
+       }
+       const material=sceneMaterial(cue.name)
+       materials.video_effects.push(material)
+       slot.track.segments.push({id:id(),material_id:material.id,target_timerange:target(cue.start,cue.stop),
+         render_index:slot.z,track_render_index:0,track_attribute:0,visible:true,extra_material_refs:[],common_keyframes:[],keyframe_refs:[]})
+       slot.until=cue.stop
+     }
+   }
  }
  const textTracks:{track:Lane;until:number}[]=[]
  const cues=visibleText(s).filter(c=>c.caption||originals).sort((a,b)=>a.start-b.start)

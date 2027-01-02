@@ -60,6 +60,7 @@ export async function handoff(p:Project,folder:string,opts:HandoffOptions,job:Jo
  assert(len>0,'请先在时间线上添加内容')
  if(ae)assert(fps<=99&&len/fps<=10800,'AE 合成最多 99 fps 和 3 小时，请先调整帧率或拆分时间线')
  const linked=draft&&opts.source===true,plan=linked?linkedClips(p):undefined
+ const native=opts.nativeEffects===true?plan?.effects:undefined
  if(plan)assert(!plan.info.blocked,plan.info.blocked)
  const tracks=linked?[]:audioTracks(p),cuts=linked?[]:primaryCuts(s),subtitle=srt({...s,fps})
  const dir=localPath(folder)
@@ -95,7 +96,7 @@ export async function handoff(p:Project,folder:string,opts:HandoffOptions,job:Jo
    if(subtitle)await write('03 对白.srt',subtitle)
    if(draft){
      job.update(.99,'排列剪映分镜、音轨与对白')
-     const {content,meta}=buildDraft(p,dest,cuts,files.slice(0,cuts.length),stems,plan?.items)
+     const {content,meta}=buildDraft(p,dest,cuts,files.slice(0,cuts.length),stems,plan?.items,native)
      const first=plan?.items.filter(x=>x.track.type==='video').sort((a,b)=>a.clip.start-b.clip.start)[0]
      const input=first?localPath(first.asset.path):path.join(out,files[0])
      const seek=first?.asset.kind==='video'?['-ss',String(first.clip.offset)]:[]
@@ -124,7 +125,7 @@ export async function handoff(p:Project,folder:string,opts:HandoffOptions,job:Jo
    await fs.rename(out,dest)
    const rows=files.map(k=>path.join(dest,k))
    const message=draft?'已生成「'+path.basename(dest)+'」· 在剪映首页打开，未出现请重启剪映':(ae?'AE 合成脚本':'剪映分镜')+'已导出 · '+cuts.length+' 镜 · '+tracks.length+' 条音轨'+(subtitle?' · 含独立字幕':' · 无对白字幕')
-   return {file:draft?path.join(dest,'draft_content.json'):rows[0],files:rows,linked,
+   return {file:draft?path.join(dest,'draft_content.json'):rows[0],files:rows,linked,nativeCount:native?.length||0,
      shots:plan?plan.info.videos+plan.info.images:cuts.length,stems:tracks.length,message}
  }finally{await discardTemp(tmp)}
 }

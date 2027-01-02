@@ -1,20 +1,48 @@
 import {active,atKey,end,lengthOf,trueFPS,type Asset,type Clip,type Project,type Sequence,type Track} from './model'
 import {audible} from './sound'
 
-export type HandoffOptions={target:'jianying'|'draft'|'ae';source:boolean}
+export type HandoffOptions={target:'jianying'|'draft'|'ae';source:boolean;nativeEffects?:boolean}
 export type HandoffCut={start:number;stop:number;name:string}
 export type LinkedClip={track:Track;clip:Clip;asset:Asset}
+
+// A Jianying scene effect covers the full frame. Only approximate known
+// full-frame adjustment stacks, never infer an effect from a clip's name.
+const nativeStacks=new Map<string,NativeCue['name']>([
+ ['shockwave','冲击波'],['dive+handheld+chroma','震动'],
+ ['speedlines','冲刺'],['glints+haze','雪花']
+])
+export type NativeCue={start:number;stop:number;name:'冲击波'|'震动'|'冲刺'|'雪花';track:string}
+function nativeCue(track:Track,c:Clip):NativeCue|undefined{
+ const stack=c.optics
+ if(track.type!=='video'||track.matte||!stack?.length||c.mask.shape!=='none'||c.roto?.length||
+    c.pins?.length||c.bindings?.length||c.rig||Object.values(c.crop).some(v=>v!==0)||
+    c.effects?.length||stack.some(x=>x.local||x.off||!(x.keys?.[0]?.length?x.keys[0].some(k=>k.v>0):x.v[0]>0)))return
+ const transformed=(v:Pick<Clip,'x'|'y'|'rotation'|'scale'>)=>v.x!==.5||v.y!==.5||v.rotation!==0||v.scale!==1
+ if(c.keys.length?c.keys.some(transformed)||!c.keys.some(k=>k.opacity>0):transformed(c)||c.opacity<=0)return
+ const name=nativeStacks.get(stack.map(x=>x.kind).join('+'))
+ if(name)return {start:c.start,stop:end(c),name,track:track.id}
+}
 
 // The dialog and writer use the same selection. Never link unused media, a
 // preview proxy, or an invisible adjustment layer as if it were an original.
 export function linkedClips(p:Project){
  const s=active(p),assets=new Map(p.media.map(a=>[a.id,a])),items:LinkedClip[]=[]
- const info={videos:0,images:0,audios:0,texts:0,blocked:'',approximate:false}
+ const effects:NativeCue[]=[]
+ const info={videos:0,images:0,audios:0,texts:0,blocked:'',approximate:false,effectNames:[] as string[],adjustments:0}
  for(const track of s.tracks){
    if(track.hidden)continue
    for(const clip of track.clips){
      if(clip.hidden)continue
-     if(clip.adjustment){info.approximate=true;continue}
+     if(clip.adjustment){
+       info.approximate=true
+       info.adjustments++
+       const cue=nativeCue(track,clip)
+       // The target would also affect any overlapping picture above this layer.
+       if(cue&&!items.some(v=>v.track.type==='video'&&v.clip.start<cue.stop&&end(v.clip)>cue.start)){
+         effects.push(cue);info.effectNames.push(cue.name)
+       }
+       continue
+     }
      if(clip.type==='text'){
        if(clip.text?.trim())info.texts++
        if(clip.keys.length||clip.kinetic||clip.reveal||clip.style?.box)info.approximate=true
@@ -38,7 +66,7 @@ export function linkedClips(p:Project){
    }
  }
  if(!info.images&&!info.videos)info.blocked||='请先添加可见的视频或图片。'
- return {info,items}
+ return {info,items,effects}
 }
 export const linkedInfo=(p:Project)=>linkedClips(p).info
 export function primaryCuts(s:Sequence):HandoffCut[]{

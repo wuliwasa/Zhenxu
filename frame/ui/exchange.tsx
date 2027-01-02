@@ -10,6 +10,7 @@ export function HandoffDialog({data}:{data:{folder?:string}}){
  const snap=use('snap')!,p=snap.project,s=active(p),len=lengthOf(s)
  const [target,T]=useState<HandoffOptions['target']>('draft'),[source,S]=useState(false),[busy,B]=useState(false)
  const [preferLinked,setPreferLinked]=useState(true)
+ const [nativeEffects,setNativeEffects]=useState(false)
  const info=React.useMemo(()=>linkedInfo(p),[p])
  const [root,setRoot]=useState('')
  useEffect(()=>{let live=true;void run<string>('jianying-root').then(dir=>{if(dir&&live)setRoot(current=>current||dir)})
@@ -23,7 +24,8 @@ export function HandoffDialog({data}:{data:{folder?:string}}){
  const invalid=ae&&(s.fps>99||len/s.fps>10800)
  const submit=async()=>{
    B(true)
-   const id=await run('handoff-export',{id:p.id,revision:p.revision,target,folder:dest,source:ae?source:linked})
+   const id=await run('handoff-export',{id:p.id,revision:p.revision,target,folder:dest,source:ae?source:linked,
+      nativeEffects:linked&&info.effectNames.length>0&&nativeEffects})
    if(id)return popup('tasks',{id})
    B(false)
  }
@@ -49,6 +51,10 @@ export function HandoffDialog({data}:{data:{folder?:string}}){
       <div><span>对白</span><span>{subs?subs+' 条 · '+(draft?'可编辑文字':'独立 SRT'+(ae?' 与文字层':'')):'没有启用的对白字幕'}</span></div>
      </>}
    </div>
+   {linked&&info.effectNames.length>0&&<div>
+     <Switch checked={nativeEffects} onChange={setNativeEffects}>转为剪映原生特效</Switch>
+     <small style={{display:'block'}}>可转换 {info.effectNames.length} / {info.adjustments} 个调整层 · {[...new Set(info.effectNames)].join('、')}。按原时段生成独立特效轨，使用剪映默认参数。资源下载和会员要求以剪映为准。</small>
+   </div>}
    <Field label={draft?'草稿位置':'保存到'}><FolderPick value={dest} onChange={draft?setRoot:D} label="交接目录" placeholder="选择剪映的草稿总目录"/></Field>
    {ae?<><Switch checked={source} onChange={S}>另建原片合成，引用本机原片</Switch>
     {source&&<small className="warn">脚本内会写入原片完整路径。原片只保留基础变换和剪点，分享前请核对路径。</small>}

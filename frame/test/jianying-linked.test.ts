@@ -3,6 +3,8 @@ import {promises as fs} from 'node:fs'
 import path from 'node:path'
 import {active,end,gain,mainTrack,makeClip,newKey,project,type Asset,type Clip,type Project} from '../core/model'
 import {linkedInfo} from '../core/handoff'
+import {apply} from '../core/edit'
+import {impactOp} from '../core/impact'
 import {handoff} from '../desktop/handoff'
 import {Job} from '../desktop/jobs'
 import {probe} from '../desktop/media'
@@ -79,6 +81,61 @@ async function test(){
      assert.equal(JSON.parse(doc.materials.texts.find(t=>t.id===seg.material_id)!.content).text,cue.text)
    }
    assert.equal(JSON.stringify(p),before)
+   const fx=apply(p,[impactOp(s,'shockwave',5),impactOp(s,'snow',12,{seconds:2}),
+     impactOp(s,'punch',84),impactOp(s,'speedlines',99),impactOp(s,'mist',53),
+     impactOp(s,'shockwave',30,{strength:0})]).p
+   const effects=active(fx).tracks.flatMap(t=>t.clips).filter(c=>c.adjustment)
+   const wave=effects.find(c=>c.start===5)!
+   const mist=effects.find(c=>c.start===53)!
+   wave.name='用户重命名'
+   mist.name='冲击波'
+   const effectInfo=()=>linkedInfo(fx).effectNames.sort()
+   assert.deepEqual(effectInfo(),['冲击波','震动','冲刺','雪花'].sort())
+   wave.hidden=true
+   assert(!effectInfo().includes('冲击波'))
+   wave.hidden=false
+   wave.optics![0].local=1
+   assert(!effectInfo().includes('冲击波'))
+   delete wave.optics![0].local
+   wave.optics![0].off=true
+   assert(!effectInfo().includes('冲击波'))
+   delete wave.optics![0].off
+   wave.keys=[{...newKey(wave,0),opacity:0}]
+   assert(!effectInfo().includes('冲击波'))
+   wave.keys=[]
+   wave.scale=.5
+   assert(!effectInfo().includes('冲击波'))
+   wave.scale=1
+   wave.crop.l=.1
+   assert(!effectInfo().includes('冲击波'))
+   wave.crop.l=0
+   const tracks=active(fx).tracks
+   const upper=mainTrack(active(fx),'video')
+   tracks.unshift({...upper,id:'upper'})
+   assert(!effectInfo().includes('冲击波'))
+   tracks.shift()
+   const baseDoc=JSON.parse(await fs.readFile((await write(fx)).file,'utf8'))
+   assert.equal(baseDoc.materials.video_effects.length,0,'默认关联模式不启用剪映原生特效')
+   const out=await handoff(fx,dest,{target:'draft',source:true,nativeEffects:true},job())
+   const native:Draft&{materials:{video_effects:{id:string;name:string;resource_id:string;apply_target_type:number}[]}}=JSON.parse(await fs.readFile(out.file,'utf8'))
+   const lanes=native.tracks.filter(t=>t.type==='effect')
+   assert(lanes.length>=2)
+   assert.equal(native.materials.video_effects.length,4)
+   assert.equal(native.tracks.flatMap(t=>t.type==='audio'?t.segments:[]).length,1)
+   assert.deepEqual(native.tracks.filter(t=>t.type==='video').flatMap(t=>t.segments.map(seg=>seg.source_timerange)),visual.map(seg=>seg.source_timerange))
+   for(const lane of lanes){
+     let until=0
+     for(const seg of lane.segments){
+       const time=seg.target_timerange
+       assert(time.start>=until)
+       until=time.start+time.duration
+       assert.deepEqual(time,target(effects.find(c=>us(c.start)===time.start)!))
+       const material=native.materials.video_effects.find(m=>m.id===seg.material_id)!
+       assert.equal(material.apply_target_type,2)
+       assert.match(material.resource_id,/^\d+$/)
+       if(time.start===us(5))assert.equal(material.name,'冲击波')
+     }
+   }
    await assert.rejects(write(p,folder),/草稿总目录/)
    const variant=structuredClone(p),v=active(variant),row=mainTrack(v,'video'),c=row.clips[0]
    c.keys=[{...newKey(c,0),db:-60,opacity:0},newKey(c,30),newKey(c,60)]

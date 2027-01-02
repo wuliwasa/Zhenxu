@@ -46,6 +46,7 @@ ${deskGuide}
 - 时间线帧号从 0 起，start 和 len 按帧，源片 offset 和 seconds 按秒。遵守锁定和用户指定的修改范围。要留原版时单独提交 duplicateSequence，再读状态及新片段编号。
 - 常规直剪先 zx_simulate 预演，再 zx_edit 分批提交。使用最新 project、sequence、revision 和明确的 reason。每个新请求用新 requestId，只有重试完全相同的请求才沿用。版本冲突先重读，不覆盖手工改动。
 - 用 zx_audit 和抽帧检查剪点、黑帧、字幕安全区、音画同步与交付规格。能确认的问题修正后复检。需导出时用 zx_export，按交付要求设置 editable。用 zx_job 等待成功，zx_report 查报告，获准时用 zx_output 查实际成片。
+- 用户要在剪映调整特效时，按需用 impact 插入独立的全画面特效片段。shockwave、punch、speedlines、snow 可转换。交付时提示在「导出 → 交给 AE / 剪映 → 剪映草稿 → 关联原片」开启「转为剪映原生特效」再生成草稿。zx_export 不生成剪映草稿。
 - 汇报已完成、已验证和未确认的项目，给出真实的交付位置和时间码。工程快照引用原片，跨机交接另行打包。Ctrl J 可回看剪辑过程，Ctrl H 查看工程版本。最后由用户验收。`
 function chapterText(n:number){
  const [group,title,summary,blocks,samples]=pages[n-1]

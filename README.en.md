@@ -18,6 +18,12 @@ npm.cmd start
 
 You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, and an embedded Python media runtime. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
 
+## Version 1.26.5
+
+Insert a full-frame effect from **特效**. Open **导出 → 交给 AE / 剪映 → 剪映草稿 → 关联原片**, enable **转为剪映原生特效** and click **生成剪映草稿**. This switch is off by default and appears only for compatible effect clips.
+
+Jianying Pro receives four presets as editable purple clips. The mappings are 冲击波 → 冲击波, 重击震屏 → 震动, 漫画速度线 → 冲刺 and 冰蓝星雪 → 雪花. Timing is preserved. Jianying supplies the resources and default settings, so the look can differ and downloads or a membership may be required. Choose **保留成片效果** to render the original look into the shots.
+
 ## Version 1.26.4
 
 Open **导出 → 交给 AE / 剪映 → 剪映草稿**, choose a mode and click **生成剪映草稿**. Open the new draft from the Jianying Pro home screen.
