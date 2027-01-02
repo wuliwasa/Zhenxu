@@ -19,6 +19,7 @@ import {openTrim} from './precision'
 import {DenseStrip} from './dense'
 import {viewClips} from '../core/timeline-index'
 import {useMarquee} from './marquee'
+import {scrubTimeline} from './timeline-scrub'
 import './timeline.css'
 import {useTrackSizes} from './track-list'
 const pad=10,ruler=30
@@ -307,6 +308,8 @@ export function Timeline(){
  const area=Math.min(30000000,Math.max(width+2*pad,length*px+Math.max(110,width*.28),s.out?px*s.out+100:0,(s.marks.at(-1)?.frame||0)*px+80))
  const assets=useMemo(()=>new Map(p.media.map(a=>[a.id,a])),[p.media])
  const lastScale=useRef(scale),lastScroll=useRef(scroll),anchor=useRef<{f:number;x:number}|undefined>(undefined)
+ const scrubDrag=useRef<AbortController|null>(null)
+ useLayoutEffect(()=>()=>scrubDrag.current?.abort(),[p.id,s.id,px,head,width])
  const zoom=useCallback((amount:number,mouseX?:number)=>{
    const view=viewport.current!
    const loc=clock.frame*px-view.scrollLeft
@@ -319,11 +322,15 @@ export function Timeline(){
   if(auto&&lastScale.current!==scale)el.scrollLeft=0
   else if(anchor.current){el.scrollLeft=Math.max(0,anchor.current.f*px-anchor.current.x);anchor.current=undefined}
   lastScale.current=scale
+  let jog=clock.jog,playing=clock.playing
   const show=()=>{
-   const x=clock.frame*px
+   const x=clock.frame*px,scrubbed=jog!==clock.jog,finished=playing&&!clock.playing
+   jog=clock.jog;playing=clock.playing
    if(line.current)line.current.style.transform=`translate3d(${x+head+pad}px,0,0)`
-   if(!clock.playing||!state.autoFollow||state.unfold)return
-   if(x<el.scrollLeft||x>el.scrollLeft+width-6)el.scrollLeft=Math.max(0,x-width*.18)
+   // Monitor scrubbing and frame stepping stop playback. Follow those seeks,
+   // but never page the timeline out from under a local drag.
+   if(!state.autoFollow||state.unfold||scrubDrag.current||!clock.playing&&!scrubbed&&!finished)return
+   if(x<el.scrollLeft||x>el.scrollLeft+width-6)el.scrollLeft=Math.max(0,x-width*(x<el.scrollLeft?.82:.18))
   }
   show()
   const scrollTo=(e:Event)=>{
@@ -368,17 +375,17 @@ export function Timeline(){
    },'crosshair')
  }
  function scrub(e:React.PointerEvent){
-  if(e.button!==0)return
+  if(e.button!==0||!e.isPrimary||scrubDrag.current)return
   if(e.shiftKey)return markTime(e)
+  e.preventDefault()
   if(state.recutBand)set({recutBand:undefined})
   if(state.source)set({source:undefined})
-  const el=viewport.current!,left=el.getBoundingClientRect().left+head+pad
-  let last=-1
-  const visit=(evt:React.PointerEvent|PointerEvent)=>{
-    const f=Math.max(0,Math.round((evt.clientX-left+el.scrollLeft)/px))
-    if(f!==last)clock.scrub(last=f)
-  }
-  visit(e);dragFrames(e,visit,undefined,'col-resize')
+  const el=viewport.current!,drag=scrubDrag.current=new AbortController()
+  drag.signal.addEventListener('abort',()=>{scrubDrag.current=null},{once:true})
+  scrubTimeline(el,e.nativeEvent,{head,pad,px,drag,seek:clock.scrub,handle:e.currentTarget===line.current?.firstElementChild,
+    lastFrame:Math.max(length-1,s.out??0,s.marks.at(-1)?.frame??0),
+    valid:()=>el.isConnected&&!state.modal&&state.snap?.project.id===p.id&&state.snap.project.active===s.id&&!clock.playing
+  })
  }
  const allPoints=useMemo(()=>[0,...s.marks.map(m=>m.frame),...(s.in!=null?[s.in]:[]),...(s.out!=null?[s.out]:[])],[s])
  const allEnds=useMemo(()=>[...allPoints,...occupied(s).flatMap(c=>[c.start,end(c)])].sort((a,b)=>a-b),[s])
@@ -499,7 +506,6 @@ export function Timeline(){
    focus([],false,false)
    // Determine the gesture on press. Crossing a clip or a dense canvas
    // while scrubbing must never transfer the drag to a clip or selection.
-   try{el.setPointerCapture(e.pointerId)}catch{}
    scrub(e)
  }
  const chosenIds=useMemo(()=>marquee.preview??new Set(selected),[selected,marquee.preview])
@@ -539,7 +545,7 @@ export function Timeline(){
    <div className="lane-grid" data-px={px} data-pad={pad} style={{width:head+area,height:viewHeight}}>
     <div className="ruler-row" style={{height:ruler}}>
       <div className="lane-corner"><button onClick={e=>actions(e,newTrackList(s))}><Plus size={14}/>轨道<ChevronDown size={11}/></button><button className="show-lanes" title="轨道导航" aria-label="轨道导航" onClick={()=>popup('trackList')}><Layers size={13}/>{s.tracks.length}</button>{sizing.edge}</div>
-      <div className="ruler" onPointerDown={scrub} title="左键拖动播放头 · 按 Shift 拖动选时间范围">
+      <div className="ruler" onPointerDown={scrub} title="拖到左右边缘，按住可连续滚动 · 按 Shift 拖动选时间范围">
        {band&&<div className="recut-band" style={{left:pad+band[0]*px,width:Math.max(2,(band[1]-band[0])*px)}}/>}
        <div className="recut-band live" ref={selectionBar}/>
        {ticks}<CacheBar px={px} pad={pad} lo={lo} hi={hi}/>
@@ -563,7 +569,7 @@ export function Timeline(){
     <div className="marquee-box" ref={marquee.box} aria-hidden="true"/>
     <span className="marquee-count" ref={marquee.badge} aria-hidden="true"/>
     <DragOverlay key={s.id} ref={ghost} s={s} px={px} head={head} heightOf={heightOf}/>
-    <div ref={line} className="playhead"><button title="拖动播放头" onPointerDown={scrub}/></div>
+    <div ref={line} className="playhead"><button aria-label="拖动播放头" title="拖动播放头 · 拖到左右边缘，按住可连续滚动" onPointerDown={scrub}/></div>
    </div>
   </div>
  </section>

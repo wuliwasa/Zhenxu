@@ -56,8 +56,8 @@ export function NumberBox({value,min=-1e6,max=1e6,step=1,onChange,label,unit='',
   if(e.key==='Escape'){e.preventDefault();skip.current=true;setRaw(v+'');e.currentTarget.blur()}
  }}/>{unit&&<small>{unit}</small>}</span>
 }
-export function FolderPick({value,onChange,label='保存位置'}:{value:string;onChange:(path:string)=>void;label?:string}){
- return <div className="folderpick"><button title={value} type="button" onClick={async()=>{const d=await run('choose',{path:value});if(d)onChange(d)}}><FolderOpen size={16}/><span dir="rtl">{value}</span><MoreHorizontal size={16}/></button></div>
+export function FolderPick({value,onChange,label='保存位置',placeholder}:{value:string;onChange:(path:string)=>void;label?:string;placeholder?:string}){
+ return <div className="folderpick"><button title={value||placeholder||label} type="button" onClick={async()=>{const d=await run('choose',{path:value});if(d)onChange(d)}}><FolderOpen size={16}/><span dir="rtl">{value||placeholder}</span><MoreHorizontal size={16}/></button></div>
 }
 export function Empty({icon:Glyph=Clapperboard,title,children,action}:{icon?:LucideIcon;title?:string;children?:ReactNode;action?:ReactNode}){
  return <div className="empty"><Glyph size={29} strokeWidth={1.4}/>{title&&<strong>{title}</strong>}{children&&<div className="empty-note">{children}</div>}{action}</div>

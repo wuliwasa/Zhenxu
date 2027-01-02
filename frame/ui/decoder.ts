@@ -72,6 +72,12 @@ export class ExactVideo{
    const q=this.queue
    while(q.length>1&&q[1].t<=this.wanted)q.shift()!.frame.close()
  }
+ private current(){
+   const a=this.queue[0]
+   // With one sample left the duration can establish a hit before lookahead
+   // arrives. Otherwise wait for the next PTS or confirmed end of stream.
+   if(a&&(this.queue.length>1||this.end||a.t+(a.frame.duration||0)/1e6>this.wanted))return a.frame
+ }
  private async pump(){
    if(this.defer||this.loading||this.end||this.stopped||this.queue.length>=this.limit)return
    const version=this.version
@@ -96,7 +102,7 @@ export class ExactVideo{
        if(done){this.end=true;this.iter=undefined;break}
        this.queue.push(value)
        this.discard()
-       if(!this.hit&&this.queue.length>=2){
+       if(!this.hit&&this.current()){
          this.hit=true;this.refresh()
        }
      }
@@ -132,7 +138,6 @@ export class ExactVideo{
      }
    }finally{if(version===this.version)this.loading=false}
  }
- delayed=false
  private latestRestart=-1
  private lastSingleSeek=-Infinity
  peek(seconds:number){
@@ -142,7 +147,6 @@ export class ExactVideo{
    return a.frame
  }
  at(seconds:number,advancing=false,settleMs=0){
-   this.delayed=false
    if(this.stopped)return
    const t=seconds+epsilon+this.extra
    const first=this.queue[0],last=this.queue.at(-1)
@@ -160,25 +164,20 @@ export class ExactVideo{
        this.defer=window.setTimeout(()=>{this.defer=0;void this.pump()},this.single?74:settleMs)
      }
    }else if(sequential&&last&&!this.end&&t-last.t>.39&&t-this.latestRestart>1.2){
-     // Bound cumulative drift during a sustained decode overload. Hold a
-     // single surface through the restart, then discard it on catch-up.
-     const held={t:last.t,frame:last.frame.clone()}
+     // The monitor holds the last *composite*. A sample from before this
+     // restart cannot be paired with other layers at the new timestamp.
      this.clear();this.start=t;this.latestRestart=t
-     this.queue=[held]
    }
    if(this.defer&&advancing){window.clearTimeout(this.defer);this.defer=0}
    if(this.defer)this.start=t
    this.wanted=t
    this.discard()
-   const a=this.queue[0]
-   const ready=a&&(this.queue.length>1||this.end||a.t+(a.frame.duration||0)/1e6>t)
-   // During uninterrupted forward playback hold the last decoded sample
-   // instead of clearing the layer or repeatedly seeking inside long GOPs.
-   // Any stop or scrub goes back to exact presentation timestamps.
-   this.delayed=!!(a&&sequential&&!ready&&a.t<=t)
-   this.hit=!!ready||this.delayed
+   const a=this.queue[0],frame=this.current()
+   // Keep pumping across a short stall. Mark the request unsatisfied so a
+   // catch-up sample can repaint even before the next timeline tick.
+   this.hit=!!frame
    if(a&&!this.single)this.start=Math.max(this.start,Math.min(a.t,t))
    this.pump()
-   return ready||this.delayed?a.frame:undefined
+   return frame
  }
 }

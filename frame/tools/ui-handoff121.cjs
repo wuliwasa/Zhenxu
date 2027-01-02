@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path')
-module.exports=async({w,assert,init,invoke,click,btn,size,shot})=>{
+module.exports=async({w,assert,init,invoke,click,btn,size,shot,scope})=>{
  const pause=(t=240)=>w.waitForTimeout(t)
  const current=async()=>(await init()).snapshot.project
  const bounds=async()=>{
@@ -23,6 +23,11 @@ module.exports=async({w,assert,init,invoke,click,btn,size,shot})=>{
    await w.keyboard.press('Control+e')
    await btn('交给 AE / 剪映').waitFor()
    await click('交给 AE / 剪映')
+   await btn('生成剪映草稿').waitFor()
+   assert.equal(await invoke('jianying-root'),'')
+   assert(await btn('生成剪映草稿').isDisabled())
+   await bounds()
+   await click('剪映 · 手动导入')
    await btn('导出剪映分镜').waitFor()
  }
  await menu()
@@ -63,5 +68,22 @@ module.exports=async({w,assert,init,invoke,click,btn,size,shot})=>{
  const code=fs.readFileSync(second.result.files.find(x=>x.endsWith('.jsx')),'utf8')
  assert(code.includes('var data = ')&&code.includes('"original":[]'))
  assert.equal(second.result.shots,first.result.shots)
+ const dir=path.join(scope,'模拟草稿目录')
+ fs.mkdirSync(dir,{recursive:true})
+ const draftId=await invoke('handoff-export',{id:p.id,revision:rev,target:'draft',folder:dir})
+ for(let i=0;i<1000;i++){
+   const task=(await invoke('tasks')).find(t=>t.id===draftId)
+   if(task&&['error','cancelled','done'].includes(task.state)){
+     assert.equal(task.state,'done',task.detail)
+     assert.equal(path.dirname(path.dirname(task.result.file)),dir)
+     const doc=JSON.parse(fs.readFileSync(task.result.file,'utf8'))
+     assert.equal(doc.tracks[0].segments.length,first.result.shots)
+     assert.equal(doc.materials.audios.length,first.result.stems)
+     assert(doc.materials.texts.some(t=>JSON.parse(t.content).text==='每一帧，都有光'))
+     break
+   }
+   if(i===999)throw Error('草稿导出超时')
+   await pause(235)
+ }
  assert.equal((await current()).revision,rev)
 }

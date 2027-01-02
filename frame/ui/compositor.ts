@@ -18,6 +18,7 @@ import {fail} from './store'
 import {Scheduler} from './schedule'
 import {ExactVideo} from './decoder'
 type Media=HTMLVideoElement|HTMLAudioElement
+const playbackDrift=(rate:number)=>.115*Math.max(1,rate)
 interface Slot extends Signal {
   graphic?:HTMLCanvasElement;graphicAt?:number;exact?:ExactVideo;native?:()=>void
   id:string; hash:string; kind:string; el?:Media; img?:HTMLImageElement; gain?:GainNode; audio?:MediaElementAudioSourceNode; stamp:number; used:number; ready?:boolean; stale?:boolean
@@ -80,6 +81,7 @@ import {controlledKey,running} from '../core/control'
 import {rigFrame,lensView} from '../core/rig'
 import {posesAt} from '../core/shutter'
 type InputLayer=VideoFrame|HTMLVideoElement|HTMLImageElement|HTMLCanvasElement
+type PaintLayer=(g:CanvasRenderingContext2D)=>void
 let shutterPlane:HTMLCanvasElement|undefined
 function drawImage(g:CanvasRenderingContext2D,c:Clip,a:Asset,source:InputLayer,w:number,h:number,key:Key,d:number){
  if(!c.shutter||c.shutter.off)return drawPose(g,c,a,source,w,h,key,d)
@@ -174,15 +176,19 @@ export class Compositor{
   private lastFrame=-10
   private lastUpdate=0
   private hasAdjustment=false
-  private lastPulse=0
+  private width=0
+  private height=0
+  private waitingSince?:number
+  private scrubTarget?:{frame:number;since:number}
+  private scrubbing=false
   private slowSince=0
-  private prevRun=0
-  private prevSeq=''
   boxes:Box[]=[]
   board:GuideSet=baseGuides()
   reading?:Indication
   constructor(public canvas:HTMLCanvasElement,public guides:HTMLCanvasElement,private status:(v:string)=>void,private refreshSize:()=>void){
-    this.g=canvas.getContext('2d',{alpha:false,desynchronized:true})!
+    // Keep the normal composited canvas. A desynchronized front buffer can
+    // expose the background or a lower track before the rest of a frame.
+    this.g=canvas.getContext('2d',{alpha:false})!
     this.unsub=[clock.onPaint(this.paint),clock.onClear(this.clear),clock.onSelection(()=>{
       if(this.hasAdjustment||this.p!==state.snap?.project||this.lastFrame!==clock.frame)this.paint()
       else this.drawGuide()
@@ -195,7 +201,10 @@ export class Compositor{
   private clear=()=>{
     cancelAnimationFrame(this.raf);this.raf=0
     this.pictures.clear();this.scheduler.clear();this.cache.forEach(x=>this.release(x));this.cache.clear();resetMix()
-    this.boxes=[];this.lastFrame=-10
+    this.boxes=[];this.lastFrame=-10;this.waitingSince=undefined;this.slowSince=0
+    this.scrubTarget=undefined;this.scrubbing=false
+    // A frame may survive decoder warm-up, never a project/sequence switch.
+    if(!this.stale)this.g.clearRect(0,0,this.canvas.width,this.canvas.height)
   }
   private release(x:Slot){
     x.stale=true;x.exact?.close()
@@ -211,7 +220,7 @@ export class Compositor{
     if(this.stale||this.raf)return
     this.raf=requestAnimationFrame(()=>{this.raf=0;this.paint()})
   }
-  private open(c:Clip,a:Asset,t:number,preload=false,matte=false,moving=clock.playing){
+  private open(c:Clip,a:Asset,t:number,preload=false,matte=false,moving=clock.playing||this.scrubbing){
     const v=variant(a,undefined,moving)
     const single=state.quality===-1&&!moving&&v==='source'&&!!state.info[a.hash]?.proxy&&a.kind==='video'&&a.codec==='h264'&&a.w*a.h>2073600
     const key=(single?'photo:':'')+(matte?'mask:':'')+c.id+':'+a.hash+':'+v
@@ -259,7 +268,7 @@ export class Compositor{
     const at=clamp(target,0,Math.max(0,el.duration-.004))
     if(!force&&(Math.abs(el.currentTime-at)<.002||el.seeking&&performance.now()-x.lastSeek<140))return
     x.lastSeek=performance.now();x.seeking=true
-    try{el.currentTime=at}catch{}
+    try{el.currentTime=at}catch{x.seeking=false}
   }
   private mute(x:Slot){
     if(!x.el)return
@@ -271,7 +280,7 @@ export class Compositor{
     x.used=this.tickNo
     if(a.art&&x.graphic){
       const d=a.art,f=clamp(Math.floor(time*d.fps+.00001),0,d.frames-1)
-      const k=Math.min(1,this.canvas.width/d.w,this.canvas.height/d.h)
+      const k=Math.min(1,this.width/d.w,this.height/d.h)
       const w=Math.max(2,Math.round(d.w*k)),h=Math.max(2,Math.round(d.h*k))
       if(x.graphicAt!==f||x.graphic.width!==w||x.graphic.height!==h){
         if(x.graphic.width!==w||x.graphic.height!==h){x.graphic.width=w;x.graphic.height=h}
@@ -310,11 +319,23 @@ export class Compositor{
       }catch{el.muted=state.mute||!!state.solo.length&&!state.solo.includes(t.id);el.volume=clamp(volume*gain(t.db)*state.volume,0,1)}
     }
     const drift=Math.abs(el.currentTime-time)
-    if(el.readyState>=1&&(el.paused&&drift>.024||drift>.115*Math.max(1,c.speed*clock.rate)&&performance.now()-x.lastSeek>380))this.seek(x,time)
+    if(el.readyState>=1&&(el.paused&&drift>.024||drift>playbackDrift(el.playbackRate)&&performance.now()-x.lastSeek>380))this.seek(x,time)
     if(el.paused&&!x.busy&&!x.error&&!el.ended){
       x.busy=true
       void el.play().catch(()=>{}).finally(()=>{x.busy=false})
     }
+  }
+  private picture(x:Slot,time:number):InputLayer|undefined{
+    if(x.graphic)return x.graphic
+    if(x.img)return x.img.complete&&x.img.naturalWidth&&x.img.naturalHeight?x.img:undefined
+    // A video element can exist solely for audio. Its currentTime and pixels
+    // are unrelated to the WebCodecs seek, even when readyState is high.
+    if(x.exact)return x.exact.at(time,clock.rate>0&&clock.rate<=2,clock.playing||this.scrubbing?0:state.quality<0&&x.key.endsWith(':source')?145:54)
+    const el=x.el
+    if(!(el instanceof HTMLVideoElement)||x.seeking||el.seeking||el.readyState<2||!el.videoWidth||!el.videoHeight)return
+    const target=clamp(x.target,0,Math.max(0,el.duration-.004))
+    const tolerance=clock.playing&&(!el.paused||el.ended)?playbackDrift(el.playbackRate):.002
+    if(Math.abs(el.currentTime-target)<=tolerance)return el
   }
   private stencil?:CanvasRenderingContext2D
   private fg?:CanvasRenderingContext2D
@@ -326,10 +347,11 @@ export class Compositor{
     else g.clearRect(0,0,w,h)
     return g
   }
-  private drawMatte(t:Track,w:number,h:number,f:number){
+  private prepareMatte(t:Track,w:number,h:number,f:number){
     const row=this.rows.find(r=>r.t.id===t.matte!.source)
-    const g=this.stencil=this.buffer(this.stencil)
-    if(!row)return g.canvas
+    const layers:PaintLayer[]=[]
+    let waiting=false
+    if(!row)return layers
     for(let i=first(row,f);i<row.clips.length;i++){
       const orig=row.clips[i]
       if(orig.start>f)break
@@ -337,15 +359,22 @@ export class Compositor{
       if(c.hidden||end(c)<=f)continue
       const at=f-c.start
       const k=atKey(c,at)
-      if(c.type==='text'){if(c.text)drawText(g,c,w,h,controlledKey({w,h},c,at,k),at,this.seq);continue}
+      if(c.type==='text'){if(c.text)layers.push(g=>drawText(g,c,w,h,controlledKey({w,h},c,at,k),at,this.seq));continue}
       const a=this.assets.get(c.asset!)
       if(!a||a.offline||a.changed)continue
       const time=frameAt(c,f,this.seq!.fps)
       const x=this.open(c,a,time,false,true)
       this.sync(x,row.t,c,a,time,0)
-      const src=x.graphic||x.exact?.at(time,clock.rate>0&&clock.rate<=2,clock.playing?0:state.quality<0&&x.key.endsWith(':source')?145:54)||x.img||x.el as HTMLVideoElement
-      if(src&&(x.graphic||src instanceof VideoFrame||x.img?.complete&&x.img.naturalWidth||x.el&&x.el.readyState>=2))drawImage(g,c,a,src,w,h,k,at)
+      if(x.error)continue
+      const src=this.picture(x,time)
+      if(src)layers.push(g=>drawImage(g,c,a,src,w,h,k,at))
+      else waiting=true
     }
+    return waiting?undefined:layers
+  }
+  private drawMatte(t:Track,w:number,h:number,f:number,layers:PaintLayer[]){
+    const g=this.stencil=this.buffer(this.stencil)
+    for(const draw of layers)draw(g)
     if(t.matte!.mode.startsWith('luma')){
       const pixels=shade(g.canvas,this.mono,this.p!,w,h,h,f,true)
       if(pixels){
@@ -358,11 +387,11 @@ export class Compositor{
     }
     return g.canvas
   }
-  private image(g:CanvasRenderingContext2D,t:Track,c:Clip,a:Asset,src:InputLayer,w:number,h:number,k:Key,d:number){
-    if(!t.matte)return drawImage(g,c,a,src,w,h,k,d)
+  private image(g:CanvasRenderingContext2D,t:Track,c:Clip,a:Asset,src:InputLayer,w:number,h:number,k:Key,d:number,mask?:PaintLayer[]){
+    if(!t.matte||!mask)return drawImage(g,c,a,src,w,h,k,d)
     const base=this.fg=this.buffer(this.fg)
     const box=drawImage(base,{...c,blend:'normal'},a,src,w,h,k,d)
-    const matte=this.drawMatte(t,w,h,c.start+d)
+    const matte=this.drawMatte(t,w,h,c.start+d,mask)
     base.save()
     base.globalCompositeOperation=t.matte.mode.endsWith('Inv')?'destination-out':'destination-in'
     base.drawImage(matte,0,0)
@@ -388,25 +417,39 @@ export class Compositor{
       this.lastQuality=quality
       const seq=this.seq!
       const shorter=Math.min(seq.w,seq.h),scale=Math.min(1,(quality||shorter)/shorter)
-      const w=Math.round(seq.w*scale/2)*2,h=Math.round(seq.h*scale/2)*2
-      if(this.canvas.width!==w||this.canvas.height!==h){
-        this.canvas.width=w;this.canvas.height=h
-        this.refreshSize()
-      }
+      this.width=Math.round(seq.w*scale/2)*2
+      this.height=Math.round(seq.h*scale/2)*2
     }
     const now=performance.now()
     if(!changed&&!clock.playing&&now-this.lastUpdate<9&&this.lastFrame!==clock.frame){this.request();return}
-    const g=this.g,w=this.canvas.width,h=this.canvas.height,s=this.seq!,frame=clock.frame
+    // Fast scrubs can otherwise cancel every decode before any layer lands.
+    // Finish one sample at a time, dropping intervening pointer positions.
+    // The clock, timecode and audio scheduler continue at the live cursor.
+    this.scrubbing=!clock.playing&&clock.jogAt===clock.frame&&now-clock.jogTime<38&&!state.draft&&!state.layers&&!state.audition
+    if(changed||!this.scrubbing||this.scrubTarget&&now-this.scrubTarget.since>=220)this.scrubTarget=undefined
+    const g=this.g,w=this.width,h=this.height,s=this.seq!,frame=this.scrubTarget?.frame??clock.frame
     // A synchronous seek or a saved edit already consumes any pending redraw.
     if(this.raf){cancelAnimationFrame(this.raf);this.raf=0}
     this.lastUpdate=now;this.tickNo++;this.boxes=[]
     this.hasAdjustment=false
     const preload:number=clock.playing?Math.ceil(s.fps*1.1):Math.ceil(s.fps*.4)
-    let warm=0,notice='',audioCount=0
+    let warm=0,notice='',audioCount=0,waiting=false
     this.scheduler.update(s,this.rows,this.assets,this.ranges)
-    g.fillStyle=s.bg;g.fillRect(0,0,w,h)
-    const cached=!state.audition&&this.pictures.paint(p,frame,g,this.request)
-    if(this.canvas.dataset.cached!==(cached?'1':'0'))this.canvas.dataset.cached=cached?'1':'0'
+    const cached=!state.audition&&this.pictures.at(p,frame,this.request)
+    // Borrow each surface only for this synchronous pass. Keep requesting
+    // every reader and scheduling audio even if an earlier layer is late.
+    const layers:PaintLayer[]=[]
+    const addImage=(t:Track,c:Clip,a:Asset,src:InputLayer|undefined,key:Key,f:number)=>{
+      const mask=t.matte&&this.prepareMatte(t,w,h,frame)
+      if(!src||t.matte&&!mask){waiting=true;return}
+      layers.push(g=>{
+        const box=this.image(g,t,c,a,src,w,h,key,f,mask)
+        if(!box)return
+        if(box.reduced)notice='简化预览 · 请使用成片帧复核效果'
+        if(c.adjustment)this.hasAdjustment=true
+        if(!c.adjustment||state.focus.includes(c.id))this.boxes.push(box)
+      })
+    }
     for(const row of this.rows){
       const t=row.t
       if(t.type==='text'&&t.hidden||t.muted&&(t.type==='audio'||t.hidden))continue
@@ -418,15 +461,13 @@ export class Compositor{
         const active=c.start<=frame
         if(c.type==='text'){
           if(!active&&!cached&&!c.hidden&&usesOutlines(c))primeLetters(c,s.w,s.h)
-          if(!cached&&active&&!c.hidden&&c.text)this.boxes.push(drawText(g,c,w,h,controlledKey({w,h},c,frame-c.start),frame-c.start,s))
+          if(!cached&&active&&!c.hidden&&c.text)layers.push(g=>this.boxes.push(drawText(g,c,w,h,controlledKey({w,h},c,frame-c.start),frame-c.start,s)))
           continue
         }
         if(c.adjustment){
           if(!cached&&active&&!c.hidden&&!t.hidden){
             const f=frame-c.start
-            const box=this.image(g,t,c,surface(w,h),this.canvas,w,h,atKey(c,f),f)
-            if(box?.reduced)notice='简化预览 · 请使用成片帧复核效果'
-            if(box){this.hasAdjustment=true;if(state.focus.includes(c.id))this.boxes.push(box)}
+            addImage(t,c,surface(w,h),this.canvas,atKey(c,f),f)
           }
           continue
         }
@@ -447,25 +488,45 @@ export class Compositor{
         if(play)audioCount++
         if(x.error){notice=state.info[a.hash]?.busy?'正在准备预览代理':x.error;continue}
         if(show){
-          let src=x.graphic||x.exact?.at(time,clock.rate>0&&clock.rate<=2,clock.playing?0:state.quality<0&&x.key.endsWith(':source')?145:54)||x.img||x.el as HTMLVideoElement
+          let src=this.picture(x,time)
           // Paused smart mode keeps a small ready-to-play cursor. When the
           // user stops, hold a matching proxy until the source is available.
           if(state.quality<0&&a.kind==='video'&&state.info[a.hash]?.proxy&&!clock.playing&&x.key.endsWith(':source')){
             const other=this.open(c,a,time,true,false,true)
             if(other.exact){
               const pic=other.exact.peek(time)
-              if(pic&&(!src||src instanceof HTMLVideoElement&&src.readyState<2)){src=pic;notice='正在恢复原画…'}
+              if(pic&&!src){src=pic;notice='正在恢复原画…'}
               if(!pic)other.exact.at(time,false,27)
             }
           }
-          if(src&&(x.graphic||src instanceof VideoFrame||x.img?.complete&&x.img.naturalWidth||x.el&&x.el.readyState>=2)){
-            if(x.exact?.delayed)this.slowSince=now
-            const box=this.image(g,t,c,a,src,w,h,position,f)
-            if(box){this.boxes.push(box);if(box.reduced)notice='简化预览 · 请使用成片帧复核效果'}
-          }else if(!x.ready)notice=state.info[a.hash]?.busy?'正在准备预览代理':'载入画面…'
+          if(!src&&state.info[a.hash]?.busy)notice='正在准备预览代理'
+          addImage(t,c,a,src,position,f)
         }
       }
     }
+    if(waiting){
+      this.waitingSince??=now
+      if(this.scrubbing)this.scrubTarget??={frame,since:now}
+      if(!clock.playing&&!this.scrubbing||this.lastFrame<0)notice||='载入画面…'
+      else if(now-this.waitingSince>180)this.slowSince=now
+    }else{
+      this.waitingSince=undefined;this.scrubTarget=undefined
+      // Resizing also clears the canvas. Defer it with the background, the
+      // layers and captions, including when switching source/proxy on pause.
+      if(this.canvas.width!==w||this.canvas.height!==h){
+        this.canvas.width=w;this.canvas.height=h
+        this.refreshSize()
+      }
+      g.fillStyle=s.bg;g.fillRect(0,0,w,h)
+      if(cached)g.drawImage(cached,0,0,w,h)
+      else for(const draw of layers)draw(g)
+      if(this.canvas.dataset.cached!==(cached?'1':'0'))this.canvas.dataset.cached=cached?'1':'0'
+      this.lastFrame=frame
+    }
+    // Revisit the latest cursor even if the final pointer event was already
+    // consumed. Smart quality can then restore the original at rest.
+    if(this.scrubbing)this.request()
+    if(frame!==clock.frame)this.boxes=[]
     updateMain(s)
     // Recheck only unused readers on a changed project. Avoid materializing
     // every clip for each slot, including during quality changes.
@@ -487,11 +548,10 @@ export class Compositor{
     }
     if(!clock.playing||cached)this.slowSince=0
     if(!notice&&this.slowSince&&now-this.slowSince<950)notice=state.quality===0?'原片解码延迟 · 建议 720p 代理或预渲染':'解码延迟 · Ctrl Shift Enter 预渲染'
-    if(!cached&&!notice&&audioCount&&!this.boxes.length)notice='仅音频'
+    if(!waiting&&!cached&&!notice&&audioCount&&!this.boxes.length)notice='仅音频'
     if(notice!==this.lastStatus){this.lastStatus=notice;this.status(notice)}
-    this.lastFrame=frame
     this.drawGuide()
-    if(mirrors.size){if(this.canvas.dataset.monitorStatus!==notice)this.canvas.dataset.monitorStatus=notice;mirrors.forEach(fn=>fn(this.canvas))}
+    if(!waiting&&mirrors.size){if(this.canvas.dataset.monitorStatus!==notice)this.canvas.dataset.monitorStatus=notice;mirrors.forEach(fn=>fn(this.canvas))}
   }
   drawGuide=()=>{
    const g=this.guides.getContext('2d')!,w=this.guides.width,h=this.guides.height

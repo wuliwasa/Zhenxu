@@ -60,16 +60,16 @@ export class CachedVideo{
  private open=new Map<string,Source>()
  private rejected=new Set<string>()
  clear(){for(const src of this.open.values())src.decoder.close();this.open.clear();this.rejected.clear()}
- paint(p:Project,frame:number,g:CanvasRenderingContext2D,refresh:()=>void){
+ at(p:Project,frame:number,refresh:()=>void){
    const parts=current?.p===p&&current.quality===state.quality&&state.cachedPlayback?current.parts:undefined
    if(!parts?.length||state.layers||state.draft||clock.rate<0||clock.rate>2){
      if(this.open.size)this.clear()
-     return false
+     return
    }
    const fps=clock.fps,keep=new Set<string>()
    let l=0,r=parts.length
    while(l<r){const m=(l+r)>>>1;if(parts[m].hi<=frame)l=m+1;else r=m}
-   let drawn=false
+   let picture:VideoFrame|undefined
    for(let i=l;i<parts.length&&i<=l+1;i++){
      const x=parts[i],span=x.span,key=span.key
      if(x.lo>frame+fps*.86||this.rejected.has(key))break
@@ -85,12 +85,9 @@ export class CachedVideo{
      }
      keep.add(key)
      const pic=source.decoder.at(sec)
-     if(x.lo<=frame&&clock.playing&&pic&&Math.abs(pic.timestamp/1e6-sec)<.48/fps){
-        g.drawImage(pic,0,0,g.canvas.width,g.canvas.height)
-        drawn=true
-     }
+     if(x.lo<=frame&&clock.playing&&pic&&Math.abs(pic.timestamp/1e6-sec)<.48/fps)picture=pic
    }
    for(const [k,v] of this.open)if(!keep.has(k)){v.decoder.close();this.open.delete(k)}
-   return drawn
+   return picture
  }
 }

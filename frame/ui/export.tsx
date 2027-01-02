@@ -111,6 +111,14 @@ const states:Record<Task['state'],string>={queued:'等待中',running:'处理中
 const taskIcons={queued:Clock3,running:LoaderCircle,paused:CirclePause,done:CheckCircle2,error:TriangleAlert,cancelled:CircleStop}
 function ResultFiles({t}:{t:Task}){
  const r=t.result
+ if(t.kind==='exchange'&&r?.file&&basename(r.file)==='draft_content.json'){
+   const file=r.file
+   return <>
+     <h4>{basename(dirname(file))}</h4>
+     <p>在剪映首页打开这份草稿。分镜、声音和对白已排好，无需再导入字幕。若首页没显示，保存当前工作后重启剪映。</p>
+     <Button icon={FolderOpen} onClick={()=>run('reveal',{file})}>查看草稿文件</Button>
+   </>
+ }
  const paths:string[]=[...new Set<string>([...(r?.files||[]),...(r?.extras||[]),...(r?.subtitles||[]),r?.snapshot,r?.file,r?.subtitle,r?.logfile].filter(Boolean))]
  if(!paths.length)return null
  return <div className="task-files">

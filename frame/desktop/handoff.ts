@@ -5,6 +5,7 @@ import {type HandoffOptions,audioTracks,exchangeData,primaryCuts,type HandoffCut
 import {srt} from '../core/caption'
 import {validate} from '../core/edit'
 import {aeScript} from './ae-handoff'
+import {buildDraft} from './jianying'
 import {type Job} from './jobs'
 import {cfg,ff,run,uniquePath,localPath,makeTemp,discardTemp} from './system'
 import {render} from './render'
@@ -54,13 +55,17 @@ async function shots(p:Project,cuts:HandoffCut[],dir:string,stage:string,job:Job
 export async function handoff(p:Project,folder:string,opts:HandoffOptions,job:Job){
  job.check();validate(p)
  const s=active(p),len=lengthOf(s),fps=trueFPS(s.fps),ae=opts.target==='ae'
- assert(ae||opts.target==='jianying','请选择交接软件')
+ const draft=opts.target==='draft'
+ assert(ae||draft||opts.target==='jianying','请选择交接软件')
  assert(len>0,'请先在时间线上添加内容')
  if(ae)assert(fps<=99&&len/fps<=10800,'AE 合成最多 99 fps 和 3 小时，请先调整帧率或拆分时间线')
  const tracks=audioTracks(p),cuts=primaryCuts(s),subtitle=srt({...s,fps})
  const dir=localPath(folder)
- await fs.mkdir(dir,{recursive:true})
- const stem=usableName(p.name.slice(0,24)+' - '+s.name.slice(0,23)+' v'+p.revision+(ae?' · AE':' · 剪映'))
+ if(draft){
+   assert((await fs.stat(dir).catch(()=>null))?.isDirectory()&&path.parse(dir).root!==dir,'请选择剪映「设置 → 草稿位置」中的文件夹')
+   assert(!await fs.stat(path.join(dir,'draft_content.json')).catch(()=>null),'请选择草稿总目录，不要选某个已有草稿')
+ }else await fs.mkdir(dir,{recursive:true})
+ const stem=usableName((draft?'帧序 · ':'')+p.name.slice(0,24)+' - '+s.name.slice(0,23)+' v'+p.revision+(ae?' · AE':draft?'':' · 剪映'))
  const dest=await uniquePath(dir,stem),tmp=await makeTemp(dir),out=path.join(tmp,'交接')
  const files:string[]=[],stems:{name:string;file:string}[]=[],picture='01 画面.mp4'
  try{
@@ -84,6 +89,14 @@ export async function handoff(p:Project,folder:string,opts:HandoffOptions,job:Jo
    job.update(.985,'核对字幕与交接文件')
    const write=async(key:string,body:string)=>{job.check();await fs.writeFile(path.join(out,key),body,{encoding:'utf8',flag:'wx'});files.push(key)}
    if(subtitle)await write('03 对白.srt',subtitle)
+   if(draft){
+     job.update(.99,'排列剪映分镜、音轨与对白')
+     const {content,meta}=buildDraft(p,dest,cuts,files.slice(0,cuts.length),stems)
+     await ff(['-i',path.join(out,files[0]),'-frames:v','1','-vf','scale=480:480:force_original_aspect_ratio=decrease','-q:v','3',path.join(out,'draft_cover.jpg')],{signal:job.signal,timeout:30000})
+     files.push('draft_cover.jpg')
+     await write('draft_content.json',JSON.stringify(content))
+     await write('draft_meta_info.json',JSON.stringify(meta))
+   }
    if(ae){
      const data=exchangeData(p,picture,stems,opts.source)
      for(const c of data.original)localPath(c.file)
@@ -101,6 +114,6 @@ export async function handoff(p:Project,folder:string,opts:HandoffOptions,job:Jo
    job.check()
    await fs.rename(out,dest)
    const rows=files.map(k=>path.join(dest,k))
-   return {file:rows[0],files:rows,shots:cuts.length,stems:tracks.length,message:(ae?'AE 合成脚本':'剪映分镜')+'已导出 · '+cuts.length+' 镜 · '+tracks.length+' 条音轨'+(subtitle?' · 含独立字幕':' · 无对白字幕')}
+   return {file:draft?path.join(dest,'draft_content.json'):rows[0],files:rows,shots:cuts.length,stems:tracks.length,message:draft?'已生成「'+path.basename(dest)+'」· 在剪映首页打开，未出现请重启剪映':(ae?'AE 合成脚本':'剪映分镜')+'已导出 · '+cuts.length+' 镜 · '+tracks.length+' 条音轨'+(subtitle?' · 含独立字幕':' · 无对白字幕')}
  }finally{await discardTemp(tmp)}
 }

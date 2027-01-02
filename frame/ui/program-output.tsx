@@ -57,7 +57,7 @@ async function start(screen:number,full:boolean,stay:boolean,info:boolean){
    canvas.style.cssText='width:100vw;height:100vh;object-fit:contain;display:block'
    doc.body.style.cssText='background:#000;overflow:hidden;margin:0;user-select:none'
    doc.body.replaceChildren(canvas)
-   const ctx=canvas.getContext('2d',{alpha:false,desynchronized:true})
+   const ctx=canvas.getContext('2d',{alpha:false})
    if(!ctx)throw Error('无法建立监看画布')
    viewer=win
    const mirror=(source:HTMLCanvasElement)=>{

@@ -28,6 +28,7 @@ import {installedPacks,installModel} from './model-packs'
 import {editSkill} from '../core/edit-skill'
 import {openFrames,takeFrames,importFrames,forgetFrames} from './image-sequence'
 import {handoff} from './handoff'
+import {draftRoot} from './jianying'
 import {clearExchange,importOtio,readOtio,exportOtio} from './interchange'
 import {scanRelinks,applyRelinks,compatible,dependent,verifyCollection} from './relink'
 import {commitMatch} from './match'
@@ -711,14 +712,16 @@ async function dispatch(name:string,x:any={}):Promise<any>{
     }
     case 'otio-forget':return clearExchange()
     case 'otio-import':return importOtio(projects,x)
+    case 'jianying-root':return draftRoot()
     case 'handoff-export':{
       const p=projects.require()
       assert(p.id===x.id&&p.revision===x.revision,'工程已有更改，请重新打开交接窗口')
-      assert(x.target==='ae'||x.target==='jianying','请选择交接软件')
+      assert(x.target==='ae'||x.target==='jianying'||x.target==='draft','请选择交接软件')
+      if(x.target==='draft')assert(typeof x.folder==='string'&&x.folder.trim(),'请选择剪映草稿位置')
       const out=x.folder||path.join(path.dirname(projects.file),'导出')
       const opts={target:x.target,source:x.target==='ae'&&x.source===true}
       const snapshot=structuredClone(p)
-      return rememberJob(jobs.start('exchange',x.target==='ae'?'交给 After Effects':'导出剪映分镜',j=>handoff(snapshot,out,opts,j),'heavy'))
+      return rememberJob(jobs.start('exchange',x.target==='ae'?'交给 After Effects':x.target==='draft'?'生成剪映草稿':'导出剪映分镜',j=>handoff(snapshot,out,opts,j),'heavy'))
     }
     case 'otio-export':{
       const p=projects.require()

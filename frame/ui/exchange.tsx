@@ -8,32 +8,36 @@ import {Modal,Footer,Button,Icon,Field,FolderPick,Tabs,Switch,Select,Empty} from
 type Loaded={token:string;revision:number;file:string;description:Description}
 export function HandoffDialog({data}:{data:{folder?:string}}){
  const snap=use('snap')!,p=snap.project,s=active(p),len=lengthOf(s)
- const [target,T]=useState<HandoffOptions['target']>('jianying'),[source,S]=useState(false),[busy,B]=useState(false)
+ const [target,T]=useState<HandoffOptions['target']>('draft'),[source,S]=useState(false),[busy,B]=useState(false)
+ const [root,setRoot]=useState('')
+ useEffect(()=>{let live=true;void run<string>('jianying-root').then(dir=>{if(dir&&live)setRoot(current=>current||dir)})
+   return ()=>{live=false}},[])
  const [folder,D]=useState(data.folder||dirname(snap.file)+'\\导出')
  const ae=target==='ae',subs=visibleText(s).filter(c=>c.caption).length,tracks=audioTracks(p).length,cuts=primaryCuts(s).length
+ const draft=target==='draft',dest=draft?root:folder
  const invalid=ae&&(s.fps>99||len/s.fps>10800)
  const submit=async()=>{
    B(true)
-   const id=await run('handoff-export',{id:p.id,revision:p.revision,target,folder,source:ae&&source})
+   const id=await run('handoff-export',{id:p.id,revision:p.revision,target,folder:dest,source:ae&&source})
    if(id)return popup('tasks',{id})
    B(false)
  }
- return <Modal title="交给 AE / 剪映" wide="medium" onCancel={()=>{if(!busy)close()}} footer={<Footer onOK={submit} ok={ae?'导出 AE 交接包':'导出剪映分镜'} disabled={invalid||!len||!folder.trim()} busy={busy} left={<small>整条时间线 · {tc(len,s.fps)}</small>}/>}>
+ return <Modal title="交给 AE / 剪映" wide="medium" onCancel={()=>{if(!busy)close()}} footer={<Footer onOK={submit} ok={ae?'导出 AE 交接包':draft?'生成剪映草稿':'导出剪映分镜'} disabled={invalid||!len||!dest.trim()} busy={busy} left={<small>整条时间线 · {tc(len,s.fps)}</small>}/>}>
   <div className="form">
-   <Tabs small items={[[ 'jianying','剪映 · 手动导入',Clapperboard],['ae','After Effects',Layers3]]} value={target} onChange={v=>{if(!busy)T(v)}}/>
+   <Tabs small items={[['draft','剪映草稿',Clapperboard],['jianying','剪映 · 手动导入'],['ae','After Effects',Layers3]]} value={target} onChange={v=>{if(!busy)T(v)}}/>
    <div className="facts">
      <div><span>时间线</span><b className="ellipsis">{s.name}</b></div>
      <div><span>画面</span><span>{s.w} × {s.h} · {fpsText(s.fps)} fps</span></div>
-     <div><span>{ae?'剪点分层':'分镜视频'}</span><span>{ae?'1 个 MP4 · '+cuts+' 层':cuts+' 个 MP4 · 按顺序编号'}</span></div>
+     <div><span>{ae?'剪点分层':'分镜视频'}</span><span>{ae?'1 个 MP4 · '+cuts+' 层':draft?cuts+' 个片段 · 已按剪点排列':cuts+' 个 MP4 · 按顺序编号'}</span></div>
      <div><span>声音</span><span>{tracks?tracks+' 条 WAV · 从 0 秒开始':'没有启用的声音'}</span></div>
-     <div><span>对白</span><span>{subs?subs+' 条 · 独立 SRT'+(ae?' 与文字层':''):'没有启用的对白字幕'}</span></div>
+     <div><span>对白</span><span>{subs?subs+' 条 · '+(draft?'可编辑文字':'独立 SRT'+(ae?' 与文字层':'')):'没有启用的对白字幕'}</span></div>
    </div>
-   <Field label="保存到"><FolderPick value={folder} onChange={D} label="交接目录"/></Field>
+   <Field label={draft?'草稿位置':'保存到'}><FolderPick value={dest} onChange={draft?setRoot:D} label="交接目录" placeholder="选择剪映的草稿总目录"/></Field>
    {ae?<><Switch checked={source} onChange={S}>另建原片合成，引用本机原片</Switch>
     {source&&<small className="warn">脚本内会写入原片完整路径。原片只保留基础变换和剪点，分享前请核对路径。</small>}
     <small>在 AE 中点「文件 → 脚本 → 运行脚本文件」，选择「导入帧序.jsx」，再另存为 .aep。脚本添加可编辑的文字与声音层，保留整个文件夹。</small>
-   </>:<small>在剪映里按编号把分镜顺次放到主轨。每条 WAV 单独放一轨，左端对齐 0 秒。若有 SRT，从「文本 → 本地字幕」导入。无需写入剪映草稿目录。</small>}
-   <small>视频无声，不烧录对白。名字卡、调色、转场和特效已合入画面。原片自带的字幕会保留。</small>
+   </>:draft?<small>{root?'会新建一份草稿。完成后在剪映首页找「帧序」开头的项目。未出现时请重启剪映。':'在剪映「设置」中查看草稿位置，在这里选择同一文件夹。'}</small>:<small>在剪映里按编号把分镜顺次放到主轨。每条 WAV 单独放一轨，左端对齐 0 秒。若有 SRT，从「文本 → 本地字幕」导入。</small>}
+   <small>{draft?'分镜可重排，声音和对白可单独修改。':'视频无声，不烧录对白。'}叠层、名字卡、调色、转场和特效已合入画面。{draft?'如版本不兼容，可手动导入草稿内的分镜、音轨和 SRT。':'原片自带的字幕会保留。'}</small>
    {invalid&&<small className="warn">此帧率或时长超出 AE 合成限制，请先调整至 99 fps 和 3 小时以内。</small>}
    {!len&&<small className="warn">请先在时间线上添加内容。</small>}
   </div>

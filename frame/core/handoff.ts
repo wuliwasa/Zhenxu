@@ -1,7 +1,7 @@
 import {active,atKey,end,lengthOf,trueFPS,type Clip,type Project,type Sequence} from './model'
 import {audible} from './sound'
 
-export type HandoffOptions={target:'jianying'|'ae';source:boolean}
+export type HandoffOptions={target:'jianying'|'draft'|'ae';source:boolean}
 export type HandoffCut={start:number;stop:number;name:string}
 export function primaryCuts(s:Sequence):HandoffCut[]{
  const len=lengthOf(s)

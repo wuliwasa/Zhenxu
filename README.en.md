@@ -18,6 +18,12 @@ npm.cmd start
 
 You can also extract the source ZIP and open **一键启动.cmd**. First launch fetches the locked npm dependencies, Electron, FFmpeg, FFprobe, and an embedded Python media runtime. Select **打开示例** to try the public demo. No existing Zhenxu installation, media files or cloud key is required.
 
+## Version 1.26.3
+
+Drag the playhead to either edge to keep scrolling. Release or press Esc to stop. Preview holds the last complete frame while the next group of video layers and masks decodes.
+
+Use **导出 → 交给 AE / 剪映 → 生成剪映草稿** to create a local draft for Jianying Pro. The new draft opens from its home page with ordered shots, audio stems and editable dialogue. Overlays, effects, transitions and titles are rendered into the shots. Keep the original project for layer edits. Tested with a synthetic project on Jianying Pro 12.2 for Windows. Manual import remains available.
+
 ## Version 1.26.2
 
 Pause with **这里要改** in AI editing or **提意见** on the timeline. Leave several time-stamped comments, then paste one invitation into your agent's chat. Compare the proposed changes with A/B and keep only the ones you want. The original timeline remains available. Pending comments stay in the current session until you change timelines. For visual requests, the button area shows the temporary video sampling scope before copying. Existing grants never expand automatically.

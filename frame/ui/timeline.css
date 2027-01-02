@@ -15,6 +15,7 @@
 .timeline-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:none;background:#13161a;scrollbar-color:#495158 #111417;position:relative}
 .lane-grid{position:relative;min-width:100%;background:#13161a}
 .lane,.lane-grid{touch-action:none}
+.timeline-scroll.scrubbing,.timeline-scroll.scrubbing .lane-grid *{cursor:col-resize}
 .marquee-box,.marquee-count{position:absolute;pointer-events:none;display:none;z-index:10}
 .marquee-active .marquee-box{display:block;border:1px solid var(--mint);background:#52e3bd24;box-shadow:0 0 0 1px #06292055,inset 0 0 0 1px #184b443d}
 .marquee-active .marquee-count{display:block;width:82px;height:22px;text-align:center;border:1px solid #59cbad80;border-radius:4px;box-shadow:0 2px 6px #0005;background:#102823f5;color:#b6ffeb;font:500 12px/20px var(--ui);font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden}
